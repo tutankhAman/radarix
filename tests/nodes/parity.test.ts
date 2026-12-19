@@ -11,6 +11,6 @@ test("pinned canvas artifact matches the fixture and rejects bad inputs", () => 
     manifest.echo.sha256,
   );
   const input = { caseId: "morning-five" };
-  expect(runInNewContext(js + "main(input)", { input })).toEqual(main(input));
-  expect(() => runInNewContext(js + "main({})")).toThrow("Unknown case");
+  expect(runInNewContext(`${js}main(input)`, { input })).toEqual(main(input));
+  expect(() => runInNewContext(`${js}main({})`)).toThrow("Unknown case");
 });

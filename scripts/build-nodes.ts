@@ -13,7 +13,7 @@ const result = await build({
 });
 const file = result.outputFiles[0];
 if (!file) throw Error("Missing echo bundle");
-const source = file.text + "function main(input){return probe.main(input)}\n";
+const source = `${file.text}function main(input){return probe.main(input)}\n`;
 await mkdir("artifacts", { recursive: true });
 await writeFile("artifacts/echo.js", source);
 console.info(createHash("sha256").update(source).digest("hex"));
