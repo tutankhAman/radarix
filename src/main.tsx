@@ -53,6 +53,7 @@ async function probe(token: string, update: (message: string) => void) {
       const event = progress.parse(JSON.parse(line));
       if (complete) throw Error();
       if (event.kind === "started") {
+        if (id) throw Error();
         id = event.id;
         update("Workflow started…");
       } else if (!id) throw Error();
@@ -91,8 +92,8 @@ function App() {
           <small>Synthetic case　/　01</small>
           <h1>Morning check</h1>
           <p>
-            Send five listings through Xpectrum and verify that every source ID
-            comes back in order.
+            Send the case ID to Xpectrum and verify that all five synthetic
+            source IDs come back in order.
           </p>
         </div>
         <div className="radar" aria-hidden="true">
