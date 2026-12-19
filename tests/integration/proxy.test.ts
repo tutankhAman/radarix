@@ -1,0 +1,77 @@
+import { afterEach, expect, test, vi } from "vitest";
+import { runs } from "../../src/routes/api/runs";
+import { fixture } from "../../workflows/nodes/echo";
+
+const token = "x".repeat(40);
+const env = {
+  XPECTRUM_API_KEY: "private",
+  PROBE_TOKEN: token,
+  LIMIT: { limit: async () => ({ success: true }) },
+};
+const payload = { requestId: crypto.randomUUID(), caseId: fixture.caseId };
+function request(body: unknown = payload, key = token) {
+  return new Request("https://local/api/runs", {
+    method: "POST",
+    headers: {
+      "content-length": String(JSON.stringify(body).length),
+      authorization: `Bearer ${key}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+}
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+test("denies missing bindings, bad credentials, unknown fields and excessive calls before spending credits", async () => {
+  const upstream = vi.fn();
+  vi.stubGlobal("fetch", upstream);
+  expect((await runs(request(), {})).status).toBe(503);
+  expect((await runs(request(payload, "no"), env)).status).toBe(401);
+  for (const body of [
+    {},
+    { ...payload, url: "https://other" },
+    { ...payload, caseId: "other" },
+  ])
+    expect((await runs(request(body), env)).status).toBe(400);
+  expect(
+    (
+      await runs(request(), {
+        ...env,
+        LIMIT: { limit: async () => ({ success: false }) },
+      })
+    ).status,
+  ).toBe(429);
+  expect(upstream).not.toHaveBeenCalled();
+});
+test.each([true, false])("handles HTTP 200 with success=%s", async (ok) => {
+  const id = crypto.randomUUID();
+  const data = [
+    { id, object: "run.started" },
+    ok
+      ? {
+          id,
+          object: "run.completed",
+          status: "succeeded",
+          outputs: { ...fixture, secret: "private" },
+        }
+      : { object: "error", message: "private" },
+  ];
+  const upstream = vi.fn(
+    async () =>
+      new Response(
+        `${data.map((x) => `data: ${JSON.stringify(x)}\n\n`).join("")}data: [DONE]\n\n`,
+        { headers: { "content-type": "text/event-stream" } },
+      ),
+  );
+  vi.stubGlobal("fetch", upstream);
+  const response = await runs(request(), env);
+  const text = await response.text();
+  expect(upstream).toHaveBeenCalledWith(
+    "https://cloud.xpectrum.dev/v1/runs",
+    expect.objectContaining({ redirect: "error" }),
+  );
+  expect(text).not.toContain("private");
+  expect(text).toContain(ok ? "completed" : "interrupted");
+  expect(text.includes("A-101")).toBe(ok);
+});
