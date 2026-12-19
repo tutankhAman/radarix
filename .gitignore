@@ -1,0 +1,11 @@
+.DS_Store
+context/
+private/
+.env*
+.dev.vars*
+node_modules/
+dist/
+.wrangler/
+test-results/
+playwright-report/
+artifacts/
