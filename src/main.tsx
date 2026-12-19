@@ -1,26 +1,9 @@
 import { type SubmitEvent, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { z } from "zod";
 import { fixture } from "../workflows/nodes/echo";
+import { progress } from "./progress";
 import "./style.css";
 
-const progress = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("started"), id: z.uuid() }),
-  z.object({
-    kind: z.literal("step"),
-    index: z.int(),
-    status: z.enum(["started", "completed"]),
-  }),
-  z.object({
-    kind: z.literal("completed"),
-    outputs: z.object({
-      caseId: z.literal(fixture.caseId),
-      ids: z
-        .array(z.string())
-        .refine((ids) => JSON.stringify(ids) === JSON.stringify(fixture.ids)),
-    }),
-  }),
-]);
 async function probe(token: string, update: (message: string) => void) {
   const requestId = crypto.randomUUID();
   const res = await fetch("/api/runs", {
