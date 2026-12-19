@@ -12,6 +12,7 @@ const event = z.discriminatedUnion("object", [
     object: z.literal("run.completed"),
     ...run,
     ...success,
+    elapsed_seconds: z.number().min(0).max(86400).optional(),
     outputs: z.object({
       caseId: z.literal(fixture.caseId),
       ids: z
@@ -57,13 +58,22 @@ export async function* events(
   signal?: AbortSignal,
 ) {
   let id: string | undefined;
-  let complete = false;
+  let complete:
+    | Extract<z.infer<typeof event>, { object: "run.completed" }>
+    | undefined;
   const finished = new Set<number>();
   const seen = new Set<string>();
   for await (const data of frames(body, signal)) {
     if (data === "[DONE]") {
       if (!complete) throw Error("No result");
-      yield { kind: "completed", outputs: fixture };
+      yield {
+        kind: "completed",
+        outputs: complete.outputs,
+        serviceMs:
+          complete.elapsed_seconds === undefined
+            ? undefined
+            : Math.round(complete.elapsed_seconds * 1000),
+      };
       return;
     }
     const frame = event.parse(JSON.parse(data));
@@ -82,7 +92,7 @@ export async function* events(
         break;
       case "run.completed":
         if (frame.id !== id) throw Error("Wrong run");
-        complete = true;
+        complete = frame;
         break;
       case "step.started":
       case "step.completed":

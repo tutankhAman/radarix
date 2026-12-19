@@ -59,3 +59,24 @@ test("stale step starts never undo completion", async () => {
     await collect(start, step, { object: "step.started", index: 1 }, end, done),
   ).toEqual(await collect(start, step, end, done));
 });
+
+test("returns measured service time and strips private run metadata", async () => {
+  const result = await collect(
+    start,
+    { ...end, elapsed_seconds: 0.125, variables: { token: "private" } },
+    done,
+  );
+  expect(result.at(-1)).toEqual({
+    kind: "completed",
+    outputs: fixture,
+    serviceMs: 125,
+  });
+});
+test.each([-1, "2", null])(
+  "rejects invalid elapsed_seconds %j",
+  async (value) => {
+    await expect(
+      collect(start, { ...end, elapsed_seconds: value }, done),
+    ).rejects.toThrow();
+  },
+);
