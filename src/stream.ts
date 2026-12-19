@@ -21,8 +21,12 @@ const event = z.discriminatedUnion("object", [
     }),
   }),
 ]);
-async function* frames(body: ReadableStream<Uint8Array>) {
+async function* frames(body: ReadableStream<Uint8Array>, signal?: AbortSignal) {
   const reader = body.getReader();
+  const cancel = () => {
+    void reader.cancel().catch(() => undefined);
+  };
+  signal?.addEventListener("abort", cancel, { once: true });
   const decoder = new TextDecoder("utf-8", { fatal: true });
   let buffer = "",
     bytes = 0;
@@ -44,14 +48,19 @@ async function* frames(body: ReadableStream<Uint8Array>) {
       }
     }
   } finally {
+    signal?.removeEventListener("abort", cancel);
     await reader.cancel();
   }
 }
-export async function* events(body: ReadableStream<Uint8Array>) {
+export async function* events(
+  body: ReadableStream<Uint8Array>,
+  signal?: AbortSignal,
+) {
   let id: string | undefined;
   let complete = false;
+  const finished = new Set<number>();
   const seen = new Set<string>();
-  for await (const data of frames(body)) {
+  for await (const data of frames(body, signal)) {
     if (data === "[DONE]") {
       if (!complete) throw Error("No result");
       yield { kind: "completed", outputs: fixture };
@@ -60,6 +69,8 @@ export async function* events(body: ReadableStream<Uint8Array>) {
     const frame = event.parse(JSON.parse(data));
     const key = JSON.stringify(frame);
     if (seen.has(key)) continue;
+    if (frame.object === "step.started" && finished.has(frame.index)) continue;
+    if (frame.object === "step.completed") finished.add(frame.index);
     seen.add(key);
     if (complete || (!id && frame.object !== "run.started"))
       throw Error("Unexpected event");

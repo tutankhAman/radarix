@@ -24,15 +24,17 @@ async function stream(
   body: ReadableStream<Uint8Array>,
   writer: WritableStreamDefaultWriter<Uint8Array>,
 ) {
+  const disconnect = new AbortController();
+  void writer.closed.catch(() => disconnect.abort());
   const encoder = new TextEncoder();
   const send = (item: unknown) =>
     writer.write(encoder.encode(`${JSON.stringify(item)}\n`));
   try {
-    for await (const item of events(body)) await send(item);
+    for await (const item of events(body, disconnect.signal)) await send(item);
   } catch {
-    await send({ kind: "interrupted" });
+    if (!disconnect.signal.aborted) await send({ kind: "interrupted" });
   } finally {
-    await writer.close();
+    if (!disconnect.signal.aborted) await writer.close();
   }
 }
 export async function runs(req: Request, env: Bindings) {
@@ -78,7 +80,7 @@ export async function runs(req: Request, env: Bindings) {
       return fail(502);
     const channel = new TransformStream<Uint8Array, Uint8Array>();
     void stream(response.body, channel.writable.getWriter()).catch(() =>
-      response.body?.cancel(),
+      console.warn("Probe stream closed before delivery"),
     );
     return new Response(channel.readable, {
       headers: { ...headers, "x-request-id": input.data.requestId },

@@ -54,3 +54,8 @@ test.each([
 ])("fails closed %#", async (...frames) => {
   await expect(collect(...frames)).rejects.toThrow();
 });
+test("stale step starts never undo completion", async () => {
+  expect(
+    await collect(start, step, { object: "step.started", index: 1 }, end, done),
+  ).toEqual(await collect(start, step, end, done));
+});

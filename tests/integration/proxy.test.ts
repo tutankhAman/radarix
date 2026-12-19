@@ -75,3 +75,27 @@ test.each([true, false])("handles HTTP 200 with success=%s", async (ok) => {
   expect(text).toContain(ok ? "completed" : "interrupted");
   expect(text.includes("A-101")).toBe(ok);
 });
+test("disconnect releases the upstream reader", async () => {
+  const cancel = vi.fn();
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(
+        new TextEncoder().encode(
+          `data: ${JSON.stringify({ object: "run.started", id: crypto.randomUUID() })}\n\n`,
+        ),
+      );
+    },
+    cancel,
+  });
+  vi.stubGlobal(
+    "fetch",
+    async () =>
+      new Response(body, { headers: { "content-type": "text/event-stream" } }),
+  );
+  const reader = (await runs(request(), env)).body?.getReader();
+  await reader?.read();
+  await reader?.cancel();
+  await vi.waitFor(() => expect(cancel).toHaveBeenCalledOnce(), {
+    timeout: 300,
+  });
+});
