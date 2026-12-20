@@ -108,3 +108,7 @@ Confirmed extraction and preview of a real policy PDF plus Word transcript in Ch
 ## Live semantics check
 
 The deployed Meta path correctly interpreted a weighted grade average. On a second packet, a partial model extraction left “one uncleared course” unresolved and produced insufficient information. Added a regression and promoted explicit counts of uncleared or unresolved courses, papers and subjects to the deterministic parser. The hybrid test continues to exercise less certain “outstanding papers” wording and provider outages. All 259 local tests passed.
+
+## Public release 9014222
+
+Deployed the isolated Worker. The version endpoint matched the source commit. The live API returned 60/60 perfect proofs and 24/24 on the previously disclosed retest. Confirmed the weighted-average example used Meta, while the unresolved-course example used direct rules. A clean anonymous checkout installed the frozen lockfile, built and passed 259 tests. All 30 browser journeys passed on the public site. Downloaded the sample PDF and DOCX from the public uploader, selected both, entered Asha’s question and verified the eligible verdict. Updated the release links and disclosure. No external submission form was sent.

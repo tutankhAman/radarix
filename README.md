@@ -4,15 +4,23 @@
 
 **Asha’s CGPA drops from 7.2 to 6.9. Why does her backlog record disappear from the proof?** One verified failure is enough to rule her out. Radarix reads a placement packet, resolves conflicting records and shows which facts the decision depends on.
 
-[Deployed commit 807a52e](https://github.com/tutankhAman/sprout/tree/807a52efac7c9b28e217fa9dd714bbc6ea127261) · [Submission notes and verification](SUBMISSION.md)
+[Deployed source 9014222](https://github.com/tutankhAman/sprout/tree/90142224187bde91251801c4571784e881ac740f) · [Submission notes and verification](SUBMISSION.md)
 
 ## Try it in one minute
 
-1. Open **Draft vs. final policy**. Select D3 to inspect Asha’s transcript. D1, D3 and D5 prove eligibility. The draft and the senior’s message are excluded.
-2. Open **Test evidence**. Each row removes one citation and reruns the full remaining packet. Another document can sometimes prove the same thing.
-3. Select **Change one fact → Lower CGPA to 6.9 → Run again**. Compare the two verdicts. Reset, then remove D5 instead. Without evidence of the backlog count the decision becomes insufficient information.
-4. Try **Official correction** for a case with 30 records. Search for T1 in **All records** to see why it lost authority. **Conflicting grades** shows what happens when neither transcript wins.
-5. Use **Paste JSON** with any fictional case, then open **API** to copy the request and response. No account or API key required.
+1. From **Recent reviews**, open **Official correction**. Mira has a 7.8 transcript. A correction says 7.3. Open **Evidence → Minimal proof** to isolate the two deciding records from the packet of 30.
+2. Open T2, choose **Edit record**, change 7.3 to 7.9 and **Run again**. Check how the decision and citations change. Reset to keep the original.
+3. On the dashboard, select a date in **Review activity** to open the corresponding cases. The sample history is fictional. Switch to **My workspace** to see only your imports.
+4. Open **Evaluation** and run the sample. Each pair changes one fact. The same packets are also checked in reverse order. Inspect any result to trace the decision.
+
+## Bring your own fictional packet
+
+Choose **New review**. Download the [policy PDF](src/context-war/samples/policy.pdf) and [Word transcript](src/context-war/samples/transcript.docx) in the uploader and select them together. Confirm the two records, ask “Does Asha qualify for the Nexa drive?” and select **Evaluate case**. The progress view tracks validation, eligibility, citation checks and saving. Asha qualifies under this one-rule policy.
+
+- JSON accepts one packet or an array. You can paste JSON or enter records manually.
+- PDF, DOCX, TXT and Markdown files combine into one case. The filename without its extension supplies the record ID. For multiple records per file, begin each on its own line with a marker such as `[D1]` or `T2:`.
+- Files are read in the browser. Review the text before sending. Scans need OCR first. Word extraction covers the main body. Columns, tables, images and headers can lose information. Use unlocked files up to 100 pages per PDF, 15 MiB combined, 3 MiB extracted text and 30 cases per batch.
+- Evaluation sends the text packet to the Worker. Up to eight ambiguous records can go to Meta for numeric extraction. The Worker does not persist packets. Saved reviews use browser storage. **Share** puts the complete packet into a link anyone holding it can read. Use fictional data only.
 
 ## Judge API
 
@@ -50,7 +58,9 @@ JSON
 
 For a rejection, Radarix picks one proven disqualifier. For a gap it cites the relevant policy and any explicit pending notice. For a conflict it includes both sources. To prove eligibility it searches combinations of records within the five-ID budget, so a single joint transcript can replace several individual records. The [Worker](src/context-war/worker.ts) checks the final IDs and serves both the judge and the interface.
 
-**Limits.** This is a deterministic English-language agent. AI assisted development and testing. Inference runs inside the Worker without model calls, storage of submitted packets or Xpectrum credentials. Use fictional data only. Unusual wording, ambiguous names, multiple competing final policies, unfamiliar criteria and nested exceptions can be misread. If a complete eligible proof cannot fit five IDs, the review flags insufficient information. The challenge assumes a relevant policy or draft exists. With neither, the fallback cites one available record and asks for review.
+**Meta and fallback.** The [semantic pass](src/context-war/semantic.ts) uses Meta muse-ember-1.1 for selected ambiguous measurements when the Worker has a `MODEL_API_KEY` secret. It requires matching IDs, literal excerpts, supported fields and bounded values. The rules engine decides and selects evidence. Without credentials or after provider failure, local rules run and detected unresolved thresholds are marked as gaps. Model requests can incur charges.
+
+**Limits.** This prototype handles English-language placement records. Unusual wording, ambiguous names, multiple competing final policies, unfamiliar criteria and nested exceptions can be misread. If a complete eligible proof cannot fit five IDs, the review flags insufficient information. The challenge assumes a relevant policy or draft exists. With neither, the fallback cites one available record and asks for review.
 
 ## Reproduce the checks
 
@@ -67,8 +77,12 @@ bun run cw:preview
 
 The local review runs at `http://127.0.0.1:8795`. Stop preview before running the full check again. To grade the live deployment, run `CW_URL=https://radarix-context-war.tutankhaman.workers.dev bun run cw:score`. Substitute `cw:e2e` to run the browser suite against that URL.
 
-On 20 December 2026, 109 local checks and 12 live browser tests passed. The live API earned full credit on [30 team-labeled cases](tests/context-war/holdout.ts) and 30 shuffled variants padded to 30 records. [Scoring](tests/context-war/score.ts) uses the best accepted evidence set and counts verdict points independently. The [runner](scripts/context-war.ts) sends five requests at a time. The two variants of each case share a label. These results measure our fixtures only. The organizers’ hidden tests remain unknown.
+For hot reload, keep preview running and launch `bun run cw:dev` in a second terminal. The dev server proxies the API to port 8795. The optional provider credential belongs only in the Worker environment.
+
+- `bun run cw:score` scores 30 labeled cases and 30 padded, shuffled variants.
+- `bun run cw:benchmark` checks 1,000 generated cases, including 500 pairs and order reversals.
+- `bun run cw:unseen` replays 24 separately written cases. See [the first run and retest](SUBMISSION.md). All suites are internal. The organizers’ hidden results are unknown.
 
 ## Pre-built disclosure
 
-This branch builds on Radarix Opportunity Radar at [aad2a5f](https://github.com/tutankhAman/sprout/tree/aad2a5fe1e98fda8a794311a37e013e839ee16cc). We reused the repository, radar mark, mist artwork, DM Sans, design conventions, React/Vite setup, Cloudflare tooling and testing infrastructure. The Context War packet parser, proof engine, audit and replay interface, Worker endpoint, evaluation fixtures and tests were built for this entry. The [previous product](OPPORTUNITY-RADAR.md) and its Xpectrum workflow remain separate. Use the `cw:` commands for this submission.
+This branch builds on Radarix Opportunity Radar at [aad2a5f](https://github.com/tutankhAman/sprout/tree/aad2a5fe1e98fda8a794311a37e013e839ee16cc). We reused the repository, radar mark, mist artwork, DM Sans, the later Radarix dashboard, activity chart and Scan progress layout, React/Vite setup, Cloudflare tooling and testing infrastructure. The Context War packet parser, proof engine, audit and replay interface, Worker endpoint, evaluation fixtures and tests were built for this entry. The [previous product](OPPORTUNITY-RADAR.md) and its Xpectrum workflow remain separate. Use the `cw:` commands for this submission.
