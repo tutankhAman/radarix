@@ -33,9 +33,17 @@ test("the AI suggestion is a placeholder until Tab accepts it", async ({
   await expect(field).toHaveAttribute("placeholder", question);
   await expect.poll(() => seen).toBe(true);
   await expect(field).toHaveAttribute("data-origin", "meta");
+  const ai = page.getByText("AI suggestion", { exact: true });
+  await expect(ai).toBeVisible();
+  const box = await field.boundingBox();
+  const shortcut = await page.locator(".ri-key").boundingBox();
+  if (!box || !shortcut) throw Error("Missing question or shortcut");
+  expect(shortcut.y - box.y - box.height).toBeGreaterThanOrEqual(0);
+  expect(shortcut.y - box.y - box.height).toBeLessThan(20);
   await expect(field).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(field).toHaveValue(question);
+  await expect(ai).toBeHidden();
   await expect(field).not.toHaveAttribute("placeholder", question);
 });
 test("typing immediately replaces the suggestion and ignores a late response", async ({
@@ -53,6 +61,7 @@ test("typing immediately replaces the suggestion and ignores a late response", a
   await page.getByLabel("Review files").setInputFiles(files);
   const field = page.getByLabel("Question", { exact: true });
   await sent;
+  await expect(page.getByText("AI suggestion", { exact: true })).toBeHidden();
   await field.pressSequentially("Is Asha eligible for Nexa?");
   release();
   await field.blur();

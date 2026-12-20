@@ -1,3 +1,4 @@
+import { Sparkles } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { Draft } from "./draft";
 
@@ -26,20 +27,6 @@ export function SuggestedQuestion({
   return (
     <div className="ri-question">
       <label htmlFor="ri-question">Question</label>
-      {hint && (
-        <button
-          type="button"
-          tabIndex={-1}
-          className="ri-accept"
-          onClick={() => {
-            accept();
-            field.current?.focus();
-          }}
-          aria-label="Accept suggested question"
-        >
-          <span className="ri-key">Tab</span> Accept
-        </button>
-      )}
       <textarea
         ref={field}
         id="ri-question"
@@ -50,7 +37,7 @@ export function SuggestedQuestion({
         placeholder={hint || "Enter a student and drive question"}
         aria-description={
           hint
-            ? `Suggested question: ${hint} Press Tab to accept, or type to replace it.`
+            ? `${draft.model ? "AI suggestion" : "Suggested question"}: ${hint} Press Tab to accept, or type to replace it.`
             : undefined
         }
         onKeyDown={(e) => {
@@ -66,6 +53,26 @@ export function SuggestedQuestion({
         }}
         onChange={(e) => change(e.target.value)}
       />
+      {hint && (
+        <button
+          type="button"
+          tabIndex={-1}
+          className="ri-accept"
+          onClick={() => {
+            accept();
+            field.current?.focus();
+          }}
+          aria-label="Accept suggested question"
+        >
+          <span className="ri-origin">
+            {draft.model && <Sparkles size={14} aria-hidden="true" />}
+            {draft.model ? "AI suggestion" : "Suggested question"}
+          </span>
+          <span className="ri-shortcut">
+            <kbd className="ri-key">Tab</kbd> Accept
+          </span>
+        </button>
+      )}
     </div>
   );
 }

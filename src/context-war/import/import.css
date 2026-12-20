@@ -324,9 +324,9 @@ dialog.ri::backdrop {
   opacity: 1;
 }
 .ri .ri-accept {
-  position: absolute;
-  top: -7px;
-  right: 0;
+  width: 100%;
+  justify-content: space-between;
+  margin-top: 3px;
   font-size: 12px;
   gap: 5px;
   color: #006556;
@@ -334,7 +334,14 @@ dialog.ri::backdrop {
   padding: 3px 6px;
   background: transparent;
 }
+.ri-origin,
+.ri-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 .ri-key {
+  font-family: inherit;
   color: #52665f;
   border: 1px solid #d5e3db;
   border-radius: 5px;
