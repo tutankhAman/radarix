@@ -353,3 +353,20 @@ test("Himalayas supplies date-only evidence independently of its board expiry", 
     details: { closing: "date", date: "2016-10-01" },
   });
 });
+test("only Jobicy can provide a private model passage without adding it to listing JSON", async () => {
+  const { inputs } = await import("../../src/discovery/fit/passages");
+  pages({
+    jobs: [
+      {
+        ...job,
+        jobDescription:
+          "<p>Unusual sentence. demo@example.com +1 (555) 555-1234</p>",
+      },
+    ],
+  });
+  const result = await fetchSource("jobicy", "india", signal);
+  expect(JSON.stringify(result)).not.toContain("Unusual sentence");
+  expect(inputs(result.listings)["jobicy:7"]?.text).toBe(
+    "Unusual sentence. [redacted] [redacted]",
+  );
+});

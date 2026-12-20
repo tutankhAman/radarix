@@ -7,9 +7,10 @@ import {
   type Source,
 } from "./contracts";
 import { extract } from "./extract";
+import { inputs } from "./fit/passages";
 import { fetchSource } from "./providers";
 
-const revision = 3;
+const revision = 4;
 const refreshMargin = 40000;
 export const hour = 3600000;
 export function freshness(batch: Batch) {
@@ -32,8 +33,11 @@ function unavailable(source: Source, status: "stale" | "failed"): Batch {
   };
 }
 function cached(json: string): Batch {
-  const { extractor, ...batch }: Batch & { extractor?: number } =
-    JSON.parse(json);
+  const {
+    extractor,
+    fitInputs: _private,
+    ...batch
+  }: Batch & { extractor?: number; fitInputs?: unknown } = JSON.parse(json);
   if (extractor !== revision) {
     for (const row of batch.listings) {
       row.details = extract(null).details;
@@ -131,7 +135,11 @@ WHERE discovery_sources.until_ms<=? OR (
       "UPDATE discovery_sources SET batch=?,until_ms=? WHERE source=? AND scope=? AND lease=?",
     )
     .bind(
-      JSON.stringify({ ...batch, extractor: revision }),
+      JSON.stringify({
+        ...batch,
+        fitInputs: inputs(batch.listings),
+        extractor: revision,
+      }),
       until,
       source,
       scope,

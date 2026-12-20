@@ -2,6 +2,7 @@ import { z } from "zod";
 import { instant } from "../../../workflows/nodes/instant";
 import type { Evidence, Listing, Scope } from "../contracts";
 import { extract } from "../extract";
+import { remember } from "../fit/passages";
 import { safeLink } from "./links";
 
 const entities = new Map([
@@ -95,7 +96,7 @@ export function jobicy(input: unknown, scope: Scope): Listing | null {
         ? "junior"
         : null;
   if (!role) return null;
-  return {
+  const listing: Listing = {
     source: "jobicy",
     id: `jobicy:${row.id}`,
     title: row.jobTitle,
@@ -108,6 +109,8 @@ export function jobicy(input: unknown, scope: Scope): Listing | null {
     role,
     ...described(row.jobDescription, skills(row.jobTitle)),
   };
+  remember(listing, row.jobDescription);
+  return listing;
 }
 
 const seconds = z
