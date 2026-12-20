@@ -88,7 +88,7 @@
       "urlB"
     ],
     "fallback": "stop before requests for unknown scenario",
-    "sha256": "09dce488cf4681986d41bb05a540a8bdc7dd6b8b8f3100c47d2be448a06513d2"
+    "sha256": "da4210bbf567d59944d698f481e10fa28531df52fbe30a8cf69ebbdba35b505f"
   },
   "fetch-a": {
     "title": "Feed A",
@@ -114,7 +114,7 @@
     "input": "statusA bodyA errorA statusB bodyB errorB retriesA retriesB",
     "output": ["status", "batches", "feedErrors", "sources"],
     "fallback": "isolate malformed envelopes and failed requests",
-    "sha256": "808e77eba7132a6c6b828887e3b85ef81a779eed931535ba629abbe0fddf5ff3"
+    "sha256": "de99b03832d92979cbc700cb4cc7fe55bf6e127461ae19288eb1b0415e55f79a"
   },
   "availability": {
     "title": "Any source?",
@@ -129,7 +129,7 @@
     "input": "batches",
     "output": ["rows"],
     "fallback": "isolate invalid rows with field evidence",
-    "sha256": "66a2d843967b81d0203ace0d70129387c6424069b7eb5445e2ad357d8bd53070"
+    "sha256": "0ecf8163290bc0bf4d956f4914723b48d6774b878d10cb1abd02ab393b664c19"
   },
   "merge": {
     "title": "Merge",

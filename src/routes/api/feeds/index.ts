@@ -9,7 +9,11 @@ export function feedResponse(path: string, method: string) {
     return new Response(null, { status: 405, headers: { Allow: "GET" } });
   const feed = match?.[2];
   const headers = { "Cache-Control": "no-store" };
-  if (id === "both-down" || (id === "feed-b-down" && feed === "B"))
+  if (
+    id === "both-down" ||
+    (id === "feed-a-down" && feed === "A") ||
+    (id === "feed-b-down" && feed === "B")
+  )
     return Response.json(
       { error: "Synthetic outage", feed },
       { status: 503, headers },
