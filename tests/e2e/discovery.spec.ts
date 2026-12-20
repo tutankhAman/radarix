@@ -81,7 +81,10 @@ test("intentional search, provider attribution, comparison and read-only history
   const sessions = new Set<string>();
   let original = "",
     latest = "";
-  const records = [lead("first"), lead("second", "himalayas")];
+  const records = [
+    lead("first"),
+    { ...lead("second", "himalayas"), cohorts: [2027, 2028] },
+  ];
   await page.route(path, (route) => {
     const request = route.request();
     methods.push(request.method());

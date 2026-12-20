@@ -33,6 +33,8 @@ const coverage = z.object({
   truncated: z.boolean(),
   rejected: count,
   expired: count.default(0),
+  expiring: count.default(0),
+  internshipFailure: z.enum(["throttled", "failed", "rejected"]).optional(),
   overlaps: count.default(0),
   retryAfter: count.nullable(),
 });

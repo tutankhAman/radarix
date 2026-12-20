@@ -118,7 +118,21 @@ function CoveragePanel({ result }: { result: Discovery }) {
               </span>
             </div>
             <p>Checked {local(c.checkedAt)}</p>
-            {c.truncated && <p>First page only. More listings may exist.</p>}
+            {c.internshipFailure && (
+              <p>
+                Internship search {c.internshipFailure}. Other results are
+                shown.
+              </p>
+            )}
+            {Boolean(c.expiring) && (
+              <p>
+                {c.expiring} omitted because the listing expires in under a
+                minute
+              </p>
+            )}
+            {c.truncated && !c.internshipFailure && (
+              <p>First page only. More listings may exist.</p>
+            )}
             {c.rejected > 0 && <p>{c.rejected} rejected before screening</p>}
             {c.expired !== undefined && c.expired > 0 && (
               <p>{c.expired} expired before screening</p>
@@ -242,7 +256,7 @@ export function Results({
           <h2 className="text-[clamp(26px,3vw,34px)] leading-tight font-semibold tracking-[-0.04em]">
             {summary(result)}
           </h2>
-          {available && result.leads.length > 0 && (
+          {available && result.leads.some((row) => row.cohorts?.length) && (
             <button
               className={button}
               type="button"
@@ -254,6 +268,14 @@ export function Results({
           )}
         </div>
         <p className="mt-2 text-sm text-[#50625c]">
+          {available &&
+            result.leads.length > 0 &&
+            !result.leads.some((row) => row.cohorts?.length) && (
+              <span className="mb-2 block">
+                No graduation years were supplied. Both classes have the same
+                results.
+              </span>
+            )}
           Checked {local(result.observedAt)} · Available until{" "}
           {local(new Date(expires(result)).toISOString())}
         </p>
