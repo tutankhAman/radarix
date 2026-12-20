@@ -11,6 +11,13 @@ for (const name of [
   "health",
   "normalize",
   "merge",
+  "deadline",
+  "eligibility",
+  "review",
+  "score",
+  "rank",
+  "digest",
+  "output",
 ]) {
   const result = await build({
     entryPoints: [`workflows/nodes/${name}.ts`],

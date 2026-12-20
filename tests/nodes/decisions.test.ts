@@ -1,0 +1,86 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import { expect, test } from "vitest";
+import { evaluateCase } from "../../scripts/decision-run";
+import worker from "../../src/worker";
+import manifest from "../../workflows/manifest.json";
+import type { main as output } from "../../workflows/nodes/output";
+import { cases } from "../oracle";
+
+type NodeName =
+  | "context"
+  | "health"
+  | "normalize"
+  | "merge"
+  | "deadline"
+  | "eligibility"
+  | "review"
+  | "score"
+  | "rank"
+  | "digest"
+  | "output";
+function invoke(name: NodeName, input: unknown) {
+  const node = manifest[name];
+  const js = readFileSync(`artifacts/${name}.js`, "utf8");
+  expect(createHash("sha256").update(js).digest("hex")).toBe(node.sha256);
+  const result = runInNewContext(
+    `${js}main(input)`,
+    { input: structuredClone(input), URL },
+    { timeout: 1000 },
+  );
+  expect(Object.keys(result).sort()).toEqual([...node.output].sort());
+  return result;
+}
+async function request(url: string) {
+  const response = await worker.fetch(new Request(url), {});
+  return { status: response.status, body: await response.text() };
+}
+test.each(cases)("compiled decision path · $caseId", async (expected) => {
+  const { caseId } = expected;
+  const { urlA, urlB, profileId, referenceTime } = invoke("context", {
+    caseId,
+  });
+  const a = await request(urlA),
+    b = await request(urlB);
+  const { status, batches, feedErrors } = invoke("health", {
+    statusA: a.status,
+    statusB: b.status,
+    bodyA: a.body,
+    bodyB: b.body,
+  });
+  const { records, merged, inputCount } = invoke(
+    "merge",
+    invoke("normalize", { batches: batches.reverse() }),
+  );
+  const { dated } = invoke("deadline", { records, referenceTime });
+  const { decisions } = invoke("eligibility", { dated, profileId });
+  const { eligible, questions } = invoke("review", { decisions });
+  expect(questions).toHaveLength(expected.held.length);
+  const { shortlist } = invoke(
+    "rank",
+    invoke("score", { decisions: eligible }),
+  );
+  const reply = "";
+  const { result }: ReturnType<typeof output> = invoke("output", {
+    caseId,
+    status,
+    decisions,
+    feedErrors,
+    inputCount,
+    merged,
+    shortlist,
+    reply,
+  });
+  expect(result.shortlist.map((r) => [r.sourceId, r.fitScore])).toEqual(
+    expected.scores,
+  );
+  expect(result.reviewQueue.map((r) => r.sourceId)).toEqual(expected.held);
+  expect(result.records.map((r) => r.key).sort()).toEqual(expected.keys);
+  expect(result.feedErrors.map((e) => e.feed)).toEqual(expected.errors);
+  expect(result.digest).toBe(
+    invoke("digest", { shortlist, status, reply }).digest,
+  );
+  const local = await evaluateCase(caseId);
+  expect(result).toEqual({ ...local.result, feedErrors });
+});
