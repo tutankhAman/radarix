@@ -46,7 +46,20 @@ export type Review = Answer & {
     detail: string;
     ids: string[];
   }[];
-  records: { id: string; reason: string; quote: string }[];
+  records: {
+    id: string;
+    reason: string;
+    quote: string;
+    kind?: RecordInfo["kind"];
+    replacedBy?: string[];
+    supersedes?: string[];
+  }[];
+  guidance?: {
+    text: string;
+    trial?: { id: string; text: string; decision: Decision };
+  }[];
+  verification?: { valid: boolean; messages: string[] };
+  engine?: "local" | "hybrid" | "fallback";
 };
 export type Clause = {
   waived?: boolean;
