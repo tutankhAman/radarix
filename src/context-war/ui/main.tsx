@@ -10,6 +10,11 @@ import { Brand } from "../../Brand";
 import type { Packet, Review } from "../types";
 import "./style.css";
 
+const sampleTitle: Record<string, string> = {
+  "CW-001": "Draft vs. final policy",
+  "CW-002": "Official correction",
+  "CW-003": "Conflicting grades",
+};
 const verdict = {
   eligible: "Eligible",
   ineligible: "Ineligible",
@@ -256,7 +261,10 @@ function App() {
         type="button"
         className="chip"
         key={key}
-        onClick={() => inspect(key)}
+        onClick={(event) => {
+          event.currentTarget.focus();
+          inspect(key);
+        }}
       >
         {key}
       </button>
@@ -282,8 +290,10 @@ function App() {
               >
                 <span className="number">{i + 1}</span>
                 <span>
-                  <strong>{item.case_id}</strong>
-                  <small>{item.question}</small>
+                  <strong>{sampleTitle[item.case_id] ?? item.case_id}</strong>
+                  <small>
+                    {item.case_id} · {item.documents.length} records
+                  </small>
                 </span>
               </button>
             ))}
@@ -298,7 +308,8 @@ function App() {
             )}
             {samples.map((item, i) => (
               <option key={item.case_id} value={i}>
-                {item.case_id} · {item.question}
+                {sampleTitle[item.case_id] ?? item.case_id} ·{" "}
+                {item.documents.length} records
               </option>
             ))}
           </select>
@@ -435,7 +446,10 @@ function App() {
                   type="button"
                   className="record"
                   key={key}
-                  onClick={() => inspect(key)}
+                  onClick={(event) => {
+                    event.currentTarget.focus();
+                    inspect(key);
+                  }}
                 >
                   <span className="chip">{key}</span>
                   <span>{docs.find((d) => d.id === key)?.text}</span>
