@@ -54,6 +54,16 @@ export function identify(
     return "other";
   const person = target.student && mentions(text, target.student);
   const drive = target.company && mentions(text, target.company);
+  // A link supplies an omitted subject, never a contradictory named one.
+  if (
+    linked === "student" &&
+    target.student &&
+    !person &&
+    /(?:\bfor\s+(?!(?:the|this|a|an|record|grade|student)\b)[\p{L}-]+(?:\s+[\p{L}-]+)?\s*[:,]|(?:^|[:,])\s*[\p{L}-]+['’]s\b)/iu.test(
+      text,
+    )
+  )
+    return "other";
   const hasAuthority = authority.test(text);
   if (
     /\b(?:message|chat|email|says?|heard|post)\b/i.test(text) &&
@@ -131,7 +141,7 @@ export function references(text: string, id: string, ids: Set<string>) {
   const supersedes: string[] = [];
   if (!revision.test(text) && !amendment.test(text))
     return { supersedes, body: text };
-  const body = text.replace(/[\w-]+/g, (token, offset) => {
+  const body = text.replace(/[\w-]+(?:[.:/#][\w-]+)*/g, (token, offset) => {
     const before = text.slice(Math.max(0, offset - 60), offset);
     const explicit =
       /\b(?:id|document|record|ref|doc|supersedes?|replaces?|corrects?|amends?|revision of|correction to|amendment to|policy)[\s:#([]*$/i.test(
