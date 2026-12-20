@@ -50,6 +50,7 @@ type Route = {
   filter?: Filter;
   key?: string;
   back?: boolean;
+  batchKeys?: string[] | undefined;
 };
 type Import = { initialFiles?: File[]; initialJSON?: string };
 const nav = [
@@ -247,12 +248,12 @@ function App() {
     return () => controller.abort();
   }, [route, saved, samples, loaded]);
   useEffect(() => {
-    if (view) {
+    if (view !== "review" || route.key) {
       window.scrollTo(0, 0);
       main.current?.focus({ preventScroll: true });
       document.title = `Radarix · ${view === "dashboard" ? "Placement reviews" : view[0]?.toUpperCase() + view.slice(1)}`;
     }
-  }, [view]);
+  }, [view, route.key]);
   function open(entry: Entry) {
     move({ view: "review", key: entry.key, mine: !entry.sample, back: true });
   }
@@ -305,8 +306,15 @@ function App() {
       }
       if (controller.signal.aborted) return;
       setSaved((prev) => [...entries, ...prev]);
-      if (entries.length === 1 && entries[0]) open(entries[0]);
-      else move({ view: "cases", mine: true });
+      if (entries.length === 1 && entries[0]) {
+        if (flow) move({ view: "review", mine: true, key: entries[0].key });
+        else open(entries[0]);
+      } else
+        move({
+          view: "cases",
+          mine: true,
+          batchKeys: entries.map((e) => e.key),
+        });
     } catch (e) {
       controller.abort();
       throw e;
@@ -350,7 +358,15 @@ function App() {
           <Brand />
         </button>
         <div>
-          {view !== "review" && (
+          {view === "review" ? (
+            <button
+              type="button"
+              className="head-link"
+              onClick={() => create()}
+            >
+              New review
+            </button>
+          ) : (
             <button
               className="head-link"
               type="button"
@@ -415,7 +431,11 @@ function App() {
               }
             >
               <ArrowLeft size={17} />
-              Back to {previousList ? "cases" : "workspace"}
+              {!route.back
+                ? "My workspace"
+                : previousList
+                  ? "Back to cases"
+                  : "Back"}
             </button>
           )}
           {failure && (
@@ -452,9 +472,19 @@ function App() {
             <div hidden={!isList}>
               <CaseList
                 items={boardRoute.mine ? saved : samples}
-                key={String(boardRoute.mine)}
+                key={boardRoute.batchKeys?.[0] ?? String(boardRoute.mine)}
+                {...(boardRoute.batchKeys
+                  ? {
+                      batchKeys: boardRoute.batchKeys,
+                      onShowAll: () => move({ view: "cases", mine: true }),
+                    }
+                  : {})}
                 open={open}
-                browse={(filter) => list(filter, true)}
+                browse={(filter) =>
+                  boardRoute.batchKeys
+                    ? move({ ...boardRoute, filter }, true)
+                    : list(filter, true)
+                }
                 filter={boardRoute.filter ?? {}}
                 remove={remove}
                 create={create}
