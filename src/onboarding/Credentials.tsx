@@ -1,4 +1,5 @@
 import { type SubmitEvent, useState } from "react";
+import { minPasswordLength } from "../lib/password";
 import { authenticate } from "./account";
 import { action, back, Flow, field, label, primary } from "./Flow";
 
@@ -90,13 +91,12 @@ export function Credentials({
             name="password"
             autoComplete={register ? "new-password" : "current-password"}
             required
-            minLength={12}
+            minLength={minPasswordLength}
             maxLength={128}
             aria-describedby="password-hint"
           />
           <p id="password-hint" className="mt-1.5 text-sm text-neutral-600">
-            At least 12 characters.
-            {register && " Keep it safe. There’s no email recovery."}
+            At least {minPasswordLength} characters.
           </p>
         </div>
         {error && (

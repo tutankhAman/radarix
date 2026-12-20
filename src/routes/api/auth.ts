@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { username } from "better-auth/plugins/username";
 import { z } from "zod";
+import { minPasswordLength } from "../../lib/password";
 import type { RadarEnv } from "./radar";
 
 export type AuthEnv = RadarEnv & { BETTER_AUTH_SECRET?: string };
@@ -12,7 +13,7 @@ export function auth(req: Request, env: AuthEnv) {
     baseURL: new URL(req.url).origin,
     emailAndPassword: {
       enabled: true,
-      minPasswordLength: 12,
+      minPasswordLength,
       maxPasswordLength: 128,
     },
     plugins: [username()],
@@ -48,7 +49,7 @@ const credentials = z.strictObject({
     .trim()
     .toLowerCase()
     .regex(/^[a-z0-9_]{3,30}$/),
-  password: z.string().min(12).max(128),
+  password: z.string().min(minPasswordLength).max(128),
 });
 export async function login(req: Request, env: AuthEnv, path: string) {
   const reply = (status: number) =>

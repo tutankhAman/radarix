@@ -53,7 +53,17 @@ function call(
     env,
   );
 }
-const password = crypto.randomUUID();
+const password = crypto.randomUUID().slice(0, 8);
+test("registration rejects passwords shorter than eight characters", async () => {
+  const res = await call(
+    "POST",
+    "",
+    { username: "short_test", password: password.slice(0, 7) },
+    "",
+    "auth/register",
+  );
+  expect(res.status).toBe(400);
+});
 async function enter(username: string, mode = "register") {
   const res = await call(
     "POST",
