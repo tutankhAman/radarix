@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isDemo, reserveDemo } from "../routes/api/demo";
 import type { RadarEnv } from "../routes/api/radar";
 import {
   type Coverage,
@@ -53,13 +54,14 @@ export async function discovery(req: Request, env: Env, path: string) {
         return reply(503);
       return await redeem(req, DB, env.MODEL_API_KEY);
     }
+    const demo = isDemo(req, env);
     const owner = z.uuid().safeParse(req.headers.get("x-sprout-session"));
     if (
       !owner.success ||
-      req.headers.get("authorization") !== `Bearer ${PROBE_TOKEN}`
+      (!demo && req.headers.get("authorization") !== `Bearer ${PROBE_TOKEN}`)
     )
       return reply(401);
-    const runs = new Runs(DB, owner.data);
+    const runs = new Runs(DB, demo ? `demo:${owner.data}` : owner.data);
     if (path.startsWith("/api/discovery/fit/")) {
       if (env.DISCOVERY_DISABLED === "true") return reply(503);
       const id = z.uuid().safeParse(path.slice("/api/discovery/fit/".length));
@@ -117,6 +119,10 @@ export async function discovery(req: Request, env: Env, path: string) {
       return reply(await runs.read(requestId, fingerprint));
     try {
       req.signal.throwIfAborted();
+      if (demo && !(await reserveDemo(DB, "discovery"))) {
+        await runs.finish(requestId);
+        return reply(429);
+      }
       if (snapshot) {
         rows = snapshot.leads;
         coverage = snapshot.coverage;

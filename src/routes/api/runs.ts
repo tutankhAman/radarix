@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { fixture } from "../../../workflows/nodes/echo";
 import { events } from "../../stream";
-export type Bindings = {
+import { type DemoEnv, isDemo, reserveDemo } from "./demo";
+export type Bindings = DemoEnv & {
   XPECTRUM_API_KEY?: string;
   PROBE_TOKEN?: string;
   LIMIT?: { limit(input: { key: string }): Promise<{ success: boolean }> };
@@ -52,7 +53,8 @@ export async function runs(req: Request, env: Bindings) {
     !env.LIMIT
   )
     return fail(503);
-  if (req.headers.get("authorization") !== `Bearer ${env.PROBE_TOKEN}`)
+  const demo = isDemo(req, env);
+  if (!demo && req.headers.get("authorization") !== `Bearer ${env.PROBE_TOKEN}`)
     return fail(401);
   const size = Number(req.headers.get("content-length"));
   if (!size || size > 512 || mediaType(req) !== "application/json")
@@ -61,6 +63,7 @@ export async function runs(req: Request, env: Bindings) {
   if (!input.success) return fail(400);
   try {
     if (!(await env.LIMIT.limit({ key: "probe" })).success) return fail(429);
+    if (demo && !(await reserveDemo(env.DB, "probe"))) return fail(429);
     const response = await fetch("https://cloud.xpectrum.dev/v1/runs", {
       method: "POST",
       redirect: "error",

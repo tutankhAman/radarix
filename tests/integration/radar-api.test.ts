@@ -17,7 +17,7 @@ const runtime = new Miniflare(
 );
 const db = await runtime.getD1Database("DB", "storage");
 beforeAll(async () => {
-  const migration = ["0001_archive", "0002_leases"]
+  const migration = ["0001_archive", "0002_leases", "0005_demo"]
     .map((name) => readFileSync(`migrations/${name}.sql`, "utf8"))
     .join("\n");
   for (const statement of migration.split(";")) {
@@ -179,4 +179,49 @@ test("scheduled calls bind the same clock, deduplicate a slot, and reject a diff
   expect(await (await schedule(input)).json()).toEqual(reply);
   expect((await send(`runs/${reply.result.runId}`)).status).toBe(404);
   expect(fn).toHaveBeenCalledTimes(1);
+});
+
+test("automatic demo access separates owners, protects the schedule and caps concurrent executions", async () => {
+  const invoke = mock();
+  const input = launch();
+  const demo = (
+    path: string,
+    body?: object,
+    session: string = owner,
+    enabled = true,
+  ) => {
+    const data = JSON.stringify(body);
+    const bindings = { ...env, PUBLIC_DEMO: enabled ? "true" : "false" };
+    return worker.fetch(
+      new Request(`https://example.org/api/${path}`, {
+        method: !body ? "GET" : path === "archive/morning" ? "PUT" : "POST",
+        headers: {
+          "content-type": "application/json",
+          "content-length": String(data?.length ?? 0),
+          "x-sprout-access": "demo",
+          "x-sprout-session": session,
+        },
+        body: data ?? null,
+      }),
+      bindings,
+    );
+  };
+  expect((await demo("archive/morning", input)).status).toBe(401);
+  expect((await demo("runs", input, owner, false)).status).toBe(401);
+  expect((await demo("runs", input, "invalid")).status).toBe(401);
+  const res = await demo("runs", input);
+  expect(res.status).toBe(200);
+  const saved = await res.json();
+  const path = `runs/${saved.result.runId}`;
+  expect((await demo(path, undefined, crypto.randomUUID())).status).toBe(404);
+  expect((await send(path)).status).toBe(404);
+  expect(await (await demo("runs", input)).json()).toEqual(saved);
+  await db.exec("UPDATE demo_usage SET used=499 WHERE feature='radar'");
+  const attempts = await Promise.all([
+    demo("runs", launch()),
+    demo("runs", launch()),
+  ]);
+  expect(attempts.map((x) => x.status).sort()).toEqual([200, 429]);
+  expect((await demo(path)).status).toBe(200);
+  expect(invoke).toHaveBeenCalledTimes(2);
 });

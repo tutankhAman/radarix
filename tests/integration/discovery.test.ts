@@ -738,3 +738,36 @@ test("board cooldown keeps safe prior links separate from evaluation and paid in
     .run();
   expect(await (await call(query())).text()).not.toContain("Archive valid");
 });
+
+test("demo searches reopen in one session only and stop before external work at the cap", async () => {
+  await db.prepare(readFileSync("migrations/0005_demo.sql", "utf8")).run();
+  const q = query();
+  const demo = (path: string, session = owner) => {
+    const body = JSON.stringify(q);
+    const get = path.endsWith(q.requestId);
+    return worker.fetch(
+      new Request(`https://example.org/api/discovery/${path}`, {
+        method: get ? "GET" : "POST",
+        headers: {
+          "x-sprout-access": "demo",
+          "x-sprout-session": session,
+          "content-type": "application/json",
+          "content-length": String(get ? 0 : body.length),
+        },
+        body: get ? null : body,
+      }),
+      { ...env, PUBLIC_DEMO: "true" },
+    );
+  };
+  expect((await demo("runs")).status).toBe(200);
+  const path = `runs/${q.requestId}`;
+  expect((await demo(path, crypto.randomUUID())).status).toBe(404);
+  expect((await call(q.requestId)).status).toBe(404);
+  expect((await demo("muse")).status).toBe(503);
+  await db.exec("UPDATE demo_usage SET used=450 WHERE feature='discovery'");
+  expect((await demo(path)).status).toBe(200);
+  expect((await demo("runs")).status).toBe(200);
+  q.requestId = crypto.randomUUID();
+  expect((await demo("runs")).status).toBe(429);
+  expect(invoke).toHaveBeenCalledTimes(1);
+});
