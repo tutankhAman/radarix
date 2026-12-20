@@ -166,3 +166,16 @@ it.each([
     expect(spy).not.toHaveBeenCalled();
   },
 );
+
+it("asks the model to identify unlabelled table values directly from the source", async () => {
+  const spy = provider();
+  const result = await submit([
+    { id: "P", text: "Final policy | Nexa | minimum CGPA 7." },
+    { id: "T", text: "Official transcript | Asha | CGPA 7.2." },
+  ]);
+  const body = JSON.parse(String(spy.mock.calls[0]?.[1].body));
+  const sent = JSON.parse(body.messages[1].content);
+  expect(sent).not.toHaveProperty("student");
+  expect(sent).not.toHaveProperty("drive");
+  expect(await result.json()).toEqual({ question });
+});
