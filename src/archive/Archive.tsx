@@ -29,7 +29,7 @@ const names: Record<(typeof scenarios)[number], string> = {
   "morning-five": "Morning five · 2027",
   "class-2028": "Morning five · 2028",
   "missing-eligibility": "Missing eligibility",
-  "multiple-match": "Multiple matches",
+  "multiple-match": "Campus roundup · 48 listings",
   "feed-a-down": "Official feed down",
   "feed-b-down": "Community feed down",
   "both-down": "Both feeds down",
@@ -206,6 +206,7 @@ function Mark() {
   );
 }
 export function Archive() {
+  const judging = location.pathname === "/judge";
   const [entries, setEntries] = useState(list);
   const [reply, setReply] = useState<Reply | null>(null);
   const [original, setOriginal] = useState<Run | null>(null);
@@ -379,7 +380,7 @@ export function Archive() {
               </button>
             ))}
           </nav>
-          {!busy && (
+          {!busy && !judging && (
             <a
               href="/discover"
               className="inline-flex min-h-11 items-center rounded-md px-2 text-[15px] font-semibold text-[#006556] underline underline-offset-4 hover:bg-[#e1f2ec]"
@@ -414,11 +415,11 @@ export function Archive() {
           </div>
           <a
             className={action}
-            href="https://cloud.xpectrum.dev/agents/99fb6110-872e-4d62-9a92-b8ced8190ac7/flow"
+            href="https://cloud.xpectrum.dev/import/JBw7X1CafH1JIjtneeam6Q"
             target="_blank"
             rel="noreferrer"
           >
-            Inspect Xpectrum flow ↗
+            Import Xpectrum workflow ↗
           </a>
           {run && (
             <>
@@ -447,7 +448,7 @@ export function Archive() {
               <p className="max-w-[50ch] text-[#50625c] sm:text-lg">
                 {newest
                   ? "Reopen the latest result in this tab without running the workflow again."
-                  : "Check the official and community feeds for opportunities, then trace each decision to its source."}
+                  : "Run Morning five to trace each decision, or choose Campus roundup to screen 48 listings from two feeds."}
               </p>
             </div>
             <div

@@ -23,7 +23,10 @@ export default {
     }
     if (path.startsWith("/api/feeds/")) return feedResponse(path, req.method);
     if (
-      (path === "/discover" || path === "/archive" || path === "/probe") &&
+      (path === "/judge" ||
+        path === "/discover" ||
+        path === "/archive" ||
+        path === "/probe") &&
       req.method === "GET" &&
       env.ASSETS
     )

@@ -281,3 +281,51 @@ test("a lost response reuses the request until a confirmed success", async ({
   await expect.poll(() => ids.length).toBe(3);
   expect(ids[2]).not.toBe(ids[0]);
 });
+
+test("judging view keeps Morning five first and filters the 48-row campus case without reranking", async ({
+  page,
+}) => {
+  const { evaluateCase } = await import("../../scripts/decision-run");
+  const { result } = await evaluateCase("multiple-match");
+  let calls = 0;
+  await page.route("**/api/runs", (route) => {
+    const { caseId, requestId } = route.request().postDataJSON();
+    expect(caseId).toBe("multiple-match");
+    calls++;
+    return route.fulfill({
+      json: {
+        result: {
+          ...result,
+          requestId,
+          runId: crypto.randomUUID(),
+          archiveStatus: "saved",
+        },
+      },
+    });
+  });
+  await page.goto("/judge");
+  const choice = page.getByLabel("Next scenario");
+  await expect(choice).toHaveValue("morning-five");
+  await expect(page.getByRole("link", { name: "Live discovery" })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole("link", { name: /Import Xpectrum/ }),
+  ).toHaveAttribute("href", /^https:\/\/cloud\.xpectrum\.dev\/import\//);
+  await choice.selectOption("multiple-match");
+  await page.getByRole("button", { name: "Run radar" }).click();
+  await expect(
+    page.getByRole("heading", { name: "32 opportunities for your class" }),
+  ).toBeVisible();
+  const input = page.getByLabel("Search shortlist");
+  await input.fill("marigold");
+  await expect(page.locator("li[data-key]")).toHaveCount(1);
+  await expect(page.locator("li[data-key]")).toContainText("10");
+  await expect(
+    page.getByRole("button", { name: "Search Relevance Intern" }),
+  ).toBeVisible();
+  await accessible(page);
+  await input.fill("");
+  await expect(page.locator("li[data-key]")).toHaveCount(32);
+  expect(calls).toBe(1);
+});
