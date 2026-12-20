@@ -15,7 +15,7 @@ An isolated [API Request](https://docs.xpectrum.dev/nodes/tools) used five-secon
 
 ## Morning workflow
 
-Sprout Morning uses a native daily schedule, Asia/Kolkata, Exactly on time. Tools → Flows exposed the published Sprout Probe with its caseId field. The child call succeeded in 273 ms. The tool returned text and an array of objects in json. Read result binds results to that array and rejects missing, ambiguous or inconsistent responses. The final Output maps caseId and ids from Read result. A four-step manual preview returned the five expected IDs in 543 ms.
+Sprout Morning runs a native daily trigger in Asia/Kolkata with Exactly on time selected. Connect the trigger directly to Verify IDs. Choose JavaScript, remove var1 and paste artifacts/scheduled.js. Declare caseId as string and ids as array[string]. Map both to Output. The compiled function supplies morning-five to the same implementation as the form. A manual preview completed in 211 ms with the expected five IDs.
 
 ## Browser and service measurements
 
@@ -35,9 +35,7 @@ The media-type fix deployed as version `0e1740e5-7bfe-45fe-8c39-b18ae12bd345`. I
 
 ## Scheduler failure and recovery
 
-The 08:55 IST schedule fired 17 seconds after its scheduled instant. History showed a successful trigger and a failure in Sprout Probe with “Unknown error” and no step data. The same tool call succeeded in editor preview. The cause remains unknown.
-
-The revised graph keeps the tool call visible. Its failure path invokes Run locally on Xpectrum. This separately compiled node requires a tool error and runs the shared echo implementation. It adds a route field set to standalone so that a failed call cannot be presented as a successful nested call. The standalone step returned the expected five IDs in 183 ms in isolation. The healthy path completed in 618 ms in editor preview. The published schedule was restored to daily 09:00 Asia/Kolkata with no spread and checked after reloading.
+In the original graph, Tools → Flows exposed Sprout Probe with its caseId field. The child call succeeded in 273 ms and the four-step preview took 543 ms. The 08:55 IST trigger fired 17 seconds after the scheduled instant. History showed “Unknown error” in the child call with no step data. Adding a failure path passed preview but the 09:00 scheduled run still failed. The cause remains unknown. We removed the nested call and its result parser from the scheduled graph.
 
 ## Observed limits
 
