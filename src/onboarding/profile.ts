@@ -136,3 +136,22 @@ export function clearRequest(isSample: boolean) {
     /* No persistent session available. */
   }
 }
+
+const legacyKey = "sprout.personal.v1";
+export function localProfile() {
+  try {
+    const value = parseSaved(localStorage.getItem(legacyKey));
+    return value && !value.sample ? value : null;
+  } catch {
+    return null;
+  }
+}
+export function removeLocalProfile(value: Saved) {
+  try {
+    if (JSON.stringify(localProfile()) === JSON.stringify(value))
+      localStorage.removeItem(legacyKey);
+    return true;
+  } catch {
+    return false;
+  }
+}

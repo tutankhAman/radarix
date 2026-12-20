@@ -229,3 +229,64 @@ test("interrupted run retries reuse the same ID after a reload and the sample ca
   await page.reload();
   await expect(button(page, "Set up my radar")).toBeVisible();
 });
+
+test("import needs consent and edits remove the previous campus cache", async ({
+  page,
+}) => {
+  let saves = 0;
+  page.on("request", (r) => {
+    if (r.method() === "PUT") saves++;
+  });
+  await page.goto("/");
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "sprout.personal.v1",
+      JSON.stringify({
+        profile: {
+          year: "2028",
+          name: "Robin",
+          city: "Pune",
+          field: "Design",
+          skills: ["Figma"],
+          modes: [],
+          roles: [],
+          kinds: [],
+        },
+        ids: ["A-108"],
+        status: "complete",
+        sample: false,
+      }),
+    ),
+  );
+  await page.reload();
+  await button(page, "Set up my radar").click();
+  await expect(page.getByLabel("First name")).toHaveValue("");
+  await button(page, "Review local profile").click();
+  await expect(page.getByLabel("First name")).toHaveValue("Robin");
+  expect(saves).toBe(0);
+  await button(page, "Continue").click();
+  await button(page, "Continue").click();
+  await button(page, "Save changes").click();
+  await expect(page.getByText(/1 campus ·/)).toBeVisible();
+  expect(saves).toBe(1);
+  const caches = () =>
+    page.evaluate(() =>
+      Object.keys(localStorage).filter((k) => k.startsWith("sprout.campus.")),
+    );
+  const first = await caches();
+  expect(first).toHaveLength(1);
+  expect(
+    await page.evaluate(() => localStorage.getItem("sprout.personal.v1")),
+  ).toBeNull();
+  await button(page, "Edit profile").click();
+  await button(page, "Continue").click();
+  await button(page, "Continue").click();
+  await button(page, "Save changes").click();
+  await expect(button(page, "Reset profile")).toBeVisible();
+  expect(await caches()).toHaveLength(1);
+  expect(await caches()).not.toEqual(first);
+  await button(page, "Reset profile").click();
+  await button(page, "Forget profile").click();
+  await expect(button(page, "Set up my radar")).toBeVisible();
+  expect(await caches()).toEqual([]);
+});

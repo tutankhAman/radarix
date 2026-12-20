@@ -18,7 +18,9 @@ import {
   blank,
   claimRequest,
   clearRequest,
+  localProfile,
   type Profile,
+  removeLocalProfile,
   type Saved,
   sample,
   save,
@@ -40,10 +42,15 @@ function Radar({ initial }: { initial: Account }) {
       setSaving(false);
     }
   }
+  const [legacy, setLegacy] = useState(() =>
+    initial.id && !initial.data ? localProfile() : null,
+  );
+  const [importing, setImporting] = useState(false);
   const revision = useRef(initial.revision);
   const [saving, setSaving] = useState(false);
   async function submit(profile: Profile) {
     if (saving || active.current) return;
+    const previous = revision.current;
     if (!data?.sample) {
       setSaving(true);
       try {
@@ -62,8 +69,25 @@ function Radar({ initial }: { initial: Account }) {
         setSaving(false);
       }
     }
-    if (data) store({ ...data, profile });
-    else await launch(profile);
+    if (data) {
+      const stored = store({ ...data, profile });
+      if (
+        stored &&
+        previous &&
+        revision.current !== previous &&
+        !cache(null, previous)
+      )
+        warn("Clear site data to remove an older campus cache.");
+    } else if (importing && legacy) {
+      if (store({ ...legacy, profile })) {
+        if (!removeLocalProfile(legacy))
+          warn(
+            "Your profile was saved. Clear site data to remove the old local copy.",
+          );
+        setLegacy(null);
+      }
+      setImporting(false);
+    } else await launch(profile);
   }
   async function reset() {
     if (saving) return;
@@ -111,6 +135,7 @@ function Radar({ initial }: { initial: Account }) {
     );
     edit(false);
     window.scrollTo(0, 0);
+    return stored;
   }
   async function launch(profile: Profile, isSample = false) {
     if (active.current) return;
@@ -214,16 +239,38 @@ function Radar({ initial }: { initial: Account }) {
             </div>
           </main>
         ) : editing ? (
-          <Setup
-            initial={data?.profile ?? blank}
-            editing={!!data}
-            cancel={() => {
-              edit(false);
-              window.scrollTo(0, 0);
-            }}
-            sample={!!data?.sample}
-            finish={submit}
-          />
+          <>
+            {!data && legacy && (
+              <div className="mx-auto max-w-[740px] px-5 pt-5 text-sm">
+                {importing
+                  ? "Save changes to transfer this device’s profile to your account."
+                  : "An earlier profile is on this device. Import it only if it’s yours."}
+                <button
+                  className={action}
+                  type="button"
+                  onClick={() => setImporting(!importing)}
+                >
+                  {importing ? "Start fresh" : "Review local profile"}
+                </button>
+              </div>
+            )}
+            <Setup
+              key={importing ? "import" : "normal"}
+              initial={
+                data?.profile ??
+                (importing ? legacy?.profile : undefined) ??
+                blank
+              }
+              editing={!!data || importing}
+              cancel={() => {
+                setImporting(false);
+                edit(false);
+                window.scrollTo(0, 0);
+              }}
+              sample={!!data?.sample}
+              finish={submit}
+            />
+          </>
         ) : data ? (
           <Shortlist
             key={data.sample ? "sample" : "personal"}
