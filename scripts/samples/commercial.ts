@@ -91,17 +91,26 @@ function register(rows: Row[]) {
     { mtime: new Date(2026, 11, 16, 9) },
   );
 }
+const registers = [
+  ["MA-26-241", "meridian-register.docx"],
+  ["MA-26-242", "meridian-kabir.docx"],
+  ["MA-26-243", "meridian-leela.docx"],
+] as const;
 const first = intake[0];
-if (!first) throw Error("Missing register");
+if (!first) throw Error("Missing policy");
 await mkdir(directory, { recursive: true });
 await writeFile(
   new URL("meridian-batch.json", directory),
   `${JSON.stringify(intake, null, 2)}\n`,
 );
-await writeFile(
-  new URL("meridian-register.docx", directory),
-  register(first.documents.slice(10)),
-);
+for (const [caseId, name] of registers) {
+  const packet = intake.find((row) => row.case_id === caseId);
+  if (!packet) throw Error(`Missing register for ${caseId}`);
+  await writeFile(
+    new URL(name, directory),
+    register(packet.documents.slice(10)),
+  );
+}
 await writeFile(
   new URL("meridian-policy.pdf", directory),
   await policy(first.documents.slice(0, 10)),

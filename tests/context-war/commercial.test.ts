@@ -12,7 +12,7 @@ function file(name: string) {
     `../../src/context-war/samples/commercial/meridian-${name}`,
     import.meta.url,
   );
-  return new File([readFileSync(path)], name);
+  return new File([readFileSync(path)], `meridian-${name}`);
 }
 async function check(
   packet: Packet,
@@ -43,30 +43,60 @@ async function check(
   });
   expect(result.evidence).toHaveLength(evidence.length);
 }
-it("infers the exact subject and proves eligibility from the two downloadable files in either order", async () => {
-  const docs = [file("policy.pdf"), file("register.docx")];
-  for (const files of [docs, [...docs].reverse()]) {
-    const packets = await readFiles(files);
-    expect(packets).toHaveLength(1);
-    const [packet] = packets;
-    if (!packet) throw Error("Missing case");
-    const draft = prepare(packet);
-    expect(draft.documents.map((d) => d.id).sort()).toEqual(
-      intake[0]?.documents.map((d) => d.id).sort(),
-    );
-    await check(draft, "Nila Menon", "eligible", ["P3", "R4", "R5", "R6"]);
-    // The lower original grade fails as soon as the correction disappears.
-    const withoutCorrection = {
-      ...draft,
-      documents: draft.documents.map((d) =>
-        d.id === "R4"
-          ? { ...d, text: "Correction request received. No decision issued." }
-          : d,
-      ),
-    };
-    await check(withoutCorrection, "Nila Menon", "ineligible", ["P3", "R3"]);
-  }
-});
+it.each([
+  {
+    student: "Nila Menon",
+    name: "register.docx",
+    decision: "eligible",
+    evidence: ["P3", "R4", "R5", "R6"],
+    original: "ineligible",
+  },
+  {
+    student: "Kabir Das",
+    name: "kabir.docx",
+    decision: "ineligible",
+    evidence: ["P3", "R4"],
+    original: "eligible",
+  },
+  {
+    student: "Leela Sen",
+    name: "leela.docx",
+    decision: "insufficient_info",
+    evidence: ["P3", "R3", "R4"],
+    original: "eligible",
+  },
+])(
+  "infers $student and proves $decision with either upload order",
+  async ({ student, name, decision, evidence, original }) => {
+    const docs = [file("policy.pdf"), file(name)];
+    for (const files of [docs, [...docs].reverse()]) {
+      const packets = await readFiles(files);
+      expect(packets).toHaveLength(1);
+      const [packet] = packets;
+      if (!packet) throw Error("Missing case");
+      const draft = prepare(packet);
+      expect(draft.documents.map((d) => d.id).sort()).toEqual(
+        intake[0]?.documents.map((d) => d.id).sort(),
+      );
+      await check(draft, student, decision, evidence);
+      // Removing the second score makes the original transcript decisive.
+      const withoutSecondScore = {
+        ...draft,
+        documents: draft.documents.map((d) =>
+          d.id === "R4"
+            ? { ...d, text: "Correction request received. No decision issued." }
+            : d,
+        ),
+      };
+      await check(
+        withoutSecondScore,
+        student,
+        original,
+        original === "eligible" ? ["P3", "R3", "R5", "R6"] : ["P3", "R3"],
+      );
+    }
+  },
+);
 it("reviews all eight Meridian cases against independently labeled minimal proofs", async () => {
   const batch = await readFiles([file("batch.json")]);
   expect(batch).toEqual(intake);
