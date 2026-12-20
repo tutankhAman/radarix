@@ -68,15 +68,60 @@ function assess(
     ids: [...policy, fact.id],
   };
 }
+function resolveSources(ordered: RecordInfo[]) {
+  const corrections = ordered.filter((r) => r.kind === "correction");
+  return ordered
+    .filter((r) => r.kind === "official" || r.kind === "correction")
+    .map((r) => ({
+      ...r,
+      facts: r.facts.filter(
+        (f) =>
+          !corrections.some(
+            (c) =>
+              (c.supersedes.length
+                ? c.supersedes.includes(r.id)
+                : r.kind === "official") &&
+              c.facts.some((x) => x.key === f.key),
+          ),
+      ),
+    }));
+}
+
+function requirements(final: RecordInfo, ordered: RecordInfo[]) {
+  const notices = ordered.filter((r) => r.kind === "amendment");
+  const superseded = new Set(notices.flatMap((r) => r.supersedes));
+  const amendments = notices
+    .filter((r) => !superseded.has(r.id))
+    .flatMap((r) =>
+      r.clauses.map((clause) => ({ clause, policy: [final.id, r.id] })),
+    );
+  return [
+    ...final.clauses
+      .filter((c) => !amendments.some((a) => a.clause.key === c.key))
+      .map((clause) => ({ clause, policy: [final.id] })),
+    ...amendments,
+  ];
+}
+
 export function prove({ packet, records }: Extracted): Review {
   const ordered = [...records].sort((a, b) =>
     a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
   );
   const final = ordered.find((r) => r.kind === "final");
   const draft = ordered.find((r) => r.kind === "draft");
+  const sources = resolveSources(ordered);
   const base = {
     case_id: packet.case_id,
-    records: records.map(({ id, quote, reason }) => ({ id, quote, reason })),
+    records: records.map(({ id, quote, reason, facts, kind }) => {
+      const current = sources.find((r) => r.id === id);
+      if (current && current.facts.length < facts.length)
+        reason = current.facts.length
+          ? "A correction replaces part of this record."
+          : "Superseded by an official correction.";
+      if (final && kind === "draft")
+        reason = "The final policy replaces this draft.";
+      return { id, quote, reason };
+    }),
   };
   if (!final?.clauses.length) {
     const evidence = [
@@ -102,13 +147,13 @@ export function prove({ packet, records }: Extracted): Review {
       ],
     };
   }
-  const sources = ordered.filter(
-    (r) => r.kind === "official" || r.kind === "correction",
+  const checks = requirements(final, ordered).map(({ clause, policy }) =>
+    assess(clause, sources, policy),
   );
-  const checks = final.clauses.map((c) => assess(c, sources, [final.id]));
+  const ranked = [...checks].sort((a, b) => a.ids.length - b.ids.length);
   const blocker =
-    checks.find((c) => c.status === "fail") ??
-    checks.find((c) => c.status !== "pass");
+    ranked.find((c) => c.status === "fail") ??
+    ranked.find((c) => c.status !== "pass");
   const evidence = [
     ...new Set((blocker ? [blocker] : checks).flatMap((c) => c.ids)),
   ];

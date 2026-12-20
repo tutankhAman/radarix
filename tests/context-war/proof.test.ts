@@ -70,3 +70,55 @@ it("requires the final policy", () => {
     evidence: ["D2"],
   });
 });
+
+it("counts a conflict only when the verdict changes", () => {
+  expect(review(policy, clean, pass, grade("D4", 7.6))).toMatchObject({
+    decision: "eligible",
+    evidence: ["D1", "D3", "D5"],
+  });
+  expect(review(policy, clean, grade("D3", 6), grade("D4", 6.9))).toMatchObject(
+    { decision: "ineligible", evidence: ["D1", "D3"] },
+  );
+  expect(review(policy, clean, pass, grade("D4", 6.9))).toMatchObject({
+    decision: "insufficient_info",
+    evidence: ["D1", "D3", "D4"],
+  });
+});
+it("replaces only the corrected fact and preserves unrelated facts", () => {
+  const card = record("D3", { facts: [...pass.facts, ...clean.facts] });
+  const low = { ...grade("D6", 6), kind: "correction" as const };
+  const high = {
+    ...grade("D7", 8),
+    kind: "correction" as const,
+    supersedes: ["D6"],
+  };
+  expect(review(policy, card, low)).toMatchObject({
+    decision: "ineligible",
+    evidence: ["D1", "D6"],
+  });
+  expect(review(policy, card, low, high)).toMatchObject({
+    decision: "eligible",
+    evidence: ["D1", "D7", "D3"],
+  });
+});
+it("cites an amendment only when its clause is needed for the proof", () => {
+  const notice = record("D6", {
+    kind: "amendment",
+    clauses: [{ ...cgpa, value: 8 }],
+  });
+  expect(review(policy, clean, pass, notice)).toMatchObject({
+    decision: "ineligible",
+    evidence: ["D1", "D6", "D3"],
+  });
+  const failure = record("D7", { facts: [{ key: "backlogs", value: 1 }] });
+  expect(review(policy, failure, pass, notice)).toMatchObject({
+    decision: "ineligible",
+    evidence: ["D1", "D7"],
+  });
+});
+it("uses the smallest valid gap proof", () => {
+  expect(review(policy, pass, grade("D4", 6))).toMatchObject({
+    decision: "insufficient_info",
+    evidence: ["D1"],
+  });
+});
