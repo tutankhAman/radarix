@@ -14,7 +14,7 @@
     "cw:build": "bun run build",
     "cw:preview": "bun run preview",
     "cw:e2e": "playwright test",
-    "cw:test": "vitest run tests/context-war --exclude \"**/*.spec.ts\" --mode worker",
+    "cw:test": "vitest run tests --exclude \"**/*.spec.ts\" --mode worker",
     "cw:score": "bun scripts/context-war.ts",
     "cw:benchmark": "bun scripts/benchmark-context.ts",
     "cw:unseen": "bun scripts/unseen.ts",

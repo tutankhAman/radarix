@@ -2,7 +2,7 @@
 
 **Problem** — Context War
 
-**Public source** — [Context War source](src/context-war)
+**Public source** — [Context War source](src)
 
 **Live URL** — [Radarix](https://radarix-context-war.tutankhaman.workers.dev/)
 

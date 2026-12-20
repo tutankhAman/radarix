@@ -1,12 +1,12 @@
-import { generate, quotas } from "../src/context-war/evaluation/generate";
+import { generate, quotas } from "../src/evaluation/generate";
 import {
   type Measurement,
   measure,
   stable,
   stats,
-} from "../src/context-war/evaluation/measure";
-import type { Packet } from "../src/context-war/types";
-import worker from "../src/context-war/worker";
+} from "../src/evaluation/measure";
+import type { Packet } from "../src/types";
+import worker from "../src/worker";
 
 const post = (packet: Packet) =>
   worker.fetch(

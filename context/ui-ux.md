@@ -6,7 +6,7 @@ A reviewer needs to answer three questions quickly. **Does the student qualify? 
 
 ## Start from the dashboard
 
-The [dashboard](../src/context-war/ui/Dashboard.tsx) opens on a sample workspace with fictional history. **My workspace** shows the reviewer’s imports on this device. The Radarix mark returns to the dashboard. The navigation rail offers **Dashboard**, **Cases**, **In review**, **History** and **Workspace**. The header gives access to **Evaluation** and either **Paste JSON** or **New review**, depending on the current screen.
+The [dashboard](../src/dashboard/Dashboard.tsx) opens on a sample workspace with fictional history. **My workspace** shows the reviewer’s imports on this device. The Radarix mark returns to the dashboard. The navigation rail offers **Dashboard**, **Cases**, **In review**, **History** and **Workspace**. The header gives access to **Evaluation** and either **Paste JSON** or **New review**, depending on the current screen.
 
 | If the reviewer wants to… | Start here                                                        | What happens                                                                   |
 | ------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -20,7 +20,7 @@ The [dashboard](../src/context-war/ui/Dashboard.tsx) opens on a sample workspace
 
 ## New review
 
-The [import dialog](../src/context-war/import/ImportCases.tsx) keeps the main action above the samples. File-format details and downloads sit behind a disclosure. The three input modes support different starting points.
+The [import dialog](../src/import/ImportCases.tsx) keeps the main action above the samples. File-format details and downloads sit behind a disclosure. The three input modes support different starting points.
 
 - **Upload files** accepts PDF, DOCX, TXT, Markdown, JSON, PNG, JPG, JPEG and WebP. The drop area shows 100 MB per file. The enforced limit is 100 MiB. Digital text is extracted in the browser. Images and scanned PDF pages may be sent to Meta for transcription.
 - **Paste JSON** accepts a packet, a batch or an array of records. Preview when you want to edit first. A complete packet can go straight to evaluation. Missing metadata opens the editor.
@@ -30,7 +30,7 @@ For a guided trial, select **Nila Menon**, **Kabir Das** or **Leela Sen**. Each 
 
 ### Reading and preview
 
-The full-screen [progress dialog](../src/context-war/ui/ReviewProgress.tsx) puts the active stage in the centre over the mist background. File import moves through **Extracting text → Organizing records → Preview and edit**. Counts show files read and records found. A scan can display its current page. The highlighted row follows reported work. It does not estimate time remaining.
+The full-screen [progress dialog](../src/import/ReviewProgress.tsx) puts the active stage in the centre over the mist background. File import moves through **Extracting text → Organizing records → Preview and edit**. Counts show files read and records found. A scan can display its current page. The highlighted row follows reported work. It does not estimate time remaining.
 
 The preview shows the case ID, question and record count before the editable records. In a batch, use the case selector to switch packets. Correct transcription errors, edit IDs, add files or remove a duplicate before evaluation.
 
@@ -42,17 +42,17 @@ The preview shows the case ID, question and record count before the editable rec
 | Multiple candidates         | Choose the student or drive from the available names, or type a question.                                                                                                     |
 | No usable suggestion        | Add the missing policy or student record, or enter the question directly.                                                                                                     |
 
-The [question field](../src/context-war/import/SuggestedQuestion.tsx) takes focus for a desktop suggestion. Touch users can accept without a physical keyboard. The reviewer can also select **Evaluate case** to use the current suggestion directly. A separate acceptance click is optional.
+The [question field](../src/import/SuggestedQuestion.tsx) takes focus for a desktop suggestion. Touch users can accept without a physical keyboard. The reviewer can also select **Evaluate case** to use the current suggestion directly. A separate acceptance click is optional.
 
 ### Evaluation and results
 
-The action reads **Evaluate case** or includes the batch count. The [review stages](../src/context-war/import/workflow.ts) are **Validating records → Checking eligibility → Verifying citations → Saving to this device**. Cancellation is available before the saving step. A validation error selects the affected case and brings its invalid field into view.
+The action reads **Evaluate case** or includes the batch count. The [review stages](../src/import/workflow.ts) are **Validating records → Checking eligibility → Verifying citations → Saving to this device**. Cancellation is available before the saving step. A validation error selects the affected case and brings its invalid field into view.
 
 One case opens its decision. Multiple cases open **Batch results** for that upload, with unresolved items first. Search, filter by decision or change the sort order. **Show more cases** expands the list. Browser Back returns from a case to the previous list and its filters. **View all saved cases** widens the scope beyond the current upload.
 
 ## Read a decision
 
-The [review pane](../src/context-war/ui/ReviewPane.tsx) gives the question, verdict and reason priority. The requirement checks distinguish a pass, failure, missing fact and conflict. Each has its supporting IDs. Open a cited record to read the source, or use **All records** to search the full packet by ID or phrase.
+The [review pane](../src/review/ReviewPane.tsx) gives the question, verdict and reason priority. The requirement checks distinguish a pass, failure, missing fact and conflict. Each has its supporting IDs. Open a cited record to read the source, or use **All records** to search the full packet by ID or phrase.
 
 | Decision                     | What to inspect                                                           | Next action                                                                                                         |
 | ---------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -63,7 +63,7 @@ The [review pane](../src/context-war/ui/ReviewPane.tsx) gives the question, verd
 ### Three ways to inspect the same case
 
 1. **Review** shows the explanation and cited sources. Expand **Test evidence** to see what the engine would decide if each cited record were absent. Another record may provide an alternative proof.
-2. **Evidence** opens the [evidence map](../src/context-war/explorer/Explorer.tsx). Switch to **Minimal proof** to isolate the cited records. Inspect links between originals and corrections. Return to the full set to see why another record was excluded.
+2. **Evidence** opens the [evidence map](../src/explorer/Explorer.tsx). Switch to **Minimal proof** to isolate the cited records. Inspect links between originals and corrections. Return to the full set to see why another record was excluded.
 3. **Scenario lab** supports what-if changes. From a source, choose **Edit record**, change one value and select **Run again**. Compare the resulting verdict and citations. **Reset** restores the baseline. Simulations do not overwrite the saved case.
 
 For a concrete walkthrough, open **Official correction**, inspect T2 and change 7.3 to 7.9. Run the scenario, compare the evidence and reset. For a missing-record example, upload a policy and passing grade that lack the required backlog clearance. Add the exam record as a file and confirm that the original review remains accessible.
@@ -87,9 +87,9 @@ For a concrete walkthrough, open **Official correction**, inspect T2 and change 
 
 ## Visual and accessibility checks
 
-The [base styles](../src/context-war/ui/style.css) use DM Sans, dark ink `#142329`, muted text `#52616d`, green `#006556`, lime `#e2f59e` and an off-white canvas `#f8faf6`. The mist artwork groups the dashboard summary, upload target and progress screens. White record panels keep lengthy source text readable.
+The [base styles](../src/app/style.css) use DM Sans, dark ink `#142329`, muted text `#52616d`, green `#006556`, lime `#e2f59e` and an off-white canvas `#f8faf6`. The mist artwork groups the dashboard summary, upload target and progress screens. White record panels keep lengthy source text readable.
 
-- Check desktop and narrow layouts. The [import styles](../src/context-war/import/import.css) stack fields and move record text below its ID at 560 px and below. Keep the evaluation action reachable while the record list scrolls.
+- Check desktop and narrow layouts. The [import styles](../src/import/import.css) stack fields and move record text below its ID at 560 px and below. Keep the evaluation action reachable while the record list scrolls.
 - Use the keyboard to open a record, close it and confirm that focus returns to the trigger. Check the visible focus outline, the accessible names of icon buttons and the active step announcement.
 - Verify that the verdict and requirement states are readable without color. With reduced motion enabled, confirm that the active progress step stays legible without relying on animated transitions.
-- Repeat the upload, suggestion, evidence and recovery paths in Chromium and WebKit. The [accessibility](../tests/context-war/accessibility.spec.ts), [suggestion](../tests/context-war/suggestion.spec.ts), [batch](../tests/context-war/batch.spec.ts) and [upload journey](../tests/context-war/friction.spec.ts) tests cover these interactions.
+- Repeat the upload, suggestion, evidence and recovery paths in Chromium and WebKit. The [accessibility](../tests/e2e/accessibility.spec.ts), [suggestion](../tests/e2e/suggestion.spec.ts), [batch](../tests/e2e/batch.spec.ts) and [upload journey](../tests/e2e/friction.spec.ts) tests cover these interactions.

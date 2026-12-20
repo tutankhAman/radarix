@@ -1,10 +1,10 @@
-import type { Answer, Packet } from "../src/context-war/types";
-import { score } from "../tests/context-war/score";
-import { unseen } from "../tests/context-war/unseen";
+import { score } from "../src/evaluation/score";
+import type { Answer, Packet } from "../src/types";
+import { unseen } from "../tests/fixtures/unseen";
 
 const base = process.env.CW_URL?.trim();
 const endpoint = new URL("/api/context-war", base || "https://local.invalid");
-const local = base ? null : (await import("../src/context-war/worker")).default;
+const local = base ? null : (await import("../src/worker")).default;
 
 async function submit(packet: Packet) {
   const request = new Request(endpoint, {

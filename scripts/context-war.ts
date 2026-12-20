@@ -1,7 +1,7 @@
-import type { Answer, Packet } from "../src/context-war/types";
-import worker from "../src/context-war/worker";
-import { holdout } from "../tests/context-war/holdout";
-import { score } from "../tests/context-war/score";
+import { score } from "../src/evaluation/score";
+import type { Answer, Packet } from "../src/types";
+import worker from "../src/worker";
+import { holdout } from "../tests/fixtures/holdout";
 
 const base = process.env.CW_URL;
 function expand(packet: Packet): Packet {

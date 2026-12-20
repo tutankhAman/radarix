@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 const baseURL = process.env.CW_URL ?? "http://127.0.0.1:8795";
 export default defineConfig({
-  testDir: "tests/context-war",
+  testDir: "tests/e2e",
   outputDir: "artifacts/context-war/playwright",
   testMatch: "**/*.spec.ts",
   ...(process.env.CW_URL
