@@ -51,7 +51,7 @@ Set Call Radar to PUT the raw JSON from Morning slot.payload to the protected Wo
 
 The editor invocation saved morning-five in 4.885 seconds. The native trigger scheduled for 06:15 UTC fired at 06:15:18.293 UTC and completed all five steps in 0.97 seconds. It returned the saved result. D1 contained one morning request and one run for the 03:30 UTC slot. The records matched both direct browser runs. The test time was restored to 09:00 Asia/Kolkata, exactly on time with catch-up off.
 
-After testing, recurrence was suspended by publishing a manual form start. The verified schedule remains in Morning version history as **Daily 09:00 IST**. Restore that version and publish only when authorized to resume recurring execution.
+After a temporary suspension, the owner requested recurring execution. We restored and published **Daily 09:00 IST** and verified the next occurrences on 21 and 22 December after reloading. To suspend again, restore the 20 December 11:51 IST form version and publish it. The schedule has no automatic workspace balance cutoff.
 
 ## Reviewing a correction
 
