@@ -82,7 +82,7 @@ test("even a consistently reranked expired row cannot publish", () => {
   input.shortlist = rank(score(input)).shortlist;
   expect(() => main(input)).toThrow();
 });
-test("duplicate · URL and field matches preserve evidence", () => {
+test("[duplicates] duplicate · URL and field matches preserve evidence", () => {
   for (const reason of ["url", "fields"] as const) {
     const input = sample();
     const winner = input.decisions.find((d) => d.state === "eligible");
@@ -113,24 +113,24 @@ test("duplicate · URL and field matches preserve evidence", () => {
     );
   }
 });
-test("rank · equal source IDs use a stable feed-qualified key", () => {
+test("[ranking] rank · equal source IDs use a stable feed-qualified key", () => {
   const [winner] = sample().shortlist;
   if (!winner) throw Error("Missing winner");
   const other = { ...winner, key: "B:A-101" };
   expect(rank({ scored: [other, winner] }).shortlist).toEqual([winner, other]);
 });
-test("rank · incomplete eligible input fails before scoring", () => {
+test("[ranking] rank · incomplete eligible input fails before scoring", () => {
   const { decisions } = sample();
   for (const d of decisions) d.group.chosen.sourceUrl = null;
   expect(() => score({ decisions })).toThrow();
 });
 
-test("duplicate · reject a fabricated match reason even with the right IDs", () => {
+test("[duplicates] duplicate · reject a fabricated match reason even with the right IDs", () => {
   const input = sample();
   for (const link of input.merged) link.reason = "fields";
   expect(() => main(input)).toThrow();
 });
-test("duplicate · detect a hidden conflict in a secondary source", () => {
+test("[duplicates] duplicate · detect a hidden conflict in a secondary source", () => {
   const input = structuredClone(sample());
   const mirror = input.decisions
     .flatMap((d) => d.group.members)

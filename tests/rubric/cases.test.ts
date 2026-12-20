@@ -2,7 +2,17 @@ import { expect, test } from "vitest";
 import { evaluateCase } from "../../scripts/decision-run";
 import { cases } from "../oracle";
 
-test.each(cases)("synthetic reconciliation · $caseId", async (expected) => {
+test.each(
+  cases.map((c) => ({
+    ...c,
+    check:
+      c.caseId === "multiple-match"
+        ? "ranking"
+        : c.caseId === "missing-eligibility"
+          ? "review"
+          : "reconciliation",
+  })),
+)("[$check] synthetic reconciliation · $caseId", async (expected) => {
   const { result, calls } = await evaluateCase(expected.caseId);
   expect(result.shortlist.map((row) => [row.sourceId, row.fitScore])).toEqual(
     expected.scores,

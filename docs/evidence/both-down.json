@@ -1,0 +1,34 @@
+{
+  "caseId": "both-down",
+  "profileId": "class-2027",
+  "policyVersion": "synthetic-v1",
+  "referenceTime": "2026-12-18T09:00:00+05:30",
+  "workflowVersion": "synthetic-decisions-v1",
+  "runId": "a1594588-2f59-4aba-889b-6795b9894539",
+  "requestId": null,
+  "parentRunId": null,
+  "archiveStatus": "not-configured",
+  "status": "unavailable",
+  "inputCount": 0,
+  "distinctCount": 0,
+  "records": [],
+  "shortlist": [],
+  "reviewQueue": [],
+  "omissions": [],
+  "feedErrors": [
+    {
+      "feed": "A",
+      "kind": "transport",
+      "retries": 1,
+      "message": "Source unavailable after one retry"
+    },
+    {
+      "feed": "B",
+      "kind": "transport",
+      "retries": 1,
+      "message": "Source unavailable after one retry"
+    }
+  ],
+  "digest": null,
+  "digestMode": "skipped"
+}
