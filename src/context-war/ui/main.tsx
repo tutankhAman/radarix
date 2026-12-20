@@ -19,6 +19,7 @@ import {
 import { createRoot } from "react-dom/client";
 import { Brand } from "../../Brand";
 import { ImportCases } from "../import/ImportCases";
+import { checkResponse, step, type Workflow } from "../import/workflow";
 import type { Packet } from "../types";
 import { CaseList, Dashboard, type Filter } from "./Dashboard";
 import { ReviewPane } from "./ReviewPane";
@@ -255,44 +256,54 @@ function App() {
   function open(entry: Entry) {
     move({ view: "review", key: entry.key, mine: !entry.sample, back: true });
   }
-  async function ingest(packets: Packet[]) {
+  async function ingest(packets: Packet[], flow?: Workflow) {
+    const stop = () => controller.abort();
     const controller = new AbortController();
     task.current?.abort();
     task.current = controller;
+    flow?.signal.addEventListener("abort", stop, { once: true });
     const entries: Entry[] = [];
     let done = 0;
     try {
-      for (let start = 0; start < packets.length; start += 4) {
-        progressText(`Reviewing ${done} of ${packets.length} cases…`);
-        entries.push(
-          ...(await Promise.all(
-            packets.slice(start, start + 4).map(async (packet) => {
-              const result = await evaluate(packet, controller.signal);
-              done++;
-              progressText(`Reviewed ${done} of ${packets.length} cases`);
-              return {
-                packet,
-                result,
-                key: crypto.randomUUID(),
-                at: Date.now(),
-                sample: false,
-              };
-            }),
-          )),
-        );
-      }
-      if (controller.signal.aborted) return;
+      await step(flow, 1, async () => {
+        for (let start = 0; start < packets.length; start += 4) {
+          progressText(`Reviewing ${done} of ${packets.length} cases…`);
+          entries.push(
+            ...(await Promise.all(
+              packets.slice(start, start + 4).map(async (packet) => {
+                const result = await evaluate(packet, controller.signal);
+                done++;
+                flow?.update(1, done);
+                progressText(`Reviewed ${done} of ${packets.length} cases`);
+                return {
+                  packet,
+                  result,
+                  key: crypto.randomUUID(),
+                  at: Date.now(),
+                  sample: false,
+                };
+              }),
+            )),
+          );
+        }
+      });
+      controller.signal.throwIfAborted();
+      await step(flow, 2, async () => {
+        for (const { packet, result } of entries) checkResponse(packet, result);
+      });
+      controller.signal.throwIfAborted();
       const stamp = Date.now();
       entries.forEach((e, i) => {
         e.at = stamp - i;
       });
       try {
-        await historyStore(entries);
+        await step(flow, 3, () => historyStore(entries));
       } catch {
         warn(
           "Could not save on this device. Export these cases before closing this tab.",
         );
       }
+      if (controller.signal.aborted) return;
       setSaved((prev) => [...entries, ...prev]);
       if (entries.length === 1 && entries[0]) open(entries[0]);
       else move({ view: "cases", mine: true });
@@ -300,6 +311,7 @@ function App() {
       controller.abort();
       throw e;
     } finally {
+      flow?.signal.removeEventListener("abort", stop);
       if (task.current === controller) progressText("");
     }
   }

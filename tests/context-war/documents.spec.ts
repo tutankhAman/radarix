@@ -69,3 +69,27 @@ test("recognize an image-only PDF and let the reviewer retry with readable text"
   await expect(page.getByLabel("Record ID 1")).toHaveValue("P1");
   await expect(alert).toHaveCount(0);
 });
+
+test("cancel a review and retry without losing the original input", async ({
+  page,
+}) => {
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Paste JSON" })
+    .click();
+  const json = JSON.stringify({
+    case_id: "CANCEL",
+    question: "Does Asha qualify for Nexa?",
+    documents: [
+      { id: "P", text: "Nexa final policy: minimum CGPA 7." },
+      { id: "T", text: "Official transcript, Asha: CGPA 8." },
+    ],
+  });
+  await page.getByLabel("Case JSON").fill(json);
+  const run = page.getByRole("button", { name: "Evaluate case", exact: true });
+  await run.click();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(page.getByLabel("Case JSON")).toHaveValue(json);
+  await run.click();
+  await expect(page.getByTestId("verdict")).toHaveText("Eligible");
+});

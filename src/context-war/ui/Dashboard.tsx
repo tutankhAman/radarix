@@ -407,7 +407,7 @@ export function Dashboard({
             <p className="mini-label">New review</p>
             <h2>{over ? "Drop files here" : "Review a packet"}</h2>
             <p>
-              Drop JSON, TXT or Markdown files here, or enter the records
+              Drop PDF, DOCX, JSON, TXT or Markdown files here, or enter records
               yourself.
             </p>
             <button className="lime-btn" type="button" onClick={() => create()}>

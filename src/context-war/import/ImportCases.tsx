@@ -1,11 +1,13 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { examples } from "../examples";
 import type { Packet } from "../types";
+import { ReviewProgress } from "../ui/ReviewProgress";
 import { nextId, parseJSON, readFiles, validateCases } from "./parse";
+import { stages, step, type Workflow } from "./workflow";
 import "./import.css";
 
 type Props = {
-  onImport: (packets: Packet[]) => Promise<void>;
+  onImport: (packets: Packet[], flow: Workflow) => Promise<void>;
   onClose: () => void;
   initialJSON?: string;
   initialFiles?: File[];
@@ -39,6 +41,14 @@ export function ImportCases({
   const [cases, setCases] = useState<Packet[]>([]);
   const [index, setIndex] = useState(0);
   const [manual, setManual] = useState(blank);
+  const job = useRef<AbortController>(undefined);
+  const [run, setRun] = useState<{
+    stage: number;
+    done: number;
+    total: number;
+    records: number;
+    reading: boolean;
+  }>();
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState(false);
   const [issue, warn] = useState("");
@@ -51,7 +61,10 @@ export function ImportCases({
     const element = dialog.current;
     element?.showModal();
     if (initialFiles?.length) files(initialFiles);
-    return () => element?.close();
+    return () => {
+      job.current?.abort();
+      element?.close();
+    };
   }, []);
   function preview(values: Packet[]) {
     setCases(values);
@@ -76,29 +89,74 @@ export function ImportCases({
   }
   async function attempt(action: () => Promise<void>) {
     if (busy) return;
+    const controller = new AbortController();
+    job.current = controller;
     setBusy(true);
     warn("");
     try {
       await action();
     } catch (e) {
+      if (controller.signal.aborted) return;
       warn(
         e instanceof Error
           ? e.message
           : "Unable to finish the review. Check your connection and try again.",
       );
     } finally {
-      setBusy(false);
+      if (job.current === controller) {
+        setRun(undefined);
+        setBusy(false);
+      }
     }
   }
   function files(list: FileList | File[]) {
     if (!list.length) return;
     const chosen = Array.from(list);
-    void attempt(async () => preview(await readFiles(chosen)));
+    void attempt(async () => {
+      const signal = job.current?.signal;
+      if (!signal) return;
+      const show = (stage: number, done = 0, records = 0) =>
+        setRun({ stage, done, total: chosen.length, records, reading: true });
+      const flow = { signal, update: show };
+      const values = await step(flow, 0, () =>
+        readFiles(chosen, (done) => {
+          signal.throwIfAborted();
+          show(0, done);
+        }),
+      );
+      const records = values.reduce((sum, p) => sum + p.documents.length, 0);
+      await step(flow, 1, async () => {
+        show(1, chosen.length, records);
+        if (!records) throw Error("No records found.");
+      });
+      preview(values);
+    });
   }
   function submit() {
     void attempt(async () => {
       const values = manualMode ? [manual] : reviewing ? cases : parseJSON(raw);
-      await onImport(validateCases(values));
+      const signal = job.current?.signal;
+      if (!signal) return;
+      const total = values.length;
+      const flow = {
+        signal,
+        update: (stage: number, done = stage > 1 ? total : 0) => {
+          if (!signal.aborted)
+            setRun({
+              stage,
+              done,
+              total,
+              reading: false,
+              records: values.reduce(
+                (sum, p) => sum + (p?.documents?.length ?? 0),
+                0,
+              ),
+            });
+        },
+      };
+      const packets = await step(flow, 0, async () => validateCases(values));
+      await onImport(packets, flow);
+      signal.throwIfAborted();
       onClose();
     });
   }
@@ -114,6 +172,38 @@ export function ImportCases({
         if (!busy) onClose();
       }}
     >
+      {run && (
+        <ReviewProgress
+          title={run.reading ? "Reading your files" : "Preparing your review"}
+          subtitle={
+            run.reading
+              ? "Local extraction · Preview before sending"
+              : "Campus placement · Eligibility review"
+          }
+          steps={
+            run.reading
+              ? ["Extracting text", "Organizing records", "Preview and edit"]
+              : stages
+          }
+          current={run.stage}
+          counts={[
+            [
+              run.reading ? "Files read" : "Cases checked",
+              `${run.done} / ${run.total}`,
+            ],
+            ["Records", run.records ? String(run.records) : "—"],
+          ]}
+          onCancel={
+            !run.reading && run.stage === 3
+              ? undefined
+              : () => {
+                  job.current?.abort();
+                  setRun(undefined);
+                  setBusy(false);
+                }
+          }
+        />
+      )}
       <div className="ri-line ri-title">
         <h2>New review</h2>
         <button
@@ -158,7 +248,7 @@ export function ImportCases({
                 type="file"
                 multiple
                 aria-label="Review files"
-                accept=".txt,.md,.json"
+                accept=".pdf,.docx,.txt,.md,.json"
                 hidden
                 onChange={(e) => {
                   if (e.target.files) files(e.target.files);
@@ -197,17 +287,18 @@ export function ImportCases({
                 <span>
                   Drop files here or <u>choose files</u>
                 </span>
-                <small>JSON, TXT or MD · 3 MB total</small>
+                <small>PDF, DOCX, JSON, TXT or MD · 15 MB total</small>
               </button>
               <div className="ri-guide">
                 <p>
                   <strong>JSON</strong> · Upload one case or an array of cases.
                 </p>
                 <p>
-                  <strong>TXT or MD</strong> · Build one case from several
-                  files. Each filename becomes a record ID. For multiple records
-                  in one file, start each with a label like [D1] or D2: on a new
-                  line.
+                  <strong>PDF, DOCX, TXT or MD</strong> · Build one case from
+                  several files. Each filename becomes a record ID. For multiple
+                  records in one file, start each with a label like [D1] or D2:
+                  on a new line. Use selectable text. Scanned images need OCR
+                  first.
                 </p>
                 <div className="ri-line">
                   <span>Sample files</span>
@@ -391,7 +482,9 @@ export function ImportCases({
             {busy ? "Evaluating…" : action}
           </button>
         ) : (
-          <span role="status">{busy ? "Reading files…" : "3 MB total"}</span>
+          <span role="status">
+            {busy ? "Reading files…" : "3 MB extracted text"}
+          </span>
         )}
       </div>
     </dialog>

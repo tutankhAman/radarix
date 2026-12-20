@@ -21,7 +21,7 @@ dialog.review-progress {
   outline: none;
 }
 dialog.review-progress::backdrop {
-  background: #ffffff99;
+  background: #ffffffd9;
   backdrop-filter: blur(18px);
 }
 .review-progress-inner {
@@ -173,7 +173,7 @@ dialog.review-progress::backdrop {
   letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
 }
-.review-progress button {
+dialog.review-progress button {
   position: absolute;
   top: 18px;
   right: clamp(16px, 4vw, 58px);
@@ -184,7 +184,7 @@ dialog.review-progress::backdrop {
   font-size: 14px;
   font-weight: 550;
 }
-.review-progress button:hover {
+dialog.review-progress button:hover {
   background: #fff;
   border-color: #111b2255;
 }
@@ -218,7 +218,7 @@ dialog.review-progress::backdrop {
 }
 @media (prefers-reduced-motion: no-preference) {
   .review-progress-window ol {
-    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .review-progress-window li {
     transition: color 0.15s ease;
