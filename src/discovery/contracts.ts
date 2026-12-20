@@ -1,0 +1,50 @@
+export const sources = ["jobicy", "himalayas"] as const;
+export type Source = (typeof sources)[number];
+export type Scope = "india" | "worldwide";
+export type Profile = "class-2027" | "class-2028";
+export type Evidence = "yes" | "no" | "unknown";
+export type Listing = {
+  source: Source;
+  id: string;
+  title: string;
+  company: string;
+  location: string;
+  url: string;
+  publishedAt: string;
+  expiresAt: string | null;
+  deadline: string | null;
+  region: Evidence;
+  cohorts: number[] | null;
+  skills: string[];
+  role: "internship" | "entry-level" | "junior";
+};
+export type Coverage = {
+  source: Source;
+  checkedAt: string;
+  status: "ok" | "empty" | "failed" | "throttled" | "stale" | "rejected";
+  truncated: boolean;
+  rejected: number;
+  retryAfter: number | null;
+};
+export type Batch = Coverage & { listings: Listing[] };
+export type Action =
+  "confirmed" | "review" | "expired" | "excluded" | "duplicate";
+export type Lead = Listing & {
+  action: Action;
+  reasons: string[];
+  score: number | null;
+  duplicateOf: string | null;
+};
+export type Discovery = {
+  requestId: string;
+  runId: string;
+  profileId: Profile;
+  scope: Scope;
+  observedAt: string;
+  validUntil: string;
+  policyVersion: string;
+  status: "complete" | "partial" | "unavailable";
+  coverage: Coverage[];
+  leads: Lead[];
+  digest: string;
+};
