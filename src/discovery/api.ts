@@ -157,7 +157,13 @@ export async function discovery(req: Request, env: Env, path: string) {
           ...batches.map((b) =>
             completeCoverage(b)
               ? freshness(b)
-              : Math.min(freshness(b), now + 60000),
+              : Math.min(
+                  freshness(b),
+                  now +
+                    (b.status === "stale" && (b.retryAfter ?? 0) >= 600
+                      ? 600000
+                      : 60000),
+                ),
           ),
           ...rows.flatMap((row) => {
             const end = cutoff(row);

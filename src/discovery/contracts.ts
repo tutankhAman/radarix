@@ -5,6 +5,7 @@ export type Scope = "india" | "worldwide";
 export type Profile = "class-2027" | "class-2028";
 export type Evidence = "yes" | "no" | "unknown";
 export type Listing = {
+  fitHash?: string;
   details?: DescriptionEvidence | undefined;
   source: Source;
   id: string;

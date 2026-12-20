@@ -7,6 +7,8 @@ import {
   type Source,
 } from "./contracts";
 import { extract } from "./extract";
+import { digest } from "./fit/gateway";
+import type { Passage } from "./fit/passages";
 import { inputs } from "./fit/passages";
 import { fetchSource } from "./providers";
 
@@ -32,14 +34,26 @@ function unavailable(source: Source, status: "stale" | "failed"): Batch {
     listings: [],
   };
 }
-function cached(json: string): Batch {
+async function pin(batch: Batch, passages: Record<string, Passage>) {
+  await Promise.all(
+    batch.listings.map(async (row) => {
+      const input = passages[row.id];
+      if (input && row.source === "jobicy")
+        row.fitHash = await digest(row.id, input);
+    }),
+  );
+}
+async function cached(json: string): Promise<Batch> {
   const {
     extractor,
-    fitInputs: _private,
+    fitInputs,
     ...batch
-  }: Batch & { extractor?: number; fitInputs?: unknown } = JSON.parse(json);
+  }: Batch & { extractor?: number; fitInputs?: Record<string, Passage> } =
+    JSON.parse(json);
+  if (extractor === revision && fitInputs) await pin(batch, fitInputs);
   if (extractor !== revision) {
     for (const row of batch.listings) {
+      delete row.fitHash;
       row.details = extract(null).details;
       row.cohorts = null;
       row.deadline = null;
@@ -80,12 +94,18 @@ WHERE discovery_sources.until_ms<=? OR (
         .bind(source, scope)
         .first<{ batch: string | null; until_ms: number }>();
       if (stored?.batch) {
-        const batch = cached(stored.batch);
+        const batch = await cached(stored.batch);
         if (
           stored.until_ms <= Date.now() ||
           freshness(batch) <= Date.now() + refreshMargin
         )
-          return unavailable(source, "stale");
+          return {
+            ...unavailable(source, "stale"),
+            retryAfter: Math.max(
+              0,
+              Math.ceil((stored.until_ms - Date.now()) / 1000),
+            ),
+          };
         return batch;
       }
       await new Promise((resolve) => setTimeout(resolve, 500));
@@ -100,7 +120,7 @@ WHERE discovery_sources.until_ms<=? OR (
     claim.batch &&
     (batch.status === "failed" || batch.status === "throttled")
   ) {
-    const previous = cached(claim.batch);
+    const previous = await cached(claim.batch);
     if (freshness(previous) > Date.now() + refreshMargin) {
       batch = {
         ...previous,
@@ -124,6 +144,8 @@ WHERE discovery_sources.until_ms<=? OR (
     return false;
   });
   if (batch.status === "ok" && !batch.listings.length) batch.status = "empty";
+  const fitInputs = inputs(batch.listings);
+  await pin(batch, fitInputs);
   const delay =
     Math.min(batch.retryAfter ?? 0, Number.MAX_SAFE_INTEGER / 2000) * 1000;
   const ttl = completeCoverage(batch)
@@ -137,7 +159,7 @@ WHERE discovery_sources.until_ms<=? OR (
     .bind(
       JSON.stringify({
         ...batch,
-        fitInputs: inputs(batch.listings),
+        fitInputs,
         extractor: revision,
       }),
       until,

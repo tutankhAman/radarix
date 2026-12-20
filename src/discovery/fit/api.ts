@@ -37,7 +37,16 @@ export async function fitRequest(
   const existing = await db
     .prepare("SELECT digest,result,until_ms FROM discovery_fit")
     .all<Saved>();
+  const sourceEnd = await db
+    .prepare(
+      "SELECT until_ms FROM discovery_sources WHERE source='jobicy' AND scope=? AND json_extract(batch,'$.checkedAt')=?",
+    )
+    .bind(search.scope, checked)
+    .first<number>("until_ms");
+  const until = Date.parse(search.validUntil);
+  const expired = !sourceEnd || Math.min(sourceEnd, until) - Date.now() < 45000;
   const ready =
+    !expired &&
     enabled(env.FIT_GRANT) &&
     !!env.MODEL_API_KEY &&
     !!env.FIT_API_KEY &&
@@ -49,19 +58,18 @@ export async function fitRequest(
     if (
       lead.source !== "jobicy" ||
       !["likely", "review", "confirmed"].includes(lead.action) ||
-      !/^jobicy:\d+$/.test(lead.id) ||
-      !inputs[lead.id]
+      !/^jobicy:\d+$/.test(lead.id)
     )
       continue;
     const input = inputs[lead.id];
-    if (!input) continue;
-    const key = await digest(lead.id, input);
+    const key = lead.fitHash ?? (input ? await digest(lead.id, input) : null);
+    if (!key) continue;
     const saved = existing.results.find(
       (r) => r.digest === key && r.until_ms > now,
     );
     if (saved?.result)
       options[lead.id] = report.parse(JSON.parse(saved.result));
-    else if (!saved && ready) {
+    else if (!saved && ready && input) {
       keys.set(lead.id, key);
       options[lead.id] = null;
     }
@@ -81,21 +89,23 @@ export async function fitRequest(
   if (!parsed.success) return error(400);
   const { id } = parsed.data;
   if (options[id]) return reply(options[id]);
+  if (expired) return error(410);
   if (!ready || !env.FIT_API_KEY) return error(503);
   const key = keys.get(id);
   if (!key) return error(409);
-  const until = Date.parse(search.validUntil);
+
   if (until - Date.now() < 45000) return error(410);
   if (!(await allow())) return error(429);
-  const sourceEnd = await db
-    .prepare(
-      "SELECT until_ms FROM discovery_sources WHERE source='jobicy' AND scope=? AND json_extract(batch,'$.checkedAt')=?",
-    )
-    .bind(search.scope, checked)
-    .first<number>("until_ms");
   if (!sourceEnd || Math.min(sourceEnd, until) - Date.now() < 45000)
     return error(410);
-  const ticket = await reserve(db, key, search.scope, checked, id, until);
+  const ticket = await reserve(
+    db,
+    key,
+    search.scope,
+    checked,
+    id,
+    Math.max(until, Math.min(sourceEnd, Date.parse(checked) + 3600000)),
+  );
   if (!ticket) return error(409);
   try {
     await run(env.FIT_API_KEY, ticket);

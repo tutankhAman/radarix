@@ -654,6 +654,10 @@ test("AI dispatch accepts owned Jobicy IDs only and a one-use ticket never trans
     .prepare("UPDATE discovery_sources SET until_ms=? WHERE source='jobicy'")
     .bind(Date.now() + 6000)
     .run();
+  expect(await (await send()).json()).toMatchObject({
+    ready: false,
+    options: {},
+  });
   expect((await send(entry)).status).toBe(410);
   expect(graph).not.toHaveBeenCalled();
   await db
@@ -668,6 +672,10 @@ test("AI dispatch accepts owned Jobicy IDs only and a one-use ticket never trans
   });
   expect((await send()).status).toBe(200);
   expect(model).toHaveBeenCalledOnce();
+  await db.prepare("DELETE FROM discovery_sources").run();
+  expect(await (await send()).json()).toMatchObject({
+    options: { "jobicy:1": { facts: [{ value: "Python" }] } },
+  });
   await db.prepare("UPDATE discovery_fit SET until_ms=0").run();
   await send();
   expect(await db.prepare("SELECT result FROM discovery_fit").first()).toEqual({
