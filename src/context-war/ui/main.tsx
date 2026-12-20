@@ -157,6 +157,7 @@ function App() {
   const [id, select] = useState("");
   const [search, setSearch] = useState("");
   const [draft, edit] = useState("");
+  const [retryPacket, setRetryPacket] = useState<Packet>();
   const pending = useRef<AbortController>(undefined);
   const { packet, result } = snapshot ?? {};
   function close() {
@@ -167,6 +168,7 @@ function App() {
   }
   async function run(input?: Packet, replay = false) {
     pending.current?.abort();
+    setRetryPacket(input);
     const controller = new AbortController();
     pending.current = controller;
     const signal = controller.signal;
@@ -316,6 +318,7 @@ function App() {
         </div>
         <button
           className="secondary paste"
+          disabled={busy}
           type="button"
           onClick={() => {
             setRaw(packet ? pretty(packet) : "");
@@ -332,7 +335,11 @@ function App() {
           <span className="label">
             Placement review {packet && <> / {packet.case_id}</>}
           </span>
-          <button type="button" disabled={!result} onClick={() => show("API")}>
+          <button
+            type="button"
+            disabled={!result || busy}
+            onClick={() => show("API")}
+          >
             <Icon name="code" />
             API
           </button>
@@ -341,7 +348,7 @@ function App() {
         {!panel && error && (
           <div role="alert">
             {error}{" "}
-            <button type="button" onClick={() => run()}>
+            <button type="button" onClick={() => run(retryPacket)}>
               Retry
             </button>
           </div>
