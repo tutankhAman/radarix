@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  campusJobs,
+  campusListings,
+} from "../../../../fixtures/multiple-match";
 import { main as context } from "../../../../workflows/nodes/context";
 
 const text = z.string().trim().min(1).max(1024);
@@ -123,6 +127,14 @@ export function validateRun(data: unknown, caseId: string) {
   const ctx = context({ caseId });
   const failures = new Set(r.feedErrors.map((e) => e.feed));
   const keys = new Set(r.records.map((row) => row.key));
+  if (caseId === "multiple-match") {
+    const expected = [
+      ...(failures.has("A") ? [] : campusJobs.map((row) => `A:${row.id}`)),
+      ...(failures.has("B") ? [] : campusListings.map((row) => `B:${row.key}`)),
+    ];
+    if (keys.size !== expected.length || expected.some((key) => !keys.has(key)))
+      throw Error("Inconsistent campus feed version");
+  }
   const same = (a: unknown, b: unknown) =>
     JSON.stringify(a) === JSON.stringify(b);
   if (
