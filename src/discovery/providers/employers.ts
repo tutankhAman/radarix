@@ -93,15 +93,36 @@ const lever = z
 
 function classify(title: string, intern: boolean) {
   if (
-    /\b(senior|sr|staff|principal|director|lead|intern program manager)\b/i.test(
+    /\b(senior|sr|staff|principal|director|lead|vice president|vp|head|intern program manager)\b/i.test(
       title,
     )
   )
     return;
   if (intern || /\b(intern|internship)\b/i.test(title)) return "internship";
   if (/\b(junior|jr)\b/i.test(title)) return "junior";
-  if (/\b(entry[ -]level|new grad|graduate|fresher)\b/i.test(title))
+  if (
+    /\b(entry[ -]level|new grad|graduates?|freshers?|apprentices?|apprenticeship)\b/i.test(
+      title,
+    ) ||
+    /\b(?:sde|software (?:development )?engineer)[ -]?(?:i|1)\b/i.test(title) ||
+    /^(?:GET(?:$|\s*[-:(])|.*\(GET\)$)/.test(title) ||
+    (/\bassociates?\b/i.test(title) &&
+      !/\b(manager|professor|partner|counsel|dean)\b/i.test(title))
+  )
     return "entry-level";
+}
+
+// Match the whole location so exclusions and foreign namesakes cannot grant eligibility.
+const city =
+  /^(?:bengaluru|bangalore|mysuru|mysore|mumbai|navi mumbai|(?:new )?delhi(?:[ -]ncr)?|gurugram|gurgaon|hyderabad|pune|chennai|(?:greater )?noida|kolkata|ahmedabad|kochi|cochin|jaipur|indore|chandigarh|mohali|coimbatore|bhubaneswar|thiruvananthapuram|trivandrum|lucknow|nagpur|surat|vadodara|madurai|visakhapatnam)$/i;
+const state =
+  /^(?:karnataka|ka|maharashtra|mh|tamil nadu|tn|telangana|ts|tg|andhra pradesh|ap|west bengal|wb|kerala|kl|gujarat|gj|uttar pradesh|up|madhya pradesh|mp|haryana|hr|delhi|dl|rajasthan|rj|punjab|pb|odisha|od)$/i;
+function inIndia(location: string) {
+  if (/^india$/i.test(location)) return true;
+  const parts = location.split(/\s*,\s*/);
+  if (/^(india|in)$/i.test(parts.at(-1) ?? "")) parts.pop();
+  if (parts.length === 2 && state.test(parts[1] ?? "")) parts.pop();
+  return parts.length === 1 && city.test(parts[0] ?? "");
 }
 
 // Employer feeds contain every role. Skip valid out-of-scope jobs separately from malformed records.
@@ -118,13 +139,11 @@ export function employerListing(
   const role = classify(r.title, r.intern);
   if (!role) return;
   const place = r.location
+    .replace(/^remote \((.+)\)$/i, "$1")
     .replace(/^(?:home based|remote)\s*[-,:]\s*/i, "")
-    .replace(/\s*\((?:remote|hybrid|on-site)\)$/i, "");
+    .replace(/\s*(?:\((?:remote|hybrid|on-site)\)|[-,:]\s*remote)$/i, "");
   const worldwide = /^(worldwide|anywhere|global)$/i.test(place);
-  const india =
-    /^(?:india|(?:bengaluru|bangalore|mumbai|(?:new )?delhi|gurugram|gurgaon|hyderabad|pune|chennai|noida|kolkata|ahmedabad)(?:, (?:[a-z ]+, )?india)?)$/i.test(
-      place,
-    );
+  const india = place.split(/\s*[/;]\s*/).every(inIndia);
   if (!worldwide && !(scope === "india" && india)) return;
   return {
     source,
