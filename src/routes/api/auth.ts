@@ -90,13 +90,25 @@ export async function login(req: Request, env: AuthEnv, path: string) {
         : "sign-in/username";
     const headers = new Headers(req.headers);
     headers.delete("content-length");
-    const res = await auth(req, env).handler(
+    const service = auth(req, env);
+    const current = logout ? await service.api.getSession({ headers }) : null;
+    const res = await service.handler(
       new Request(new URL(`/api/auth/${endpoint}`, req.url), {
         method: "POST",
         headers,
         body: JSON.stringify(input),
       }),
     );
+    // Better Auth clears cookies even when its session delete fails.
+    if (
+      logout &&
+      (!res.ok ||
+        (current &&
+          (await env.DB?.prepare('SELECT 1 FROM "session" WHERE id=?')
+            .bind(current.session.id)
+            .first())))
+    )
+      return reply(503);
     const result = reply(res.ok ? 200 : res.status);
     for (const cookie of res.headers.getSetCookie())
       result.headers.append("set-cookie", cookie);
