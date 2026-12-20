@@ -32,6 +32,14 @@ function json(data: unknown, status = 200) {
 function fail(status: number, error = "Unable to process this request.") {
   return json({ error }, status);
 }
+function timedResult(result: Snapshot, start: number) {
+  const response = json({ result });
+  response.headers.set(
+    "Server-Timing",
+    `archive;dur=${performance.now() - start}`,
+  );
+  return response;
+}
 async function save(
   store: Store,
   secret: string,
@@ -40,15 +48,17 @@ async function save(
 ) {
   const { snapshot, fingerprint, review } = pending;
   try {
-    return json({
-      result: await store.save(
+    const start = performance.now();
+    return timedResult(
+      await store.save(
         owner,
         snapshot.requestId,
         fingerprint,
         snapshot,
         review,
       ),
-    });
+      start,
+    );
   } catch (error) {
     if (error instanceof Error && error.message === "conflict")
       return fail(409);
@@ -113,8 +123,9 @@ async function handle(req: Request, env: RadarEnv, path: string) {
     uuid.safeParse(item).success &&
     item
   ) {
+    const start = performance.now();
     const result = await store.get(owner, item);
-    return result ? json({ result }) : fail(404);
+    return result ? timedResult(result, start) : fail(404);
   }
   const length = Number(req.headers.get("content-length"));
   if (
