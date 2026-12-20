@@ -512,3 +512,23 @@
     display: none;
   }
 }
+.case-detail .rp-secondary {
+  background: #ffffff9c;
+  border: 1px solid #1423291c;
+}
+.case-detail .rp-verdict h2:focus-visible {
+  outline: 2px solid #376656;
+  outline-offset: 5px;
+  border-radius: 6px;
+}
+@container (max-width: 430px) {
+  .case-detail .rp-hero .actions button {
+    min-height: 44px;
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+  .case-detail .rp-hero {
+    padding: 18px;
+    gap: 12px;
+  }
+}

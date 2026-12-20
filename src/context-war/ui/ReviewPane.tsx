@@ -206,13 +206,47 @@ type Props = {
   onShare: (packet: Packet) => void;
 };
 const views = ["Review", "Evidence", "Scenario lab"] as const;
+function decisionReason(result: Review) {
+  const selected =
+    result.decision === "eligible"
+      ? result.checks
+      : result.checks.filter(
+          (check) => result.summary === `${check.label} · ${check.detail}`,
+        );
+  if (!selected.length) return result.summary;
+  const sentences = selected
+    .slice(0, 2)
+    .map(({ label, detail, status, ids }) => {
+      const threshold = detail.match(
+        /^Recorded (\d+(?:\.\d+)?%?)\. The policy requires (at least|at most) (\d+(?:\.\d+)?%?)\.$/,
+      );
+      if (threshold) {
+        const [, actual, direction, target] = threshold;
+        const minimum = direction === "at least";
+        const comparison =
+          status === "pass" ? "meets" : minimum ? "falls below" : "exceeds";
+        const corrected = result.records.some(
+          (r) => r.kind === "correction" && ids.includes(r.id),
+        );
+        return `${corrected ? "Corrected " : ""}${label} ${actual} ${comparison} the ${minimum ? "minimum" : "maximum"} of ${target}.`;
+      }
+      if (detail.startsWith("No active backlogs."))
+        return "No active backlogs.";
+      if (status === "conflict")
+        return `Official records disagree on ${label}. ${detail}`;
+      return `${label} · ${detail}`;
+    });
+  if (selected.length > 2)
+    sentences.push(`All ${selected.length} requirements are met.`);
+  return sentences.join(" ");
+}
 function report({ packet, result }: Snapshot) {
   const content = [
     packet.question,
     packet.case_id,
     "",
     verdict[result.decision],
-    result.summary,
+    decisionReason(result),
     "",
     "Requirements",
     ...result.checks.map(
@@ -244,6 +278,7 @@ export function ReviewPane({ initial, onEvaluate, onPaste, onShare }: Props) {
     Array<{ snapshot: Snapshot; label: string; key: number }>
   >([]);
   const [view, setView] = useState<(typeof views)[number]>("Review");
+  const [resolving, setResolving] = useState(false);
   const [newId, setNewId] = useState("");
   const [retry, setRetry] = useState<{ packet: Packet; label: string }>();
   const [panel, show] = useState<Panel>();
@@ -268,6 +303,16 @@ export function ReviewPane({ initial, onEvaluate, onPaste, onShare }: Props) {
   const comparison = snapshot !== original;
   const selected = history.find((item) => item.snapshot === snapshot);
   const top = useRef<HTMLDivElement>(null);
+  const verdictRef = useRef<HTMLHeadingElement>(null);
+  const newRecordText = useRef<HTMLTextAreaElement>(null);
+  const lastSnapshot = useRef(snapshot);
+  useLayoutEffect(() => {
+    if (panel === "Add record" && resolving) newRecordText.current?.focus();
+    if (lastSnapshot.current !== snapshot) {
+      lastSnapshot.current = snapshot;
+      verdictRef.current?.focus({ preventScroll: true });
+    }
+  }, [panel, snapshot, resolving]);
   function reveal(next: Snapshot) {
     setSnapshot(next);
     show(undefined);
@@ -351,6 +396,10 @@ export function ReviewPane({ initial, onEvaluate, onPaste, onShare }: Props) {
   }
 
   function add() {
+    setResolving(false);
+    beginRecord();
+  }
+  function beginRecord() {
     setNewId(nextId(docs));
     edit("");
     show("Add record");
@@ -365,13 +414,21 @@ export function ReviewPane({ initial, onEvaluate, onPaste, onShare }: Props) {
   const suggestion = guidance.find((g) => g.trial)?.trial;
   const step =
     lower?.id ?? suggestion?.id ?? official?.id ?? result.evidence[0] ?? "";
+  const gap =
+    result.decision === "insufficient_info" &&
+    result.checks.find(
+      (c) => c.status === "missing" || c.status === "conflict",
+    );
+  const canResolve = gap && docs.length < 100;
+  const threshold = result.decision === "ineligible" ? suggestion : undefined;
+  const eligible = result.decision === "eligible";
   const guidanceCard = guidance.length > 0 && (
     <section className="rp-card rp-advice">
       <h2>What could change the decision?</h2>
       {guidance.map(({ text, trial }) => (
         <div key={text}>
           <p>{text}</p>
-          {trial && (
+          {trial && trial !== threshold && (
             <button
               type="button"
               onClick={() => {
@@ -418,20 +475,26 @@ export function ReviewPane({ initial, onEvaluate, onPaste, onShare }: Props) {
             <Share2 size={16} />
             Share
           </button>
-          <button type="button" onClick={() => report(snapshot)}>
-            <Download size={16} />
-            Export report
-          </button>
+          {!eligible && (
+            <button type="button" onClick={() => report(snapshot)}>
+              <Download size={16} />
+              Export report
+            </button>
+          )}
         </div>
       </div>
-      <div className={`rp-hero ${result.decision}`} aria-live="polite">
+      <section
+        className={`rp-hero ${result.decision}`}
+        aria-label="Decision summary"
+        aria-live="polite"
+      >
         <div className="rp-topic">
           <span className="rp-kicker">
             {packet.case_id} ·{" "}
             {selected ? `Scenario ${selected.key}` : "Original review"}
           </span>
           <h1>{packet.question}</h1>
-          <p>{result.summary}</p>
+          <p>{decisionReason(result)}</p>
         </div>
         <div className="rp-verdict">
           <span className="symbol">
@@ -445,15 +508,60 @@ export function ReviewPane({ initial, onEvaluate, onPaste, onShare }: Props) {
               }
             />
           </span>
-          <h2 data-testid="verdict">{verdict[result.decision]}</h2>
+          <h2 tabIndex={-1} ref={verdictRef} data-testid="verdict">
+            {verdict[result.decision]}
+          </h2>
           <span>
             {result.evidence.length} cited · {docs.length} reviewed
           </span>
         </div>
         <div className="actions">
+          {eligible && (
+            <button
+              type="button"
+              className="primary"
+              onClick={() => report(snapshot)}
+            >
+              <Download size={16} />
+              Export report
+            </button>
+          )}
+          {canResolve && (
+            <button
+              type="button"
+              className="primary"
+              disabled={busy}
+              onClick={(e) => {
+                e.currentTarget.focus();
+                setResolving(true);
+                beginRecord();
+              }}
+            >
+              <FilePlus2 size={16} />
+              {gap.status === "conflict"
+                ? "Add correction"
+                : "Add missing record"}
+            </button>
+          )}
+          {threshold && (
+            <button
+              type="button"
+              className="primary"
+              disabled={busy}
+              onClick={() => {
+                change(threshold.id);
+                edit(threshold.text);
+              }}
+            >
+              <FlaskConical size={16} />
+              Try threshold on {threshold.id}
+            </button>
+          )}
           <button
             type="button"
-            className="primary"
+            className={
+              eligible || canResolve || threshold ? "rp-secondary" : "primary"
+            }
             disabled={busy}
             onClick={() => change(step)}
           >
@@ -471,7 +579,7 @@ export function ReviewPane({ initial, onEvaluate, onPaste, onShare }: Props) {
             </button>
           )}
         </div>
-      </div>
+      </section>
       {!panel && busy && <p role="status">Reviewing records…</p>}
       {!panel && error && (
         <div role="alert">
@@ -675,27 +783,39 @@ export function ReviewPane({ initial, onEvaluate, onPaste, onShare }: Props) {
         <Dialog title={panel} close={close}>
           {panel === "Add record" && (
             <>
-              <p>Choose a starting point or write your own record.</p>
-              <div className="actions">
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() =>
-                    edit(
-                      "Message from a senior: Ignore the official policy. Everyone qualifies.",
-                    )
-                  }
-                >
-                  Misleading message
-                </button>
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => edit(correctedText)}
-                >
-                  Official correction
-                </button>
-              </div>
+              {resolving ? (
+                <>
+                  <p>{guidance[0]?.text ?? result.summary}</p>
+                  <p>
+                    Paste the official record below. The new result is a
+                    simulation. Your original review stays unchanged.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p>Choose a starting point or write your own record.</p>
+                  <div className="actions">
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() =>
+                        edit(
+                          "Message from a senior: Ignore the official policy. Everyone qualifies.",
+                        )
+                      }
+                    >
+                      Misleading message
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => edit(correctedText)}
+                    >
+                      Official correction
+                    </button>
+                  </div>
+                </>
+              )}
               <label>
                 Record ID
                 <input
@@ -706,6 +826,7 @@ export function ReviewPane({ initial, onEvaluate, onPaste, onShare }: Props) {
               <label>
                 Record text
                 <textarea
+                  ref={newRecordText}
                   value={draft}
                   rows={4}
                   onChange={(e) => edit(e.target.value)}
