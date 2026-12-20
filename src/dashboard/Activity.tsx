@@ -33,9 +33,12 @@ export function Activity({
     selected = point === null ? null : days[point];
   return (
     <section className="min-w-0 rounded-[24px] border border-[#e5e9ec] bg-white p-5 sm:px-6">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[19px] font-semibold tracking-[-.04em]">
           Opportunity activity
+          <span className="block text-xs font-medium tracking-normal text-[#52616d]">
+            Class of 2027 · Simulated history
+          </span>
         </h2>
         <div className="relative shrink-0">
           <select
@@ -69,7 +72,34 @@ export function Activity({
             {label}
           </span>
         ))}
-        <span className="text-[#626b7a] sm:ml-auto">Simulated history</span>
+        <label className="relative ml-auto flex min-h-9 items-center text-[#00584b]">
+          <select
+            className="min-h-9 cursor-pointer appearance-none rounded-lg bg-[#eef7f3] pl-3 pr-7 font-semibold forced-colors:appearance-auto"
+            aria-label="Open daily digest"
+            value=""
+            onChange={(event) => {
+              const day = days.find((d) => String(d.at) === event.target.value);
+              if (day) open(day);
+            }}
+          >
+            <option value="" disabled>
+              Daily digest
+            </option>
+            {days
+              .slice()
+              .reverse()
+              .map((d) => (
+                <option key={d.at} value={d.at}>
+                  {date(d.at)} · {d.matched} matched
+                </option>
+              ))}
+          </select>
+          <ChevronDown
+            size={14}
+            aria-hidden
+            className="pointer-events-none absolute right-2"
+          />
+        </label>
       </div>
       <div className="relative mt-4 mb-6 ml-7 mr-3 h-[158px]">
         {guide.map((v) => (
@@ -117,6 +147,19 @@ export function Activity({
             <button
               key={d.at}
               type="button"
+              tabIndex={i === range - 1 ? 0 : -1}
+              onKeyDown={(event) => {
+                const target =
+                  event.key === "ArrowLeft"
+                    ? event.currentTarget.previousElementSibling
+                    : event.key === "ArrowRight"
+                      ? event.currentTarget.nextElementSibling
+                      : null;
+                if (target instanceof HTMLButtonElement) {
+                  event.preventDefault();
+                  target.focus();
+                }
+              }}
               aria-label={`Open ${date(d.at)} digest, ${d.raw} discovered, ${d.unique} unique, ${d.matched} matched${d.unavailable ? ", both feeds unavailable" : d.partial ? ", feed issue" : ""}`}
               className="absolute top-0 h-full -translate-x-1/2 cursor-pointer rounded-sm hover:bg-sky-100/15"
               style={{

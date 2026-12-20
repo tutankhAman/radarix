@@ -28,12 +28,18 @@ test("campus dashboard supports exploring evidence and replaying an unchanged ru
   await page.getByLabel("Activity period").selectOption("30");
   const days = button(/^Open .* digest,/);
   await expect(days).toHaveCount(30);
+  await days.last().focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(days.nth(28)).toBeFocused();
   await days.first().focus();
   await page.keyboard.press("Enter");
   const panel = page.getByRole("dialog");
   await expect(panel).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
+  await page.getByLabel("Open daily digest").selectOption({ index: 1 });
+  await expect(panel).toContainText("Digest · 18 Dec");
+  await button("Close panel").click();
   await button("View all 104").click();
   await page.getByLabel("Search opportunities").fill("Monsoon Grid");
   await page.getByLabel("Filter opportunities").selectOption("Campus");
