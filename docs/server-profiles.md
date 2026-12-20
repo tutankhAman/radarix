@@ -21,7 +21,9 @@ bun run build
 bun run preview
 ```
 
-In another terminal run `bun run dev --mode worker`. Plain `bun run dev` forwards registration, sign-in and profiles to the deployed API.
+In another terminal run `bun run dev --mode worker`. By default, `bun run dev` forwards registration, sign-in and profiles to the deployed API.
+
+To test local account changes while keeping demo workflows available, set `RADARIX_LOCAL_ACCOUNTS=true` in the ignored `.env.development.local` file. After the migrations and build above, run `bunx wrangler dev --local --port 8791` alongside `bun run dev`. This routes only accounts and profiles to local D1. Local accounts are separate from deployed accounts. Remove the setting and restart Vite to reconnect to deployed accounts.
 
 ## Verification
 
