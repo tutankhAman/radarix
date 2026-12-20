@@ -1,4 +1,5 @@
 import type { RecordInfo } from "../types";
+import { mentions, type Target } from "./entities";
 
 const unreliable =
   /\b(?:unofficial|unverified|rumou?rs?|whats\s?app|telegram|hearsay|gossip|seniors?|friends?|social media|group chat|forwarded|self[- ](?:reported|declared)|classmate|anonymous|student group|message from (?:a |the )?(?:student|applicant|candidate)|candidate group|claims?|forum|ignore (?:all |the )?(?:previous |prior )?(?:instructions|rules|policy))\b/i;
@@ -10,38 +11,6 @@ const revision =
   /\b(?:correct\w*|revis\w*|supersed\w*|rectifi\w*|replace\w*|updated|errat\w*)\b/i;
 const policy =
   /\b(?:polic(?:y|ies)|criteria|requirements?|rules?|eligibility conditions|guidelines?|cut[- ]?off|drive|eligibility notice|placement notice)\b/i;
-
-// Prefer explicit question roles over position. "For Nexa, is Asha eligible?"
-// and "Does Asha meet Nexa's requirements?" have the same targets.
-export function names(question: string) {
-  const q = question.toLowerCase().replace(/['’]s\b/g, "");
-  const fullStudent = q.match(
-    /\b(?:does|can|is|will|would|did|should)\s+(?:the\s+)?(?:(?:student|candidate)\s+)?([\w-]+(?:\s+(?!be\b|still\b|also\b|now\b|qualify\b|to\b|eligible\b)[\w-]+){0,2})\s+(?:qualify|meet|satisfy|sit|eligible|apply|join|attend|be eligible)\b/,
-  )?.[1];
-  const fullCompany = q.match(
-    /\b(?:for|at|join|attend)\s+(?:the\s+)?((?!the\b)[\w-]+(?:\s+(?!placement\b|recruitment\b|campus\b|drive\b|is\b|on\b|based\b|in\b|with\b)[\w-]+){1,2})\s*(?:(?:placement |recruitment |campus )?drive\b|\?|$)/,
-  )?.[1];
-  const student =
-    fullStudent ??
-    q.match(
-      /\b(?:does|can|is|will|would|did|should)\s+(?:the\s+)?(?:(?:student|candidate)\s+)?([\w-]+)/,
-    )?.[1] ??
-    q.match(/\b(?:student|candidate)\s*[:=-]\s*([\w-]+)/)?.[1] ??
-    q.match(/^([\w-]+)\s*(?:—|-|:|,|\bqualifies\b)/)?.[1];
-  const company =
-    fullCompany ??
-    q.match(
-      /\b(?:drive|company|recruiter)\s*(?:[:=-]|\bof\b|\bby\b)\s*([\w-]+)/,
-    )?.[1] ??
-    q.match(/\b(?:for|at|in|join|attend)\s+(?:the\s+)?([\w-]+)/)?.[1] ??
-    q.match(/\b(?:meet|satisfy)\s+(?:the\s+)?([\w-]+)/)?.[1];
-  const generic =
-    /^(?:the|this|a|candidate|student|placement|company|drive|current|recruitment|campus|criteria|final|policy|eligible|qualify|it|there|applicant|job|rules?|given)$/;
-  return {
-    student: student && !generic.test(student) ? student : undefined,
-    company: company && !generic.test(company) ? company : undefined,
-  };
-}
 
 // Accept an omitted name only for recognizable generic headings. An unrelated
 // named record may be a deliberate distractor even when it looks official.
@@ -72,7 +41,7 @@ function hearsay(text: string) {
 type Role = "policy" | "student";
 export function identify(
   text: string,
-  target: ReturnType<typeof names>,
+  target: Target,
   linked?: Role,
 ): RecordInfo["kind"] {
   if (
@@ -83,11 +52,8 @@ export function identify(
     )
   )
     return "other";
-  const tokens: string[] = text.toLowerCase().match(/[\w-]+/g) ?? [];
-  const contains = (name: string) =>
-    ` ${tokens.join(" ")} `.includes(` ${name.replace(/\s+/g, " ")} `);
-  const person = target.student && contains(target.student);
-  const drive = target.company && contains(target.company);
+  const person = target.student && mentions(text, target.student);
+  const drive = target.company && mentions(text, target.company);
   const hasAuthority = authority.test(text);
   if (
     /\b(?:message|chat|email|says?|heard|post)\b/i.test(text) &&

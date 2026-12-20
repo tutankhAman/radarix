@@ -2,7 +2,8 @@ import type { Extracted, Packet } from "../types";
 
 import { parse } from "./attributes";
 
-import { identify, names, references } from "./scope";
+import { names } from "./entities";
+import { identify, references } from "./scope";
 
 const reasons = {
   final: "Governing eligibility policy",
@@ -13,7 +14,7 @@ const reasons = {
   other: "Outside the case or from an unverified source",
 };
 export function extract(packet: Packet): Extracted {
-  const target = names(packet.question);
+  const target = names(packet);
   const ids = new Set(packet.documents.map((d) => d.id));
   const input = packet.documents.map(({ id, text }) => ({
     id,
