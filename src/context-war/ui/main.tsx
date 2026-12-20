@@ -8,21 +8,17 @@ import {
   LayoutDashboard,
   Plus,
   UserRound,
-  X,
 } from "lucide-react";
-import {
-  lazy,
-  Suspense,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { reviewBatch } from "../app/reviewBatch";
+import { ShareDialog } from "../app/ShareDialog";
+import { CaseList } from "../dashboard/CaseList";
+import type { Filter } from "../dashboard/cases";
 import { ImportCases } from "../import/ImportCases";
-import { checkResponse, step, type Workflow } from "../import/workflow";
+import { step, type Workflow } from "../import/workflow";
 import type { Packet } from "../types";
-import { CaseList, Dashboard, type Filter } from "./Dashboard";
+import { Dashboard } from "./Dashboard";
 import { ReviewPane } from "./ReviewPane";
 import {
   type Entry,
@@ -30,7 +26,6 @@ import {
   historyStore,
   readLink,
   sampleHistory,
-  shareURL,
 } from "./workspace";
 import "./style.css";
 
@@ -68,74 +63,6 @@ const nav = [
 function current(): Route {
   return history.state?.radarix ?? { view: "dashboard", mine: false };
 }
-function Share({ packet, close }: { packet: Packet; close: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [message, set] = useState("");
-  useLayoutEffect(() => {
-    const node = dialog.current;
-    node?.showModal();
-    return () => node?.close();
-  }, []);
-  let url = "";
-  try {
-    url = shareURL(packet, location.origin);
-  } catch {}
-  return (
-    <dialog
-      ref={dialog}
-      onCancel={close}
-      className="share-dialog"
-      aria-label="Share case"
-    >
-      <div className="card-title">
-        <h2>Share case</h2>
-        <button
-          type="button"
-          className="round-btn"
-          aria-label="Close"
-          onClick={close}
-        >
-          <X size={17} />
-        </button>
-      </div>
-      {url ? (
-        <>
-          <p>
-            Anyone with this link can read the complete packet. Share fictional
-            records only. Recipients can review the input before running it.
-          </p>
-          <input
-            aria-label="Case link"
-            readOnly
-            value={url}
-            onFocus={(e) => e.target.select()}
-          />
-          <button
-            className="ink-btn"
-            type="button"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(url);
-                set("Link copied");
-              } catch {
-                set("Select and copy the link above.");
-              }
-            }}
-          >
-            Copy link
-          </button>
-          <p role="status">{message}</p>
-        </>
-      ) : (
-        <p>
-          This packet is too large for a link. Export it from the review
-          instead.
-        </p>
-      )}
-    </dialog>
-  );
-}
-
 function App() {
   const [samples] = useState(sampleHistory);
   const [saved, setSaved] = useState<Entry[]>([]);
@@ -280,41 +207,13 @@ function App() {
     task.current?.abort();
     task.current = controller;
     flow?.signal.addEventListener("abort", stop, { once: true });
-    const entries: Entry[] = [];
-    let done = 0;
     try {
-      await step(flow, 1, async () => {
-        for (let start = 0; start < packets.length; start += 4) {
-          progressText(`Reviewing ${done} of ${packets.length} cases…`);
-          entries.push(
-            ...(await Promise.all(
-              packets.slice(start, start + 4).map(async (packet, offset) => {
-                const result = await evaluate(packet, controller.signal);
-                done++;
-                flow?.update(1, done);
-                progressText(`Reviewed ${done} of ${packets.length} cases`);
-                return {
-                  packet,
-                  result,
-                  assistance: flow?.assistance?.[start + offset],
-                  key: crypto.randomUUID(),
-                  at: Date.now(),
-                  sample: false,
-                };
-              }),
-            )),
-          );
-        }
-      });
-      controller.signal.throwIfAborted();
-      await step(flow, 2, async () => {
-        for (const { packet, result } of entries) checkResponse(packet, result);
-      });
-      controller.signal.throwIfAborted();
-      const stamp = Date.now();
-      entries.forEach((e, i) => {
-        e.at = stamp - i;
-      });
+      const entries = await reviewBatch(
+        packets,
+        controller.signal,
+        progressText,
+        flow,
+      );
       try {
         await step(flow, 3, () => historyStore(entries));
       } catch {
@@ -590,7 +489,7 @@ function App() {
         />
       )}
       {sharing && (
-        <Share packet={sharing} close={() => setSharing(undefined)} />
+        <ShareDialog packet={sharing} close={() => setSharing(undefined)} />
       )}
     </>
   );
