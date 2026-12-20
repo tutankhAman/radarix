@@ -174,9 +174,21 @@ function App() {
   }
   useEffect(() => {
     let mounted = true;
+    const freshVisit = !history.state?.radarix && !location.hash;
     historyStore()
       .then((data) => {
-        if (mounted) setSaved(data);
+        if (!mounted) return;
+        setSaved(data);
+        if (
+          freshVisit &&
+          data.length &&
+          current().view === "dashboard" &&
+          !current().mine
+        ) {
+          const personal: Route = { view: "dashboard", mine: true };
+          history.replaceState({ radarix: personal }, "", location.pathname);
+          setRoute(personal);
+        }
       })
       .catch(() =>
         warn(

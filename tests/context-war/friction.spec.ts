@@ -29,6 +29,12 @@ test("upload to verdict without typing, then return to personal workspace", asyn
     page.getByRole("heading", { name: "Placement reviews" }),
   ).toBeVisible();
   await expect(page.getByText("Asha · Nexa")).toBeVisible();
+  const returning = await page.context().newPage();
+  await returning.goto("/");
+  await expect(
+    returning.getByRole("heading", { name: "Placement reviews" }),
+  ).toBeVisible();
+  await expect(returning.getByText("Asha · Nexa")).toBeVisible();
 });
 test("add the other half of a packet and preserve a deliberate question", async ({
   page,
