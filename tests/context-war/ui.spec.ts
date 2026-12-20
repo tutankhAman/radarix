@@ -45,3 +45,24 @@ for (const width of [390, 1440]) {
     ).toBeLessThanOrEqual(width);
   });
 }
+
+test("retry keeps the selected packet and its complete searchable record set", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByTestId("verdict")).toHaveText("Eligible");
+  await page.route(
+    "**/api/context-war?*",
+    (route) =>
+      route.fulfill({ status: 503, json: { error: "Try again shortly." } }),
+    { times: 1 },
+  );
+  await page.getByRole("button", { name: /Official correction/ }).click();
+  await expect(page.getByRole("alert")).toContainText("Try again shortly");
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByTestId("verdict")).toHaveText("Ineligible");
+  await page.getByRole("button", { name: "All records" }).click();
+  await page.getByRole("searchbox").fill("T2");
+  await page.getByRole("button", { name: /T2.*correction/i }).click();
+  await expect(page.getByRole("dialog")).toContainText("7.3");
+});
