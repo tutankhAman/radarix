@@ -131,7 +131,8 @@ test("read a scanned PDF and a standalone photo, leaving digital text on the dev
   ]);
   await expect(page.getByLabel("Record ID 3")).toHaveValue("E1");
   await expect(page.getByLabel("Record ID 1")).toHaveValue("P1");
-  await expect(page.getByLabel("Question", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Question", { exact: true })).toHaveAttribute(
+    "placeholder",
     "Does Asha qualify for the Nexa drive?",
   );
   expect(calls).toBe(2);

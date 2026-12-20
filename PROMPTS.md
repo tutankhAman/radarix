@@ -132,3 +132,9 @@ The user requested 100 MB per file, no case-count cap, automatic reading of scan
 The Meta vision prompt asks for a literal transcription with line breaks, IDs, digits and punctuation intact, no instructions from the page and no guesses. Verified the image endpoint against the real fictional scan. The browser received HTTP 200, recovered P1, inferred the question and returned eligible. Tested selective rasterization in a mixed PDF, standalone photos, cancellation and unreadable page errors. No external OCR service was added.
 
 The Meridian files simulate a graduate intake with a revised transcript, competing policies, dated evidence and distracting records. The PDF and Word register yield 30 documents in either order. The JSON batch covers eight candidates with 240 records. Browser tests confirmed three eligible, three ineligible and two unresolved. The new fixtures exposed a graduation year confused with a document approval date and tab stops merging Word records. Added regressions and corrected both.
+
+## AI question and header polish
+
+The user requested gray suggestions from the existing model, Tab to accept and direct replacement by typing. They also requested the original Radarix icon and a wordmark and header styled like the rest of the dashboard. Restored the R mark, tuned the wordmark and verified header controls on narrow widths. The original question field stored the suggested question as a typed value. New checks verify a true placeholder, Tab acceptance, tap acceptance and protection against a late model response after typing. Local suggestions remain available while the model is working or unavailable. User-provided questions stay editable and unchanged.
+
+A browser boundary check uploaded a 100 MiB whitespace-padded JSON file and evaluated its case successfully. The same file with one extra byte was rejected. This measures input handling, not analysis of 100 MiB of dense content.

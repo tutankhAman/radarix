@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import intake from "../samples/commercial/meridian-batch.json";
 import batch from "../samples/commercial/meridian-batch.json?url";
 import policy from "../samples/commercial/meridian-policy.pdf?url";
@@ -15,6 +15,7 @@ import {
   validateCases,
 } from "./parse";
 import { readPage } from "./read-page";
+import { SuggestedQuestion } from "./SuggestedQuestion";
 import { stages, step, type Workflow } from "./workflow";
 import "./import.css";
 
@@ -77,6 +78,53 @@ export function ImportCases({
   const docs = current?.documents ?? [];
   const names = current?.suggested ? infer(docs) : undefined;
   const reviewing = !!current;
+  const source =
+    !manualMode &&
+    current?.suggested &&
+    !current.model &&
+    names &&
+    names.students.length < 2 &&
+    names.drives.length < 2
+      ? current.documents
+      : undefined;
+  useEffect(() => {
+    if (!source) return;
+    const job = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const documents = source
+          .slice(0, 60)
+          .map(({ id, text }) => ({ id, text: text.slice(0, 1000) }));
+        const response = await fetch("/api/suggest-question", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ documents }),
+          signal: AbortSignal.any([job.signal, AbortSignal.timeout(6500)]),
+        });
+        if (!response.ok) return;
+        const { question } = await response.json();
+        if (
+          job.signal.aborted ||
+          typeof question !== "string" ||
+          !question.trim()
+        )
+          return;
+        setCases((previous) =>
+          previous.map((packet) =>
+            packet.documents === source && packet.suggested
+              ? { ...packet, model: true, question }
+              : packet,
+          ),
+        );
+      } catch {
+        // Keep the local suggestion when offline or when the server cannot verify a question.
+      }
+    }, 150);
+    return () => {
+      clearTimeout(timer);
+      job.abort();
+    };
+  }, [source]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: Initial files are consumed once when the parent opens this dialog.
   useLayoutEffect(() => {
     const element = dialog.current;
@@ -100,7 +148,11 @@ export function ImportCases({
   }
   function update(patch: Partial<Draft>) {
     if (!current) return;
-    const next = suggest({ ...current, ...patch });
+    const changed = { ...current, ...patch };
+    const next =
+      patch.documents || patch.student || patch.drive
+        ? suggest(changed)
+        : changed;
     if (manualMode) setManual(next);
     else setCases(cases.map((p, i) => (i === index ? next : p)));
     warn("");
@@ -500,40 +552,43 @@ export function ImportCases({
                   a separate review.
                 </p>
               )}
-              {names && (
-                <div className="ri-suggestions">
-                  {(["students", "drives"] as const).map((key) => {
-                    const field = key === "students" ? "student" : "drive";
-                    if (names[key].length < 2) return null;
-                    return (
-                      <div key={key} className="ri-picks">
-                        <span>Choose a {field}</span>
-                        {names[key].map((name) => (
-                          <button
-                            key={name}
-                            type="button"
-                            aria-pressed={current[field] === name}
-                            onClick={() => update({ [field]: name })}
-                          >
-                            {name}
-                          </button>
-                        ))}
-                      </div>
-                    );
-                  })}
-                  <p>
-                    {current.question
-                      ? "Suggested from your records. Edit the question or evaluate now."
-                      : names.students.length > 1 || names.drives.length > 1
-                        ? "Choose the matching names or type your own question."
-                        : names.students[0]
-                          ? `Found ${names.students[0]}. Add the drive policy or type your question.`
-                          : names.drives[0]
-                            ? `Found ${names.drives[0]}. Add the student record or type your question.`
-                            : "Include a student record and a drive policy, or enter your own question."}
-                  </p>
-                </div>
-              )}
+              {names &&
+                (!current.question ||
+                  names.students.length > 1 ||
+                  names.drives.length > 1) && (
+                  <div className="ri-suggestions">
+                    {(["students", "drives"] as const).map((key) => {
+                      const field = key === "students" ? "student" : "drive";
+                      if (names[key].length < 2) return null;
+                      return (
+                        <div key={key} className="ri-picks">
+                          <span>Choose a {field}</span>
+                          {names[key].map((name) => (
+                            <button
+                              key={name}
+                              type="button"
+                              aria-pressed={current[field] === name}
+                              onClick={() => update({ [field]: name })}
+                            >
+                              {name}
+                            </button>
+                          ))}
+                        </div>
+                      );
+                    })}
+                    {!current.question &&
+                      names.students.length < 2 &&
+                      names.drives.length < 2 && (
+                        <p>
+                          {names.students[0]
+                            ? `Add the drive policy for ${names.students[0]} or type a question.`
+                            : names.drives[0]
+                              ? `Add a student record for ${names.drives[0]} or type a question.`
+                              : "Add records or type a question."}
+                        </p>
+                      )}
+                  </div>
+                )}
               <div className="ri-fields">
                 <label>
                   Case ID
@@ -543,17 +598,10 @@ export function ImportCases({
                     onChange={(e) => update({ case_id: e.target.value })}
                   />
                 </label>
-                <label>
-                  Question
-                  <input
-                    data-field="question"
-                    value={current.question}
-                    placeholder="Does Asha qualify for the Nexa drive?"
-                    onChange={(e) =>
-                      update({ question: e.target.value, suggested: false })
-                    }
-                  />
-                </label>
+                <SuggestedQuestion
+                  draft={current}
+                  change={(question) => update({ question, suggested: false })}
+                />
               </div>
               <div className="ri-line">
                 <h3>Records · {docs.length}</h3>

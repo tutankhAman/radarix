@@ -16,7 +16,8 @@ test("upload to verdict without typing, then return to personal workspace", asyn
   page,
 }) => {
   await page.getByLabel("Review files").setInputFiles([drive, record]);
-  await expect(page.getByLabel("Question", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Question", { exact: true })).toHaveAttribute(
+    "placeholder",
     question,
   );
   await expect(page.getByLabel("Case ID", { exact: true })).not.toHaveValue(
@@ -44,7 +45,7 @@ test("add the other half of a packet and preserve a deliberate question", async 
   const field = page.getByLabel("Question", { exact: true });
   await expect(field).toHaveValue("");
   await page.getByLabel("Additional files").setInputFiles(record);
-  await expect(field).toHaveValue(question);
+  await expect(field).toHaveAttribute("placeholder", question);
   await field.fill("Is Asha eligible for Nexa?");
   await page
     .getByLabel("Record text 2")
@@ -66,7 +67,10 @@ test("ambiguous students need a choice and never silently select a person", asyn
   const field = page.getByLabel("Question", { exact: true });
   await expect(field).toHaveValue("");
   await page.getByRole("button", { name: "Mira", exact: true }).click();
-  await expect(field).toHaveValue("Does Mira qualify for the Nexa drive?");
+  await expect(field).toHaveAttribute(
+    "placeholder",
+    "Does Mira qualify for the Nexa drive?",
+  );
   await page.getByRole("button", { name: "Evaluate case" }).click();
   await expect(page.getByTestId("verdict")).toHaveText("Ineligible");
 });
@@ -99,7 +103,8 @@ test("try the bundled PDF and DOCX without downloading either", async ({
   page,
 }) => {
   await page.getByRole("button", { name: "Try sample files" }).click();
-  await expect(page.getByLabel("Question", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Question", { exact: true })).toHaveAttribute(
+    "placeholder",
     "Does Nila Menon qualify for the Meridian Analytics drive?",
   );
   await expect(page.locator(".ri-doc")).toHaveCount(30);

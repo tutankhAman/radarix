@@ -3,6 +3,7 @@ import { infer } from "./infer";
 
 export type Draft = Packet & {
   suggested?: boolean;
+  model?: boolean;
   student?: string;
   drive?: string;
 };
@@ -22,6 +23,7 @@ export function suggest(draft: Draft): Draft {
       : drives.find((name) => name === draft.drive);
   return {
     ...draft,
+    model: false,
     student: student ?? "",
     drive: drive ?? "",
     question:

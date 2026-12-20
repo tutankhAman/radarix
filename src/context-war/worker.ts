@@ -1,5 +1,6 @@
 import { analyze } from "./analyze";
 import { examples } from "./examples";
+import { suggestQuestion } from "./question";
 import { packetSchema } from "./types";
 import { readImage } from "./vision";
 
@@ -25,6 +26,8 @@ export default {
       return json({ commit: env?.RELEASE ?? "local" });
     if (pathname === "/api/examples" && request.method === "GET")
       return json(examples);
+    if (pathname === "/api/suggest-question")
+      return suggestQuestion(request, env?.MODEL_API_KEY ?? "");
     if (pathname === "/api/read-image")
       return readImage(request, env?.MODEL_API_KEY ?? "");
     if (pathname !== "/api/context-war")

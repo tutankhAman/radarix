@@ -310,3 +310,40 @@ dialog.ri::backdrop {
   gap: 4px;
   flex-wrap: wrap;
 }
+.ri-question {
+  position: relative;
+  min-width: 0;
+}
+.ri-question textarea {
+  display: block;
+  margin-top: 6px;
+  resize: vertical;
+}
+.ri-question textarea::placeholder {
+  color: #64756f;
+  opacity: 1;
+}
+.ri .ri-accept {
+  position: absolute;
+  top: -7px;
+  right: 0;
+  font-size: 12px;
+  gap: 5px;
+  color: #006556;
+  min-height: 32px;
+  padding: 3px 6px;
+  background: transparent;
+}
+.ri-key {
+  color: #52665f;
+  border: 1px solid #d5e3db;
+  border-radius: 5px;
+  padding: 1px 5px;
+  background: #f8fbf9;
+  font-size: 11px;
+}
+@media (pointer: coarse) {
+  .ri-key {
+    display: none;
+  }
+}

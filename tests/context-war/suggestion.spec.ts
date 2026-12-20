@@ -1,0 +1,64 @@
+import { expect, test } from "@playwright/test";
+
+const question = "Does Asha qualify for the Nexa drive?";
+const files = [
+  {
+    name: "P.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Nexa final policy: minimum CGPA 7.0."),
+  },
+  {
+    name: "T.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Official transcript, Asha: CGPA 7.2."),
+  },
+];
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "New review", exact: true }).click();
+});
+test("the AI suggestion is a placeholder until Tab accepts it", async ({
+  page,
+}) => {
+  let seen = false;
+  await page.route("**/api/suggest-question", (route) => {
+    seen =
+      route.request().postDataJSON().documents[0].text ===
+      files[0]?.buffer.toString();
+    return route.fulfill({ json: { question } });
+  });
+  await page.getByLabel("Review files").setInputFiles(files);
+  const field = page.getByLabel("Question", { exact: true });
+  await expect(field).toHaveValue("");
+  await expect(field).toHaveAttribute("placeholder", question);
+  await expect.poll(() => seen).toBe(true);
+  await expect(field).toHaveAttribute("data-origin", "meta");
+  await expect(field).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(field).toHaveValue(question);
+  await expect(field).not.toHaveAttribute("placeholder", question);
+});
+test("typing immediately replaces the suggestion and ignores a late response", async ({
+  page,
+}) => {
+  let release!: () => void;
+  const hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/suggest-question", async (route) => {
+    await hold;
+    await route.fulfill({ json: { question } });
+  });
+  const sent = page.waitForRequest("**/api/suggest-question");
+  await page.getByLabel("Review files").setInputFiles(files);
+  const field = page.getByLabel("Question", { exact: true });
+  await sent;
+  await field.pressSequentially("Is Asha eligible for Nexa?");
+  release();
+  await field.blur();
+  await expect(field).toHaveValue("Is Asha eligible for Nexa?");
+  await page.getByRole("button", { name: "Evaluate case" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Is Asha eligible for Nexa?" }),
+  ).toBeVisible();
+});
