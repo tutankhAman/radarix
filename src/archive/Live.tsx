@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Scan } from "../dashboard/Scan";
 import type { Progress } from "../lib/live";
 import type { Run } from "./api";
 import { action, label } from "./styles";
@@ -25,7 +24,6 @@ export function Live({ progress }: { progress: Progress }) {
   const last = steps.at(-1);
   return (
     <div className="mx-auto max-w-[960px] py-1">
-      {location.pathname === "/" && <Scan steps={steps} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <strong>{last ? titles[last.stage] : "Checking both sources…"}</strong>
         <span className="font-mono text-xs">
