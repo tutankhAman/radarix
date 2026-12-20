@@ -4,22 +4,30 @@ Open [Discovery](https://sprout-radar-probe.tutankhaman.workers.dev/discover). C
 
 ## What the numbers mean
 
-The Worker checks internships and early-career jobs. On Jobicy and Himalayas it reads both first pages before requesting a second page for either filter, with a maximum of 20 records per page. Jobicy supplies a continuation cursor. Himalayas uses numbered pages, so even a short first page can trigger a second request. A rate limit stops further calls to that board. The coverage panel counts successful pages across both filters and flags partial searches.
+The Worker checks internships and early-career jobs. On Jobicy and Himalayas it reads both first pages before requesting a second page for either filter, with up to four pages per filter and 20 records per page. Repeated pages or cursors stop that filter. Jobicy supplies a continuation cursor. Himalayas uses numbered pages, so even a short first page can trigger a second request. A rate limit stops further calls to that board. The coverage panel counts successful pages across both filters and flags partial searches.
 
-One Xpectrum invocation screens at most 80 distinct source records. The Worker gives each provider one place per round until it runs out of records or reaches 80. Five full providers get 16 places each. Within a board earlier pages take priority. The panel reports overflow separately from listings excluded by the workflow. A wider search does not establish class eligibility.
+One Xpectrum invocation screens at most 80 distinct source records. The Worker gives each provider one place per round until it runs out of records or reaches 80. Five full providers get 16 places each. When a provider exceeds its share, known exclusions and expired roles go last. The Worker favors region and graduation matches, upcoming deadlines and internships in that order. Equal candidates retain source order. Xpectrum makes the final decisions. The panel reports overflow separately from listings excluded by the workflow. A wider search does not establish class eligibility.
 
 The Worker checks HTTPS destinations, payload sizes, timestamps and provider links. Repeated hits for the same posting are counted separately from rejected input. Conflicting versions of a provider record are rejected. A partial query leaves the usable results visible. Empty and unavailable are distinct. Counts cover this sample only.
 
 - [Jobicy](https://jobicy.com/jobs-rss-feed) provides posting dates, roles and geographic labels. APAC alone leaves India eligibility open.
 - [Himalayas](https://himalayas.app/api) provides update times, country and time zone restrictions. Worldwide requires unrestricted access. The app links directly to each provider and preserves the original application link. See the [Himalayas terms](https://himalayas.app/terms).
 
-The Worker also reads one public board per hiring platform. Each response is limited to 1 MB and 1,000 postings. The Worker filters by role and location before allocating screening slots. India includes supported Indian cities and worldwide roles. Worldwide requires an explicit worldwide label. A bare “Remote” label is insufficient. Empty means no qualifying roles on the selected board.
+## Employer index
 
-- [Greenhouse](https://docs.greenhouse.io/job-board.html) supplies Canonical titles, locations, links and update times. The summary feed omits descriptions, so cohort and deadline remain unverified.
-- [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api) supplies listed Sarvam roles, publication times and descriptions.
-- [Lever](https://github.com/lever/postings-api) supplies FamPay postings, creation times, requirements and closing text.
+The [roster](../src/discovery/providers/boards.ts) covers 100 public employer boards. Each response is limited to 1 MB and 1,000 postings.
 
-Employer links must match the configured company and posting ID. Keep the [board configuration](../src/discovery/providers/employers.ts) and [link checks](../src/discovery/providers/links.ts) in sync when changing employers. Existing two-provider searches remain readable until expiry.
+- [Greenhouse](https://docs.greenhouse.io/job-board.html) supplies titles, locations, links and update times for 57 boards including Canonical, Groww and Razorpay. The summary feed omits descriptions, so cohort and deadline remain unverified.
+- [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api) supplies listed roles, publication times and descriptions for 29 boards including Sarvam, SpotDraft and Atlan.
+- [Lever](https://github.com/lever/postings-api) supplies creation times, requirements and closing text for 14 boards including FamPay, Zeta and CRED.
+
+The Worker checks each link against the board and posting ID. It recognizes roles such as SDE I, apprenticeships and graduate trainees. These labels alone cannot confirm a student's eligibility. India searches include supported Indian locations and worldwide roles. Worldwide requires an explicit worldwide label. A bare “Remote” label is insufficient.
+
+After deployment, a [Cloudflare Cron Trigger](https://developers.cloudflare.com/workers/configuration/cron-triggers/) runs every five minutes. Each tick refreshes up to ten boards with three simultaneous requests at most. One rotation takes 50 minutes. The Worker saves normalized postings under board-specific keys in the existing D1 discovery_sources table. No new migration is needed. This consumes Worker, network and D1 resources. The scheduled handler never calls Xpectrum or the Fit model. The evaluation schedule is unchanged.
+
+Before the first indexed refresh for a platform, a manual search can use its original board (Canonical, Sarvam or FamPay). During warm-up, missing boards count toward partial coverage. Board data expires after one hour and is excluded during the final 40 seconds. A failed board cannot supply stale listings. Retry-After can postpone the next refresh. Set DISCOVERY_DISABLED to true to stop the background refresh and new manual searches.
+
+To check the schedule locally, use a local D1 database with migration 0003 applied. Run the board-index integration tests for a mocked full rotation, cooldown, expiration and recovery. Parser tests cover saved two-provider searches. Browser tests check five-provider links in Chromium and WebKit.
 
 ## Check an employer’s wording
 
