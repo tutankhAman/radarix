@@ -19,6 +19,42 @@ function cutoff(row: Listing) {
     return Date.parse(row.details.date) + 36 * 3600000;
   return row.deadline ? Date.parse(row.deadline) : 0;
 }
+// This only selects the sample. Xpectrum still decides eligibility and rank.
+function sample(listings: Listing[], take: number, year: number, now: number) {
+  if (listings.length <= take) return listings;
+  return listings
+    .map((row) => {
+      const details = row.details;
+      const reliable =
+        details?.state === "read" &&
+        !details.conflict &&
+        details.closing !== "conflict";
+      const cohort = reliable && (details.open || row.cohorts?.includes(year));
+      const end = reliable ? cutoff(row) : 0;
+      const blocked =
+        row.region === "no" ||
+        (reliable && !!row.cohorts?.length && !cohort) ||
+        (end !== 0 && end <= now);
+      return {
+        row,
+        blocked,
+        region: row.region === "yes",
+        cohort: !!cohort,
+        upcoming: end > now,
+        internship: row.role === "internship",
+      };
+    })
+    .sort(
+      (a, b) =>
+        Number(a.blocked) - Number(b.blocked) ||
+        Number(b.region) - Number(a.region) ||
+        Number(b.cohort) - Number(a.cohort) ||
+        Number(b.upcoming) - Number(a.upcoming) ||
+        Number(b.internship) - Number(a.internship),
+    )
+    .slice(0, take)
+    .map(({ row }) => row);
+}
 const launch = z.strictObject({
   requestId: z.uuid(),
   profileId: z.enum(cohorts),
@@ -149,7 +185,8 @@ export async function discovery(req: Request, env: Env, path: string) {
           return reply(410);
         }
         rows = [];
-        // Allocate one slot per active board per round, keeping each board's order.
+        // Allocate one slot per active board per round.
+        const year = Number(profileId.slice(-4));
         let remaining = 80;
         const allocations = batches.map((batch) => ({ batch, take: 0 }));
         while (remaining > 0) {
@@ -164,7 +201,7 @@ export async function discovery(req: Request, env: Env, path: string) {
         }
         coverage = allocations.map(({ batch, take }) => {
           const { listings, ...meta } = batch;
-          rows.push(...listings.slice(0, take));
+          rows.push(...sample(listings, take, year, now));
           return { ...meta, omitted: listings.length - take };
         });
         until = Math.min(

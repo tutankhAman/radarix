@@ -396,6 +396,54 @@ test.each([
     expect(invoke).toHaveBeenCalledOnce();
   },
 );
+test("overflow favors region, cohort, open deadlines and internships over earlier weak matches", async () => {
+  const sample = batch().listings[0];
+  if (!sample?.details) throw Error("missing fixture");
+  const timed = { ...sample.details, closing: "instant" as const };
+  const past = new Date(Date.now() - 60000).toISOString();
+  const future = new Date(Date.now() + 600000).toISOString();
+  const listings: Batch["listings"] = [
+    { ...sample, region: "no" },
+    { ...sample, cohorts: [2028] },
+    { ...sample, details: timed, deadline: past },
+    { ...sample, region: "unknown" },
+    ...Array.from({ length: 80 }, () => sample),
+    { ...sample, role: "internship" },
+    { ...sample, cohorts: [2027] },
+    { ...sample, details: timed, deadline: future },
+  ];
+  source.mockResolvedValueOnce({
+    ...batch(),
+    listings: listings.map((row, i) => ({
+      ...row,
+      id: `jobicy:${i + 1}`,
+      url: `https://jobicy.com/jobs/${i + 1}-example`,
+    })),
+  });
+  const { result } = (await (await call(query())).json()) as {
+    result: Discovery;
+  };
+  expect(result.coverage[0]?.omitted).toBe(7);
+  expect(result.leads.map((row) => row.id).sort()).toEqual(
+    [
+      ...Array.from({ length: 77 }, (_, i) => `jobicy:${i + 5}`),
+      "jobicy:85",
+      "jobicy:86",
+      "jobicy:87",
+    ].sort(),
+  );
+});
+test("a passed application deadline remains auditable when capacity allows", async () => {
+  const data = batch();
+  const row = data.listings[0];
+  if (!row?.details) throw Error("missing fixture");
+  row.details.closing = "instant";
+  row.deadline = new Date(Date.now() - 60000).toISOString();
+  source.mockResolvedValueOnce(data);
+  expect(await (await call(query())).json()).toMatchObject({
+    result: { leads: [{ id: row.id, action: "expired" }] },
+  });
+});
 test("80 private descriptions become anonymous bounded Xpectrum facts", async () => {
   const [row] = batch().listings;
   if (!row) throw Error("missing fixture");
