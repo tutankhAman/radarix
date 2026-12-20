@@ -2,11 +2,19 @@
   "verified": false,
   "checks": ["policy", "static", "unit", "nodes", "integration", "browser"],
   "echo": {
-    "title": "Verify source IDs",
+    "title": "Verify IDs",
     "type": "Custom Function",
     "input": "main({caseId})",
     "output": ["caseId", "ids"],
     "fallback": "abort on unknown case",
     "sha256": "86a34be3d665c8797b0906e09c05fdc910872912ee4bdfae357fcddfbc377a57"
+  },
+  "unwrap": {
+    "title": "Read result",
+    "type": "Custom Function",
+    "input": "main({results: Sprout Probe.json})",
+    "output": ["caseId", "ids"],
+    "fallback": "fail on missing, multiple or inconsistent results",
+    "sha256": "6a1bc8ea44717654b4417683617635827038c4ba727fbbc92d1b763743226554"
   }
 }
