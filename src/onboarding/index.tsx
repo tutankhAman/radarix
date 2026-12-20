@@ -14,7 +14,6 @@ import {
 import { Credentials } from "./Credentials";
 import { campusIds } from "./catalog";
 import { action, JudgeLink, primary, secondary } from "./Flow";
-import { Landscape } from "./Illustration";
 import {
   blank,
   claimRequest,
@@ -293,17 +292,17 @@ function Radar({ initial }: { initial: Account }) {
             reset={reset}
           />
         ) : (
-          <main className="mx-auto grid max-w-[1240px] items-center gap-6 px-5 pt-10 pb-10 sm:px-10 lg:min-h-[calc(100dvh-80px)] lg:grid-cols-2 lg:gap-12 lg:pt-0 lg:pb-20">
-            <div className="mx-auto max-w-[540px] lg:mx-0">
+          <main className="grid min-h-[calc(100dvh-80px)] place-items-center px-5 pt-8 pb-28 text-center">
+            <div>
               <h1 className="text-[clamp(42px,6vw,76px)] leading-[1.04] font-semibold tracking-[-.03em]">
                 Find your next
                 <br /> opportunity.
               </h1>
-              <p className="mt-6 max-w-[430px] text-base leading-relaxed text-neutral-600 sm:text-lg">
+              <p className="mx-auto mt-6 max-w-[500px] text-base leading-relaxed text-neutral-600 sm:text-lg">
                 Get a shortlist of internships, jobs and programs that match
                 your graduation year, skills and interests.
               </p>
-              <div className="mt-8 flex flex-wrap items-center gap-2 sm:gap-3 max-sm:[&>button]:px-3">
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-2 sm:gap-3 max-sm:[&>button]:px-3">
                 <button
                   type="button"
                   className={`${primary} gap-2`}
@@ -321,12 +320,9 @@ function Radar({ initial }: { initial: Account }) {
                   Use sample profile
                 </button>
               </div>
-              <p className="mt-5 max-w-[390px] text-sm leading-relaxed text-neutral-500">
+              <p className="mx-auto mt-5 max-w-[440px] text-balance text-sm leading-relaxed text-neutral-500">
                 Try the sample without logging in. All listings are fictional.
               </p>
-            </div>
-            <div className="mx-auto aspect-square w-full max-w-[560px]">
-              <Landscape />
             </div>
           </main>
         )}
