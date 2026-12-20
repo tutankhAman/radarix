@@ -9,3 +9,4 @@ dist/
 test-results/
 playwright-report/
 artifacts/
+dist-context-war/
