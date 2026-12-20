@@ -14,3 +14,22 @@ test("incomplete groups block a subtotal and a skipped assertion is not a pass",
   expect(result.subtotal).toBeNull();
   expect(result.untested).toContain("ranking");
 });
+
+test("availability cannot earn a subtotal without timeout and malformed payload checks", () => {
+  const result = report(
+    [
+      "source fields · test",
+      "duplicate · test",
+      "deadline · test",
+      "year · test",
+      "review · test",
+      "rank · test",
+      "source status · feed-a-down",
+      "source status · feed-b-down",
+      "source status · both-down",
+      "source status · empty",
+    ].map((title) => ({ title, status: "passed" })),
+  );
+  expect(result.untested).toContain("availability");
+  expect(result.subtotal).toBeNull();
+});

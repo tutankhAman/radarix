@@ -9,6 +9,14 @@ const checks = {
     /^rank ·|^rounded contributions|^held and ineligible|^instructions in titles|^synthetic reconciliation · multiple-match/,
   availability: /^source status ·/,
 };
+const requiredAvailability = [
+  "empty",
+  "timeout",
+  "payload",
+  "feed-a-down",
+  "feed-b-down",
+  "both-down",
+];
 export function report(tests: { title: string; status: string }[]) {
   const groups: Record<
     string,
@@ -25,7 +33,14 @@ export function report(tests: { title: string; status: string }[]) {
       .filter((t) => t.status !== "passed")
       .map((t) => t.title);
     groups[name] = { applicable: cases.length, passed, failed };
-    if (!cases.length) untested.push(name);
+    if (
+      !cases.length ||
+      (name === "availability" &&
+        requiredAvailability.some(
+          (id) => !cases.some((t) => t.title === `source status · ${id}`),
+        ))
+    )
+      untested.push(name);
     else total += (10 * passed.length) / cases.length;
   }
   return {
