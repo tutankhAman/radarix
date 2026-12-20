@@ -1,0 +1,84 @@
+import { expect, test } from "vitest";
+import { A, B } from "../../fixtures/morning-five";
+import { main } from "../../workflows/nodes/merge";
+import { main as normalize } from "../../workflows/nodes/normalize";
+
+const batches = [
+  { feed: "A" as const, rows: A.jobs },
+  { feed: "B" as const, rows: B.listings },
+];
+const fixture = normalize({ batches });
+test("one stable organizer link and four records regardless of arrival order", () => {
+  const result = main(fixture);
+  expect(result).toEqual(main(normalize({ batches: [...batches].reverse() })));
+  expect(result.records).toHaveLength(4);
+  expect(result.records[0]).toMatchObject({
+    canonicalId: "A:A-101",
+    memberIds: ["A:A-101", "B:B-201"],
+    reason: "roleId",
+    chosen: { sourceUrl: A.jobs[0]?.url },
+    conflicts: [],
+  });
+  expect(result.merged).toHaveLength(1);
+  expect(
+    main({ ...fixture, priorities: { "B:B-201": 0, "A:A-101": 1 } }).merged[0]
+      ?.canonicalId,
+  ).toBe("B:B-201");
+});
+function pair(
+  changes: Record<string, unknown>,
+  first: Record<string, unknown> = {},
+) {
+  const row = {
+    ...A.jobs[0],
+    role: null,
+    organization: "Café",
+    location: "Paris",
+    ...first,
+  };
+  return main(
+    normalize({
+      batches: [
+        {
+          feed: "A",
+          rows: [
+            row,
+            {
+              ...row,
+              id: "other",
+              organization: "CAFE\u0301",
+              url: "https://mirror.example/job",
+              ...changes,
+            },
+          ],
+        },
+      ],
+    }),
+  );
+}
+test("fallback requires a distinguishing field and respects scoped identities", () => {
+  expect(pair({}).records[0]?.reason).toBe("fields");
+  for (const change of [
+    { location: "Rome" },
+    { organization: "Other" },
+    { cohort: "2028" },
+    { role: "B" },
+  ]) {
+    expect(pair(change, { role: "A", cohort: "2027" }).records).toHaveLength(2);
+  }
+  expect(pair({ kind: "Event" }).records).toHaveLength(2);
+  expect(
+    pair({ kind: "Event" }, { role: "A" }).records[0]?.conflicts,
+  ).toContain("type");
+  expect(pair({}, { location: null }).records).toHaveLength(2);
+  expect(
+    pair({ url: "https://northstar.example/jobs/NS-17" }, { location: null })
+      .records[0]?.reason,
+  ).toBe("url");
+});
+test("conflicting eligibility holds both claims and duplicate IDs never disappear", () => {
+  const result = pair({ years: "2028" }).records[0];
+  expect(result?.conflicts).toContain("eligibility");
+  expect(result?.members).toHaveLength(2);
+  expect(pair({ id: "A-101" }).records).toHaveLength(2);
+});
