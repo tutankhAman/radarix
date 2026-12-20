@@ -32,7 +32,7 @@ function Choices<T extends string>({
               key={value}
               type="button"
               aria-pressed={active}
-              className="min-h-11 cursor-pointer rounded-full border border-[#a3b9b1] bg-white px-4 text-sm font-medium hover:bg-[#eef6f2] aria-pressed:border-[#006556] aria-pressed:bg-[#006556] aria-pressed:text-white"
+              className="min-h-11 max-w-full cursor-pointer rounded-full wrap-anywhere border border-[#a3b9b1] bg-white px-4 text-sm font-medium hover:bg-[#eef6f2] aria-pressed:border-[#006556] aria-pressed:bg-[#006556] aria-pressed:text-white"
               onClick={() =>
                 change(
                   active
@@ -149,7 +149,7 @@ export function Setup({
           <p className="mt-2 text-[#50625c]">
             {
               [
-                "Choose your graduation year. The other details are optional and stay on this device.",
+                "Only your graduation year is required. Anyone using this browser profile can see your saved settings.",
                 "Pick as many as you like. Leave a category blank to stay open to all options.",
                 "Check your details before we curate your synthetic shortlist.",
               ][step]
