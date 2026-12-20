@@ -184,3 +184,42 @@ test("supports common result notices and avoids guessing when a condition is unf
     { kind: "final", clauses: [{ key: "cgpa", value: 7 }, { key: "unknown" }] },
   ]);
 });
+
+test("preserves drive boundaries on registration and skips optional requirements", () => {
+  expect(
+    read(
+      "Official registration record: Asha registered for the Nova drive.",
+      "Placement office, Asha: registered for Nexa.",
+      "Registration record: Asha's registration for Nexa is confirmed.",
+      "Nexa final policy: valid passport preferred but not required, CGPA >= 7.",
+      "Nexa final policy: CGPA at least 7.5 and registration optional.",
+      "Nexa final policy: registration closes at 5pm. CGPA >=7.",
+    ),
+  ).toMatchObject([
+    { kind: "other", facts: [] },
+    { kind: "official", facts: [{ key: "registration", value: "yes" }] },
+    { kind: "official", facts: [{ key: "registration", value: "yes" }] },
+    { kind: "final", clauses: [{ key: "cgpa", value: 7 }] },
+    { kind: "final", clauses: [{ key: "cgpa", value: 7.5 }] },
+    { kind: "final", clauses: [{ key: "cgpa", value: 7 }] },
+  ]);
+});
+test("keeps incomplete tasks distinct from missing evidence", () => {
+  expect(
+    read(
+      "Training record, Asha: mandatory training not yet completed.",
+      "Placement cell record, Asha: valid passport verification is pending.",
+      "Official status, Asha: internship completion confirmed.",
+      "Placement office, Asha: pending disciplinary case.",
+      "Official record, Asha: placement status is yet to be verified.",
+      "Exam cell notice, Asha: CGPA will be published tomorrow.",
+    ),
+  ).toMatchObject([
+    { facts: [{ key: "training", value: "no" }] },
+    { facts: [{ key: "passport", value: null }] },
+    { facts: [{ key: "internship", value: "yes" }] },
+    { facts: [{ key: "disciplinary", value: "yes" }] },
+    { facts: [{ key: "placed", value: null }] },
+    { facts: [{ key: "cgpa", value: null }] },
+  ]);
+});

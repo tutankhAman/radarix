@@ -138,6 +138,13 @@ export function parse(text: string, isRule: boolean) {
   const clauses: Clause[] = [],
     facts: Fact[] = [];
   for (const piece of segments(text)) {
+    if (
+      isRule &&
+      /\b(?:optional|not (?:required|mandatory|necessary)|preferred|waived)\b/i.test(
+        piece,
+      )
+    )
+      continue;
     let matched = false;
     for (const { key, label, op, pattern } of fields) {
       if (!pattern.test(piece) || (key === "percentage" && matched)) continue;

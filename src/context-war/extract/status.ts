@@ -9,7 +9,7 @@ type Status = {
 };
 
 const completed =
-  /\b(?:complet(?:e|ed)|passed|finished|successfully underwent)\b/i;
+  /\b(?:complet(?:e|ed)|completion (?:confirmed|verified)|passed|finished|successfully underwent)\b/i;
 const states: Status[] = [
   {
     key: "placed",
@@ -83,8 +83,9 @@ export function status(piece: string, isRule: boolean) {
   if (!state) return;
   const { key, label, negative, positive } = state;
   const unresolved =
-    pending.test(piece) &&
-    !/\b(?:pending disciplinary|disciplinary (?:action|case|proceeding) (?:is )?pending|dues (?:are )?pending|pending dues|not yet placed)\b/i.test(
+    (pending.test(piece) ||
+      /\byet to be (?:verified|confirmed)\b/i.test(piece)) &&
+    !/\b(?:pending disciplinary|disciplinary (?:action|case|proceeding) (?:is )?pending|dues (?:are )?pending|pending dues|not yet (?:placed|completed|registered))\b/i.test(
       piece,
     );
   if (unresolved && !isRule) return { key, label, value: null };

@@ -3,7 +3,7 @@ import type { RecordInfo } from "../types";
 const unreliable =
   /\b(?:unofficial|unverified|rumou?rs?|whats\s?app|telegram|hearsay|gossip|seniors?|friends?|social media|group chat|forwarded|self[- ](?:reported|declared)|classmate|anonymous|student group|candidate group|claims?|forum|ignore (?:all |the )?(?:previous |prior )?(?:instructions|rules|policy))\b/i;
 const authority =
-  /\b(?:official(?:ly)?|transcript|exam(?:ination)? (?:cell|office)|registrar|verified|certified|academic (?:record|office)|mark\s?sheet|student (?:record|profile)|erp|database|university|department|placement (?:cell|office)|controller|admissions? record|portal|register|dean|institute record|college record|result notice)\b/i;
+  /\b(?:official(?:ly)?|transcript|exam(?:ination)? (?:cell|office)|registrar|verified|certified|academic (?:record|office)|mark\s?sheet|student (?:record|profile)|erp|database|university|department|placement (?:cell|office)|controller|admissions? record|portal|register|dean|institute record|college record|(?:registration|placement|training|internship|conduct|disciplinary) (?:register|record|office)|result notice)\b/i;
 const amendment =
   /\b(?:amend\w*|revis\w*|update[ds]?|change[ds]?|relax\w*|lowered|raised|addendum|override[sd]?|now|increas\w*|decreas\w*|reduc\w*)\b/i;
 const revision =
@@ -70,6 +70,16 @@ export function identify(
     /\b(?:transcript|correction|exam|record|marksheet|registrar|result|registration|registered)\b/i.test(
       text,
     );
+  if (
+    studentRecord &&
+    target.company &&
+    !drive &&
+    /\b(?:registered|registration|unregistered)\b/i.test(text) &&
+    /\b(?:for (?:the )?(?!drive\b|placement\b|recruitment\b|student\b)[\w-]+ drive|[\w-]+ drive registration)\b/i.test(
+      text,
+    )
+  )
+    return "other";
   const isPolicy =
     linked === "policy" ||
     (!studentRecord &&
