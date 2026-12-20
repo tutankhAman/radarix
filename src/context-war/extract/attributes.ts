@@ -1,4 +1,5 @@
 import type { Clause, Fact } from "../types";
+import { compare, numeric, pending, segments } from "./numeric";
 
 const fields = [
   {
@@ -40,65 +41,6 @@ const fields = [
     op: ">=",
   },
 ] as const;
-const words = [
-  "zero",
-  "one",
-  "two",
-  "three",
-  "four",
-  "five",
-  "six",
-  "seven",
-  "eight",
-  "nine",
-  "ten",
-];
-function compare(piece: string, otherwise: Clause["op"]): Clause["op"] {
-  if (/>=|≥|\bat least\b|\bnot? (?:less than|below)\b|\bminimum\b/i.test(piece))
-    return ">=";
-  if (/<=|≤|\bat most\b|\bnot? more than\b|\bmaximum\b/i.test(piece))
-    return "<=";
-  if (/>|\b(?:above|more than|greater than|exceeds?)\b/i.test(piece))
-    return ">";
-  if (/<|\b(?:below|less than|under|fewer than)\b/i.test(piece)) return "<";
-  if (/\bexactly\b/i.test(piece)) return "=";
-  return otherwise;
-}
-
-const pending =
-  /\b(?:pending|awaited|unavailable|missing|not (?:available|declared|issued|verified|released|recorded|yet)|withheld|unknown|awaiting|unconfirmed|delayed|unpublished)\b/i;
-
-function numeric(piece: string, key: string) {
-  const normalized = piece
-    .toLowerCase()
-    .replace(/\bpending (?=(?:active )?(?:backlogs?|arrears?))/g, "active ")
-    .replace(
-      /\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten)\b/g,
-      (w) => String(words.indexOf(w)),
-    );
-  const count = key === "backlogs" || key === "gaps";
-  if (
-    count &&
-    /\b(?:no(?! (?:more|less|fewer|data|record|information|update))|none|nil|free|cleared all|all cleared|not allowed|not permitted|not have|without)\b/.test(
-      normalized,
-    )
-  )
-    return 0;
-  if (pending.test(normalized)) return null;
-  const value =
-    normalized.match(/\b(?:to|now|is|reads?)\s*(\d+(?:\.\d+)?)\b/)?.[1] ??
-    normalized.match(/\b\d+(?:\.\d+)?\b/)?.[0];
-  if (value) return Number(value);
-  if (
-    count &&
-    /\b(?:an? (?:active |current )?(?:backlog|arrear|gap)|yes|active backlog exists)\b/.test(
-      normalized,
-    )
-  )
-    return 1;
-  return null;
-}
-
 const branches: [RegExp, string][] = [
   [/\b(?:CSE|CS|computer science(?: and engineering)?)\b/gi, "CSE"],
   [/\b(?:information technology)\b/gi, "IT"],
@@ -188,20 +130,17 @@ function categories(
 export function parse(text: string, isRule: boolean) {
   const clauses: Clause[] = [],
     facts: Fact[] = [];
-  const normalized = text
-    .replace(
-      /\b(?:class\s*)?(?:10(?:th)?|x|tenth)\s*(?:and|&|\/|,)\s*(?:class\s*)?(?:12(?:th)?|xii|twelfth)\b/gi,
-      "tenth twelfth",
-    )
-    .replace(/\b20\d\d\b/g, " ");
-  for (const piece of normalized.split(/[,;|&]|\band\b|[.](?=\s)|\n/i)) {
+  for (const piece of segments(text)) {
     let matched = false;
     for (const { key, label, op, pattern } of fields) {
       if (!pattern.test(piece) || (key === "percentage" && matched)) continue;
       matched = true;
       if (
         key === "backlogs" &&
-        /\b(?:past|historic(?:al)?|previous|earlier|formerly)\b/i.test(piece) &&
+        /\b(?:past|historic(?:al)?|previous|earlier|formerly|(?:backlogs?|arrears?) cleared)\b/i.test(
+          piece,
+        ) &&
+        !/\ball (?:backlogs?|arrears?) cleared\b/i.test(piece) &&
         !/\bactive\b/i.test(piece)
       )
         continue;
@@ -242,5 +181,15 @@ export function parse(text: string, isRule: boolean) {
     }
   }
   categories(text, isRule, clauses, facts);
-  return { clauses, facts };
+  // A pending notice does not erase a concrete result in the same record.
+  return {
+    clauses,
+    facts: facts.filter(
+      (f, index) =>
+        (f.value !== null ||
+          !facts.some((x) => x.key === f.key && x.value !== null)) &&
+        facts.findIndex((x) => x.key === f.key && x.value === f.value) ===
+          index,
+    ),
+  };
 }
