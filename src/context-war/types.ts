@@ -1,0 +1,61 @@
+import { z } from "zod";
+
+const nonempty = z
+  .string()
+  .min(1)
+  .refine((s) => s.trim().length > 0);
+export const packetSchema = z
+  .object({
+    case_id: nonempty,
+    question: nonempty,
+    documents: z
+      .array(z.object({ id: nonempty, text: nonempty }))
+      .min(1)
+      .max(100),
+  })
+  .superRefine(({ documents }, ctx) => {
+    const seen = new Set<string>();
+    documents.forEach(({ id }, i) => {
+      if (seen.has(id))
+        ctx.addIssue({
+          code: "custom",
+          path: ["documents", i, "id"],
+          message: "Duplicate record ID",
+        });
+      seen.add(id);
+    });
+  });
+export type Packet = z.infer<typeof packetSchema>;
+export type Decision = "eligible" | "ineligible" | "insufficient_info";
+export type Answer = {
+  case_id: string;
+  decision: Decision;
+  evidence: string[];
+};
+export type Review = Answer & {
+  summary: string;
+  checks: {
+    label: string;
+    status: "pass" | "fail" | "missing" | "conflict";
+    detail: string;
+    ids: string[];
+  }[];
+  records: { id: string; reason: string; quote: string }[];
+};
+export type Clause = {
+  key: string;
+  op: ">=" | ">" | "<=" | "<" | "=" | "in" | "not_in";
+  value: number | string | string[];
+  label: string;
+};
+export type Fact = { key: string; value: number | string | null };
+export type RecordInfo = {
+  id: string;
+  kind: "final" | "draft" | "amendment" | "official" | "correction" | "other";
+  clauses: Clause[];
+  facts: Fact[];
+  supersedes: string[];
+  quote: string;
+  reason: string;
+};
+export type Extracted = { packet: Packet; records: RecordInfo[] };
