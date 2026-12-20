@@ -96,6 +96,7 @@ test("Himalayas uses seconds and unchanged links, one identity despite overlappi
     status: "ok",
     truncated: true,
     rejected: 0,
+    overlaps: 1,
     listings: [
       {
         id: expect.stringMatching(/^himalayas:[a-f0-9]{32}$/),

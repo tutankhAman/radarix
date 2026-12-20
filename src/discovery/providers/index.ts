@@ -78,6 +78,7 @@ export async function fetchSource(
   const normalize = source === "jobicy" ? jobicy : himalayas;
   const unique = new Map<string, Listing | null>();
   let truncated = false,
+    overlaps = 0,
     rejected = 0;
   function finish(
     status: Batch["status"],
@@ -94,6 +95,7 @@ export async function fetchSource(
       status,
       truncated,
       rejected,
+      overlaps,
       retryAfter,
       listings,
     };
@@ -136,7 +138,7 @@ export async function fetchSource(
           // Suppress both conflicting versions rather than selecting by page order.
           rejected += prior ? 2 : 1;
           unique.set(row.id, null);
-        }
+        } else overlaps++;
       }
     }
     return finish("ok");

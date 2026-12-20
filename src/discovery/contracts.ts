@@ -24,6 +24,8 @@ export type Coverage = {
   status: "ok" | "empty" | "failed" | "throttled" | "stale" | "rejected";
   truncated: boolean;
   rejected: number;
+  expired?: number;
+  overlaps?: number;
   retryAfter: number | null;
 };
 export type Batch = Coverage & { listings: Listing[] };
