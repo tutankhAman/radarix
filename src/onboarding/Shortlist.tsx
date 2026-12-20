@@ -71,7 +71,13 @@ export function Shortlist({
           </button>
         </div>
       )}
-      {status !== "complete" && (
+      {status === "uncached" && (
+        <p className="mb-4 text-sm">
+          Your preferences are ready. Run radar to add campus results on this
+          device.
+        </p>
+      )}
+      {status !== "complete" && status !== "uncached" && (
         <div className={warning} role="status">
           {status === "partial"
             ? "Only one campus feed responded."

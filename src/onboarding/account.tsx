@@ -10,74 +10,122 @@ import {
 } from "./profile";
 
 const record = z.strictObject({ profile: schema, revision: z.uuid() });
-const cacheKey = "sprout.campus.v1";
-export type Account = { data: Saved | null; revision: string | null };
-async function request(method: "GET" | "PUT" | "DELETE", body?: unknown) {
-  const res = await fetch("/api/profile", {
+const session = z.strictObject({
+  id: z.string().min(1),
+  username: z.string().min(1),
+  saved: record.nullable(),
+});
+export type Account = {
+  data: Saved | null;
+  revision: string | null;
+  id: string;
+  username: string;
+};
+const guest: Account = { data: null, revision: null, id: "", username: "" };
+async function request(
+  method: string,
+  id: string,
+  body?: unknown,
+  path = "profile",
+) {
+  const res = await fetch(`/api/${path}`, {
     method,
-    headers: { "x-sprout-profile": "1", "content-type": "application/json" },
+    headers: {
+      "x-sprout-profile": "1",
+      "x-sprout-user": id,
+      "content-type": "application/json",
+    },
     cache: "no-store",
     redirect: "error",
-    signal: AbortSignal.timeout(6000),
+    signal: AbortSignal.timeout(12000),
     body: body ? JSON.stringify(body) : null,
   });
-  if (!res.ok) throw Error("Profile request failed");
-  return record.nullable().parse(await res.json());
+  if (!res.ok) throw Error(String(res.status));
+  return res;
 }
-export async function writeProfile(profile: Profile, revision: string | null) {
-  const saved = await request("PUT", { profile, revision });
-  if (
-    !saved ||
-    (!revision && (await request("GET"))?.revision !== saved.revision)
-  )
-    throw Error("Profile cookie unavailable");
+export async function writeProfile(
+  id: string,
+  profile: Profile,
+  revision: string | null,
+) {
+  const saved = record.parse(
+    await (await request("PUT", id, { profile, revision })).json(),
+  );
   return saved.revision;
 }
-export async function forgetProfile(revision: string) {
-  await request("DELETE", { revision });
+export async function forgetProfile(id: string, revision: string) {
+  await request("DELETE", id, { revision });
+}
+const channel = "sprout.account";
+function clearHistory() {
+  try {
+    for (const key of [
+      "sprout.demo.session",
+      "sprout.demo.runs",
+      "sprout.demo.discovery",
+      "sprout.personal.retry",
+      "sprout.sample.retry",
+    ])
+      sessionStorage.removeItem(key);
+  } catch {
+    /* Session storage blocked. */
+  }
+}
+export async function authenticate(
+  mode: "register" | "login" | "logout",
+  credentials?: { username: string; password: string },
+) {
+  await request("POST", "", credentials ?? {}, `auth/${mode}`);
+  if (mode !== "logout" && !(await current())) throw Error("cookies");
+  clearHistory();
+  if (typeof BroadcastChannel !== "undefined") {
+    const bus = new BroadcastChannel(channel);
+    bus.postMessage("changed");
+    bus.close();
+  }
+  location.replace(mode === "logout" ? "/" : "/?setup=1");
+}
+function key(revision: string) {
+  return `sprout.campus.${revision}`;
 }
 export function cache(data: Saved | null, revision: string | null) {
-  if (data?.sample) return save(data, true);
-  if (data && !revision) return save(data, false);
+  if (data?.sample) return save(data);
+  if (!revision) return false;
   try {
-    if (!save(null, false)) return false;
     if (data)
       localStorage.setItem(
-        cacheKey,
-        JSON.stringify({ revision, ids: data.ids, status: data.status }),
+        key(revision),
+        JSON.stringify({ ids: data.ids, status: data.status }),
       );
-    else localStorage.removeItem(cacheKey);
+    else localStorage.removeItem(key(revision));
     return true;
   } catch {
     return false;
   }
 }
+async function current() {
+  return session.nullable().parse(await (await request("GET", "")).json());
+}
 async function load(): Promise<Account> {
-  const local = readSaved();
-  if (local?.sample) return { data: local, revision: null };
-  const current = await request("GET");
-  if (!current) return { data: local, revision: null };
-  const { profile, revision } = current;
-  const data: Saved = {
-    profile,
-    ids: [],
-    sample: false,
-    status: "unavailable",
-  };
+  const sample = readSaved();
+  if (sample?.sample) return { ...guest, data: sample };
+  const identity = await current();
+  if (!identity) return guest;
+  const { id, username, saved } = identity;
+  if (!saved) return { ...guest, id, username };
+  const { profile, revision } = saved;
+  let data: Saved = { profile, ids: [], sample: false, status: "uncached" };
   try {
-    const value = JSON.parse(localStorage.getItem(cacheKey) ?? "null");
-    if (value?.revision === revision)
-      return {
-        data:
-          parseSaved(
-            JSON.stringify({ ...data, ids: value.ids, status: value.status }),
-          ) ?? data,
-        revision,
-      };
+    const value = JSON.parse(localStorage.getItem(key(revision)) ?? "null");
+    if (value)
+      data =
+        parseSaved(
+          JSON.stringify({ ...data, ids: value.ids, status: value.status }),
+        ) ?? data;
   } catch {
     /* A saved profile also works without a local shortlist. */
   }
-  return { data, revision };
+  return { data, revision, id, username };
 }
 export function WithProfile({
   children,
@@ -95,7 +143,7 @@ export function WithProfile({
       () => {
         if (live) {
           fail(true);
-          set({ data: readSaved(), revision: null });
+          set(guest);
         }
       },
     );
@@ -103,8 +151,18 @@ export function WithProfile({
       if (event.persisted) location.reload();
     }
     window.addEventListener("pageshow", restore);
+    const bus =
+      typeof BroadcastChannel !== "undefined"
+        ? new BroadcastChannel(channel)
+        : null;
+    if (bus)
+      bus.onmessage = () => {
+        clearHistory();
+        location.reload();
+      };
     return () => {
       live = false;
+      bus?.close();
       window.removeEventListener("pageshow", restore);
     };
   }, []);

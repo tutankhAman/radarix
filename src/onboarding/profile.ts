@@ -83,7 +83,7 @@ export const sample: Profile = {
 const saved = z.strictObject({
   profile: schema,
   ids: z.array(z.string().regex(/^[AB]-\d{3}$/)).max(48),
-  status: z.enum(["complete", "partial", "unavailable"]),
+  status: z.enum(["complete", "partial", "unavailable", "uncached"]),
   sample: z.boolean(),
 });
 export type Saved = z.infer<typeof saved>;
@@ -96,27 +96,19 @@ export function parseSaved(raw: string | null): Saved | null {
   }
 }
 const sampleKey = "sprout.sample.v1";
-function read(isSample: boolean) {
+export function readSaved() {
   try {
-    const data = parseSaved(
-      isSample
-        ? sessionStorage.getItem(sampleKey)
-        : localStorage.getItem(storageKey),
-    );
-    return data?.sample === isSample ? data : null;
+    const sample = parseSaved(sessionStorage.getItem(sampleKey));
+    return sample?.sample ? sample : null;
   } catch {
     return null;
   }
 }
-export function readSaved() {
-  return read(true) ?? read(false);
-}
-export function save(value: Saved | null, isSample: boolean) {
+export function save(value: Saved | null) {
   try {
-    const storage = isSample ? sessionStorage : localStorage;
-    const key = isSample ? sampleKey : storageKey;
-    if (value) storage.setItem(key, JSON.stringify(saved.parse(value)));
-    else storage.removeItem(key);
+    if (value?.sample)
+      sessionStorage.setItem(sampleKey, JSON.stringify(saved.parse(value)));
+    else sessionStorage.removeItem(sampleKey);
     return true;
   } catch {
     return false;

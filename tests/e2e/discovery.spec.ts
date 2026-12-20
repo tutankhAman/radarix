@@ -771,17 +771,21 @@ test("onboarding orders review leads and prefills Fit without exporting student 
   await page.route("**/api/profile", (r) =>
     r.fulfill({
       json: {
-        revision: crypto.randomUUID(),
-        profile: {
-          year: "2031",
-          name: "Robin",
-          field: "Design",
-          scope: "worldwide",
-          roles: ["Design"],
-          city: "Pune",
-          skills: ["Figma", "C++"],
-          kinds: [],
-          modes: [],
+        id: "student",
+        username: "student",
+        saved: {
+          revision: crypto.randomUUID(),
+          profile: {
+            year: "2031",
+            name: "Robin",
+            field: "Design",
+            scope: "worldwide",
+            roles: ["Design"],
+            city: "Pune",
+            skills: ["Figma", "C++"],
+            kinds: [],
+            modes: [],
+          },
         },
       },
     }),

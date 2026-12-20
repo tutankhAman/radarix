@@ -154,7 +154,7 @@ export function Setup({
           <p className="mt-2 text-[#50625c]">
             {
               [
-                "Only your graduation year is required. Anyone using this browser profile can see your saved settings.",
+                "Only your graduation year is required. Sign out before leaving a shared device.",
                 "Pick as many as you like. Leave a category blank to stay open to all options.",
                 "Check your details before we curate your synthetic shortlist.",
               ][step]
@@ -341,7 +341,7 @@ export function Setup({
             <p className="text-sm text-[#50625c]">
               {sample
                 ? "This sample stays in this tab."
-                : "Sprout saves your profile on the server for 30 days after each save. This browser cookie gives access. Reset profile deletes it."}{" "}
+                : "Sprout saves your profile on the server for 30 days after each save. Sign in on another device to use it there. Reset profile deletes these preferences."}{" "}
               {editing
                 ? "Changes reorder your saved opportunities without a new workflow run."
                 : "Xpectrum checks a fictional campus feed as of 18 Dec 2026. Your browser personalizes the results and includes 72 practice opportunities."}

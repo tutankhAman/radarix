@@ -5,11 +5,13 @@ import { action, primary, warning } from "../archive/styles";
 import type { Progress } from "../lib/live";
 import {
   type Account,
+  authenticate,
   cache,
   forgetProfile,
   WithProfile,
   writeProfile,
 } from "./account";
+import { Credentials } from "./Credentials";
 import { campusIds } from "./catalog";
 import { Brand, Landscape } from "./Illustration";
 import {
@@ -27,6 +29,17 @@ export function Onboarding() {
   return <WithProfile>{(account) => <Radar initial={account} />}</WithProfile>;
 }
 function Radar({ initial }: { initial: Account }) {
+  const [mode, setMode] = useState<"login" | "register" | null>(null);
+  const [sampleStored, setSampleStored] = useState(true);
+  async function logout() {
+    setSaving(true);
+    try {
+      await authenticate("logout");
+    } catch {
+      warn("Couldn’t sign out. Please try again.");
+      setSaving(false);
+    }
+  }
   const revision = useRef(initial.revision);
   const [saving, setSaving] = useState(false);
   async function submit(profile: Profile) {
@@ -34,7 +47,11 @@ function Radar({ initial }: { initial: Account }) {
     if (!data?.sample) {
       setSaving(true);
       try {
-        revision.current = await writeProfile(profile, revision.current);
+        revision.current = await writeProfile(
+          initial.id,
+          profile,
+          revision.current,
+        );
       } catch {
         warn(
           "Couldn’t save your profile. Check cookies and your connection. Reload if another tab changed it.",
@@ -53,8 +70,7 @@ function Radar({ initial }: { initial: Account }) {
     if (!data?.sample && revision.current) {
       setSaving(true);
       try {
-        await forgetProfile(revision.current);
-        revision.current = null;
+        await forgetProfile(initial.id, revision.current);
       } catch {
         warn("Couldn’t remove your saved profile. Reload and retry.");
         window.scrollTo(0, 0);
@@ -66,9 +82,12 @@ function Radar({ initial }: { initial: Account }) {
     pending.current[data?.sample ? "sample" : "personal"] = "";
     clearRequest(!!data?.sample);
     store(null);
+    revision.current = null;
   }
   const [data, setData] = useState(initial.data);
-  const [editing, edit] = useState(false);
+  const [editing, edit] = useState(
+    !!initial.id && !initial.data && location.search === "?setup=1",
+  );
   const [busy, wait] = useState(false);
   const [progress, report] = useState<Progress | null>(null);
   const [notice, warn] = useState("");
@@ -76,11 +95,12 @@ function Radar({ initial }: { initial: Account }) {
   const active = useRef(false);
   function store(next: Saved | null) {
     if (!next && data?.sample) {
-      if (save(null, true)) location.reload();
+      if (save(null) || !sampleStored) location.replace("/");
       else warn("Couldn’t close this sample. Close the tab to leave.");
       return;
     }
     const stored = cache(next, revision.current);
+    if (next?.sample) setSampleStored(stored);
     setData(next);
     warn(
       stored
@@ -133,7 +153,25 @@ function Radar({ initial }: { initial: Account }) {
       <header className="mx-auto flex min-h-20 max-w-[1240px] flex-wrap items-center justify-between gap-2 px-5 sm:px-10">
         <Brand />
         <nav className="flex items-center gap-1 text-sm font-semibold text-[#006556] sm:gap-5">
-          {data && !editing && !busy && !saving && (
+          {!data?.sample &&
+            !busy &&
+            !saving &&
+            !editing &&
+            !mode &&
+            (initial.id ? (
+              <button className="py-3" type="button" onClick={logout}>
+                Sign out<span className="sr-only"> {initial.username}</span>
+              </button>
+            ) : (
+              <button
+                className="py-3"
+                type="button"
+                onClick={() => setMode("login")}
+              >
+                Sign in
+              </button>
+            ))}
+          {data && sampleStored && !editing && !busy && !saving && (
             <a href="/discover" className="py-3 hover:underline">
               Live discovery
             </a>
@@ -157,7 +195,12 @@ function Radar({ initial }: { initial: Account }) {
             Updating profile…
           </div>
         )}
-        {busy ? (
+        {mode ? (
+          <Credentials
+            create={mode === "register"}
+            cancel={() => setMode(null)}
+          />
+        ) : busy ? (
           <main className="mx-auto max-w-[720px] px-5 pt-[12vh]">
             <h1 className="text-3xl font-semibold tracking-tight">
               Preparing your shortlist
@@ -216,7 +259,9 @@ function Radar({ initial }: { initial: Account }) {
                 <button
                   type="button"
                   className={`${primary} w-full sm:w-auto`}
-                  onClick={() => edit(true)}
+                  onClick={() =>
+                    initial.id ? edit(true) : setMode("register")
+                  }
                 >
                   Set up my radar <span aria-hidden="true">→</span>
                 </button>

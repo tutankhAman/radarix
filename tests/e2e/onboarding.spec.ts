@@ -14,7 +14,11 @@ test.beforeEach(async ({ page }) => {
     if (r.method() === "DELETE") current = null;
     return route.fulfill({
       contentType: "application/json",
-      body: JSON.stringify(current),
+      body: JSON.stringify(
+        r.method() === "GET"
+          ? { id: "student", username: "student", saved: current }
+          : current,
+      ),
     });
   });
 });
