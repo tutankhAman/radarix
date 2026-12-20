@@ -8,6 +8,14 @@ import {
 type Inputs = Partial<
   Record<`${"status" | "body" | "error" | "retries"}${Feed}`, unknown>
 >;
+// Limit traversal before raw evidence crosses a JSON or workflow boundary.
+function withinDepth(value: unknown, remaining = 32): boolean {
+  if (value === null || typeof value !== "object") return true;
+  if (remaining === 0) return false;
+  return Object.values(value).every((child) =>
+    withinDepth(child, remaining - 1),
+  );
+}
 function read(input: Inputs, feed: Feed): Batch | FeedError {
   const retries = input[`retries${feed}`] === 1 ? 1 : 0;
   const status = input[`status${feed}`];
@@ -62,7 +70,7 @@ function read(input: Inputs, feed: Feed): Batch | FeedError {
     const data: unknown = JSON.parse(body);
     if (!object(data)) return invalid;
     const rows = data[feed === "A" ? "jobs" : "listings"];
-    return Array.isArray(rows) && rows.length <= 5000
+    return Array.isArray(rows) && rows.length <= 5000 && withinDepth(rows)
       ? { feed, rows }
       : invalid;
   } catch {
@@ -87,5 +95,5 @@ export function main(input: Inputs) {
     batches,
     feedErrors,
     sources: batches.map(({ feed, rows }) => ({ feed, count: rows.length })),
-  };
+  } as const;
 }

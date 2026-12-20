@@ -108,3 +108,24 @@ test.each([
   expect(result.inputCount).toBe(ids.length);
   expect(result.merged).toEqual([]);
 });
+
+test.each([
+  ["timeout", 1],
+  ["payload", 0],
+] as const)("source status · %s", async (kind, retries) => {
+  let attempts = 0;
+  const result = await inspectFeeds("morning-five", async (url, options) => {
+    if (url.endsWith("/A")) return worker.fetch(new Request(url, options), {});
+    attempts++;
+    if (kind === "timeout") throw new DOMException("timeout", "TimeoutError");
+    return new Response("{");
+  });
+  expect(attempts).toBe(retries + 1);
+  expect(result.status).toBe("partial");
+  expect(result.feedErrors).toMatchObject([{ feed: "B", kind, retries }]);
+  expect(result.records.map((row) => row.chosen.sourceId).sort()).toEqual([
+    "A-101",
+    "A-102",
+    "A-103",
+  ]);
+});

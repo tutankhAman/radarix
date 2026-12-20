@@ -58,3 +58,24 @@ test("Xpectrum's exhausted-request fallback is a transport failure, never an emp
     batches: [{ feed: "A", rows: [] }],
   });
 });
+
+test("reject excessive nesting before evidence serialization while retaining the healthy source", () => {
+  const nested = (levels: number) =>
+    '{"jobs":[{"extra":' +
+    "[".repeat(levels) +
+    "0" +
+    "]".repeat(levels) +
+    "}]}";
+  const inspect = (levels: number) =>
+    main({
+      statusA: 200,
+      bodyA: nested(levels),
+      statusB: 200,
+      bodyB: '{"listings":[{"key":"safe"}]}',
+    });
+  expect(inspect(8).status).toBe("complete");
+  const result = inspect(4000);
+  expect(result.status).toBe("partial");
+  expect(result.feedErrors).toMatchObject([{ feed: "A", kind: "payload" }]);
+  expect(result.batches).toEqual([{ feed: "B", rows: [{ key: "safe" }] }]);
+});

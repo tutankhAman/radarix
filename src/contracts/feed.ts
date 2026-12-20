@@ -1,6 +1,9 @@
 export type Feed = "A" | "B";
 export const scenarios = [
   "morning-five",
+  "class-2028",
+  "multiple-match",
+  "missing-eligibility",
   "feed-a-down",
   "feed-b-down",
   "both-down",

@@ -1,5 +1,5 @@
 {
-  "verified": true,
+  "verified": false,
   "checks": ["policy", "static", "unit", "nodes", "integration", "browser"],
   "echo": {
     "title": "Verify IDs",
@@ -16,13 +16,6 @@
     "output": ["caseId"],
     "fallback": "reject empty submission"
   },
-  "output": {
-    "title": "Output",
-    "type": "end",
-    "input": "caseId and ids from Verify IDs",
-    "output": ["caseId", "ids"],
-    "fallback": "stop when required output is missing"
-  },
   "schedule": {
     "title": "on Schedule Trigger",
     "type": "schedule",
@@ -38,9 +31,9 @@
     "fallback": "stop when required output is missing"
   },
   "paths": {
-    "callable": ["form", "echo", "output"],
+    "callable": ["form", "echo", "probeOutput"],
     "morning": ["schedule", "scheduled", "scheduledOutput"],
-    "feeds": [
+    "decisions": [
       "form",
       "context",
       "fetch-a",
@@ -49,16 +42,42 @@
       "availability",
       "normalize",
       "merge",
-      "feedOutput"
+      "deadline",
+      "eligibility",
+      "review",
+      "score",
+      "rank",
+      "nonempty",
+      "output",
+      "end"
     ],
-    "outage": [
+    "empty": [
       "form",
       "context",
       "fetch-a",
       "fetch-b",
       "health",
       "availability",
-      "unavailable"
+      "normalize",
+      "merge",
+      "deadline",
+      "eligibility",
+      "review",
+      "score",
+      "rank",
+      "nonempty",
+      "emptyOutput",
+      "emptyEnd"
+    ],
+    "decisionOutage": [
+      "form",
+      "context",
+      "fetch-a",
+      "fetch-b",
+      "health",
+      "availability",
+      "outageResult",
+      "outageEnd"
     ]
   },
   "scheduled": {
@@ -73,7 +92,10 @@
     "callable": true,
     "morning": true,
     "feeds": true,
-    "outage": true
+    "outage": true,
+    "decisions": true,
+    "radarApi": false,
+    "model": false
   },
   "context": {
     "title": "Bind case",
@@ -89,7 +111,7 @@
       "urlB"
     ],
     "fallback": "stop before requests for unknown scenario",
-    "sha256": "da4210bbf567d59944d698f481e10fa28531df52fbe30a8cf69ebbdba35b505f"
+    "sha256": "eac4e9f4ab63bf14ec4986e350fec8e2f31f1a3feaa2d76a8a51392153a456c6"
   },
   "fetch-a": {
     "title": "Feed A",
@@ -117,13 +139,13 @@
     "input": "statusA bodyA statusB bodyB",
     "output": ["status", "batches", "feedErrors", "sources"],
     "fallback": "isolate malformed envelopes and failed requests",
-    "sha256": "f67081365566adaa7f75a09ec7e96a6c0f377c7135c260b35f3e5ac5de40027d"
+    "sha256": "295740497986862bafd9f240ce8e8adf3993a5b8af4a8acbdc5c7f16c28e12c0"
   },
   "availability": {
     "title": "Any source",
     "type": "Switch",
     "input": "Check feeds.status is unavailable",
-    "output": ["No sources", "Normalize"],
+    "output": ["Outage digest", "Normalize"],
     "fallback": "return errors and suppress publication"
   },
   "normalize": {
@@ -132,7 +154,7 @@
     "input": "batches",
     "output": ["rows"],
     "fallback": "isolate invalid rows with field evidence",
-    "sha256": "0ecf8163290bc0bf4d956f4914723b48d6774b878d10cb1abd02ab393b664c19"
+    "sha256": "75a0ceef8a86bf6668effc6f5557d1729d5ca4467020fedf5e71acfbf1f377e3"
   },
   "merge": {
     "title": "Merge",
@@ -141,28 +163,6 @@
     "output": ["records", "merged", "inputCount", "distinctCount"],
     "fallback": "hold unresolved material conflicts",
     "sha256": "e07b3712a07a74fd1454cde99ae77ec49ae2c2fa8d2aeb4af88505306349a90c"
-  },
-  "feedOutput": {
-    "title": "Feed results",
-    "type": "end",
-    "input": "status sources feedErrors inputCount distinctCount merged records",
-    "output": [
-      "status",
-      "sources",
-      "feedErrors",
-      "inputCount",
-      "distinctCount",
-      "merged",
-      "records"
-    ],
-    "fallback": "no publication in feed tests"
-  },
-  "unavailable": {
-    "title": "No sources",
-    "type": "end",
-    "input": "status feedErrors",
-    "output": ["status", "feedErrors"],
-    "fallback": "stop before normalization"
   },
   "retry": {
     "title": "Retry transient",
@@ -186,5 +186,122 @@
     ],
     "reversedBatchesEqual": true,
     "restoredBundlesEqual": true
+  },
+  "probeOutput": {
+    "title": "Output",
+    "type": "end",
+    "input": "caseId and ids from Verify IDs",
+    "output": ["caseId", "ids"],
+    "fallback": "stop when required output is missing"
+  },
+  "deadline": {
+    "title": "Deadline",
+    "type": "Custom Function",
+    "input": "records referenceTime",
+    "output": ["dated"],
+    "fallback": "hold invalid or disputed deadlines",
+    "sha256": "ac94e17119af15c6d5bd58dc3618892164849facf1fd1c15bce335c5cf0b0ccc"
+  },
+  "eligibility": {
+    "title": "Eligibility",
+    "type": "Custom Function",
+    "input": "dated profileId",
+    "output": ["decisions"],
+    "fallback": "hold unconfirmed eligibility",
+    "sha256": "d259818ee115c404b38ceb3f64738050c0af8ab5a7a37e999f29abafbd252cba"
+  },
+  "review": {
+    "title": "Review",
+    "type": "Custom Function",
+    "input": "decisions",
+    "output": ["eligible", "questions", "reviewCount", "eligibleCount"],
+    "fallback": "keep review questions separate",
+    "sha256": "c05b23e28610600264c270bb897f658a3288fa3c4950967003454466dba44ea3"
+  },
+  "score": {
+    "title": "Score",
+    "type": "Custom Function",
+    "input": "eligible as decisions",
+    "output": ["scored"],
+    "fallback": "never score held or excluded records",
+    "sha256": "6b189c6d656927a6b413f8ce4b40777dd44a0de65fddff08149be72e11371c7c"
+  },
+  "rank": {
+    "title": "Rank",
+    "type": "Custom Function",
+    "input": "scored",
+    "output": ["shortlist"],
+    "fallback": "source ID ascending breaks ties",
+    "sha256": "6b044cb50e08164c552c9d5e8872eecd45c75de614c6240638e0e71f2fb507da"
+  },
+  "nonempty": {
+    "title": "Any matches",
+    "type": "Switch",
+    "input": "Review.eligibleCount > 0",
+    "output": ["Assemble", "Empty digest"],
+    "fallback": "skip model on empty"
+  },
+  "brief": {
+    "title": "Brief wording",
+    "type": "AI Model",
+    "input": "eligibleCount",
+    "output": ["text"],
+    "fallback": "empty string on failure, no retry",
+    "scope": "optional, disconnected until a provider is configured"
+  },
+  "digest": {
+    "title": "Digest",
+    "type": "Custom Function",
+    "input": "shortlist status reply",
+    "output": ["digest", "digestMode"],
+    "fallback": "template on invalid wording",
+    "scope": "assembled inside output and tested separately",
+    "sha256": "60bee0bbdca4ac9d6f6ac2d757f2ee78412370465e0a297634d813322233ce4f"
+  },
+  "output": {
+    "title": "Assemble",
+    "type": "Custom Function",
+    "input": "caseId status feedErrors inputCount decisions shortlist merged rows",
+    "output": ["result"],
+    "fallback": "stop on reconciliation failure",
+    "sha256": "7c9264f59b5651b980f61749d72a304a75b7742c7ffd636677bdf2e2a0e17ca4"
+  },
+  "end": {
+    "title": "Radar result",
+    "type": "end",
+    "input": "result",
+    "output": ["result"],
+    "fallback": "never publish failed decisions"
+  },
+  "outageResult": {
+    "title": "Outage digest",
+    "type": "Custom Function",
+    "input": "caseId status feedErrors",
+    "output": ["result"],
+    "fallback": "skip digest and scoring when both feeds fail",
+    "sha256": "b8e845bde035f9b1896b5e7a0b9f7cb5375fff0a99aca1bf641e3094ca6d6b99"
+  },
+  "outageEnd": {
+    "title": "Outage result",
+    "type": "end",
+    "input": "result",
+    "output": ["result"],
+    "fallback": "never publish failed decisions"
+  },
+  "emptyOutput": {
+    "title": "Empty digest",
+    "type": "Custom Function",
+    "input": "caseId status feedErrors inputCount decisions shortlist merged rows",
+    "output": ["result"],
+    "fallback": "stop on reconciliation failure",
+    "sha256": "7c9264f59b5651b980f61749d72a304a75b7742c7ffd636677bdf2e2a0e17ca4",
+    "bundle": "output"
+  },
+  "emptyEnd": {
+    "title": "Empty result",
+    "type": "end",
+    "input": "result",
+    "output": ["result"],
+    "fallback": "never publish failed decisions"
   }
 }
