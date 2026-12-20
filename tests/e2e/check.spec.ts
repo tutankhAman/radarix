@@ -9,7 +9,7 @@ test("check the Worker without live credentials", async ({
     status: "ok",
   });
   expect((await request.post("/api/health")).status()).toBe(405);
-  await page.goto("/");
+  await page.goto("/probe");
   await expect(
     page.getByRole("heading", { name: "Morning check" }),
   ).toBeVisible({ timeout: 1500 });
@@ -46,7 +46,7 @@ for (const scenario of ["success", "interrupted", "stale", "conflicting"]) {
         body: frames.map((f) => `${JSON.stringify(f)}\n`).join(""),
       });
     });
-    await page.goto("/");
+    await page.goto("/probe");
     await page.getByLabel("Access token").fill("test-only");
     await page.keyboard.press("Enter");
     await expect(page.getByRole("status")).toContainText(

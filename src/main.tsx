@@ -150,7 +150,7 @@ function App() {
 const root = document.getElementById("root");
 if (root) {
   const app = createRoot(root);
-  if (location.pathname === "/archive") {
+  if (location.pathname !== "/probe") {
     document.title = "Sprout · Opportunity Radar";
     import("./archive/Archive")
       .then(({ Archive }) => app.render(<Archive />))

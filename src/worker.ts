@@ -8,7 +8,11 @@ export default {
   ) {
     const path = new URL(req.url).pathname;
     if (path.startsWith("/api/feeds/")) return feedResponse(path, req.method);
-    if (path === "/archive" && req.method === "GET" && env.ASSETS)
+    if (
+      (path === "/archive" || path === "/probe") &&
+      req.method === "GET" &&
+      env.ASSETS
+    )
       return env.ASSETS.fetch(new Request(new URL("/", req.url)));
     if (
       (path === "/api/runs" && req.headers.has("x-sprout-session")) ||
