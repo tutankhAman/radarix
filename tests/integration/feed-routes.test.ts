@@ -3,7 +3,7 @@ import worker from "../../src/worker";
 
 async function get(path: string, method = "GET") {
   return worker.fetch(
-    new Request("https://example.org/api/feeds/" + path, { method }),
+    new Request(`https://example.org/api/feeds/${path}`, { method }),
     {},
   );
 }

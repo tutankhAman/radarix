@@ -6,7 +6,7 @@
   "scripts": {
     "lint": "biome ci --error-on-warnings .",
     "typecheck": "tsc --noEmit",
-    "test:unit": "vitest run tests/smoke",
+    "test:unit": "vitest run tests/smoke tests/feeds",
     "test:integration": "vitest run tests/integration",
     "test:nodes": "vitest run tests/nodes",
     "build:nodes": "bun scripts/build-nodes.ts",
