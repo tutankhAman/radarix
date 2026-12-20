@@ -1,15 +1,27 @@
+import { discovery } from "./discovery/api";
 import { feedResponse } from "./routes/api/feeds";
 import { type RadarEnv, radar } from "./routes/api/radar";
 import { runs } from "./routes/api/runs";
 export default {
   fetch(
     req: Request,
-    env: RadarEnv & { ASSETS?: { fetch(req: Request): Promise<Response> } },
+    env: RadarEnv & {
+      DISCOVERY_API_KEY?: string;
+      DISCOVERY_DISABLED?: string;
+      ASSETS?: { fetch(req: Request): Promise<Response> };
+    },
+    ctx?: { waitUntil(promise: Promise<unknown>): void },
   ) {
     const path = new URL(req.url).pathname;
+    if (path.startsWith("/api/discovery/")) {
+      const response = discovery(req, env, path);
+      // Finish shared cache writes and any already-paid run even after a disconnect.
+      if (req.method === "POST") ctx?.waitUntil(response);
+      return response;
+    }
     if (path.startsWith("/api/feeds/")) return feedResponse(path, req.method);
     if (
-      (path === "/archive" || path === "/probe") &&
+      (path === "/discover" || path === "/archive" || path === "/probe") &&
       req.method === "GET" &&
       env.ASSETS
     )

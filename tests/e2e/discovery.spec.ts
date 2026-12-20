@@ -1,0 +1,423 @@
+import { AxeBuilder } from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import type { Discovery, Lead, Source } from "../../src/discovery/contracts";
+
+const token = "test-discovery-only";
+const path = "**/api/discovery/runs**";
+const stamp = new Date().toISOString();
+function lead(id: string, source: Source = "jobicy"): Lead {
+  return {
+    source,
+    id: `${source}:${id}`,
+    title: `Software intern ${id}`,
+    company: "Example Works",
+    location: "India",
+    url:
+      source === "jobicy"
+        ? `https://jobicy.com/jobs/100-${id}`
+        : `https://himalayas.app/companies/example/jobs/${id}?utm_source=original`,
+    publishedAt: stamp,
+    expiresAt: new Date(Date.now() + 86400000).toISOString(),
+    deadline: null,
+    region: "yes",
+    cohorts: null,
+    skills: [],
+    role: "internship",
+    action: "review",
+    reasons: [
+      "Which graduation years can apply?",
+      "When do applications close?",
+    ],
+    score: null,
+    duplicateOf: null,
+  };
+}
+function response(requestId: string, leads: Lead[]): Discovery {
+  return {
+    requestId,
+    runId: crypto.randomUUID(),
+    profileId: "class-2027",
+    scope: "india",
+    observedAt: stamp,
+    validUntil: new Date(Date.now() + 1800000).toISOString(),
+    policyVersion: "test-v1",
+    status: "complete",
+    coverage: (["jobicy", "himalayas"] as const).map((source) => ({
+      source,
+      checkedAt: stamp,
+      status: leads.some((l) => l.source === source) ? "ok" : "empty",
+      truncated: false,
+      rejected: 0,
+      retryAfter: null,
+    })),
+    leads,
+    digest: "Review the organizer’s eligibility rules before applying.",
+  };
+}
+async function visit(page: Page) {
+  await page.goto("/discover");
+  await page.getByLabel("Operator token").fill(token, { timeout: 5000 });
+}
+async function discover(page: Page) {
+  await page.getByRole("button", { name: "Discover", exact: true }).click();
+}
+async function accessible(page: Page) {
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  expect(
+    (await new AxeBuilder({ page }).analyze()).violations.map((v) => [
+      v.id,
+      v.nodes.map((n) => n.html),
+    ]),
+  ).toEqual([]);
+}
+test("intentional search, provider attribution, comparison and read-only history", async ({
+  page,
+}, info) => {
+  const methods: string[] = [];
+  const sessions = new Set<string>();
+  let original = "",
+    latest = "";
+  const records = [
+    lead("first"),
+    { ...lead("second", "himalayas"), cohorts: [2027, 2028] },
+  ];
+  await page.route(path, (route) => {
+    const request = route.request();
+    methods.push(request.method());
+    expect(request.headers().authorization).toBe(`Bearer ${token}`);
+    const session = request.headers()["x-sprout-session"] ?? "";
+    expect(session).toMatch(/^[a-f0-9-]{36}$/);
+    sessions.add(session);
+    if (request.method() === "GET") {
+      expect(request.url()).toMatch(new RegExp(`/${latest}$`));
+      return route.fulfill({
+        json: {
+          result: { ...response(latest, records), profileId: "class-2028" },
+        },
+      });
+    }
+    const body = request.postDataJSON();
+    if (!original) {
+      original = body.requestId;
+      expect(body).toEqual({
+        profileId: "class-2027",
+        scope: "india",
+        requestId: expect.any(String),
+      });
+    } else {
+      latest = body.requestId;
+      expect(latest).not.toBe(original);
+      expect(body).toEqual({
+        profileId: "class-2028",
+        scope: "india",
+        snapshotId: original,
+        requestId: expect.any(String),
+      });
+    }
+    return route.fulfill({
+      json: {
+        result: {
+          ...response(body.requestId, records),
+          profileId: body.profileId,
+        },
+      },
+    });
+  });
+  await visit(page);
+  expect(methods).toEqual([]);
+  await accessible(page);
+  await page.screenshot({
+    path: info.outputPath("initial.png"),
+    fullPage: true,
+  });
+  await page
+    .getByRole("button", { name: "Discover", exact: true })
+    .press("Enter");
+  await expect(
+    page.getByText("Software intern first", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Which graduation years can apply?").first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Jobicy", exact: true }),
+  ).toHaveAttribute("href", "https://jobicy.com/");
+  await expect(
+    page.getByRole("link", { name: "Himalayas", exact: true }),
+  ).toHaveAttribute("href", "https://himalayas.app/");
+  for (const item of records)
+    await expect(page.locator(`a[href="${item.url}"]`)).toHaveAttribute(
+      "rel",
+      /noreferrer/,
+    );
+  await expect(
+    page.getByText(/Application deadline unknown/i).first(),
+  ).toBeVisible();
+  await accessible(page);
+  await page.screenshot({
+    path: info.outputPath("unverified.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: /Compare.*2028/ }).click();
+  await expect(
+    page.getByRole("button", { name: /Compare.*2027/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Same listings, same decisions for both classes."),
+  ).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Operator token")).toHaveValue("");
+  const saved = await page.evaluate(() =>
+    JSON.stringify([sessionStorage, localStorage]),
+  );
+  expect(saved).not.toContain(token);
+  expect(saved).not.toContain("Software intern");
+  expect(saved).toContain(latest);
+  expect(methods).toEqual(["POST", "POST"]);
+  await page.getByLabel("Operator token").fill(token);
+  await page.getByRole("button", { name: "Open last search" }).click();
+  await expect(
+    page.getByText("Software intern first", { exact: true }),
+  ).toBeVisible();
+  expect(methods).toEqual(["POST", "POST", "GET"]);
+  expect(sessions.size).toBe(1);
+});
+test("partial results distinguish checked, confirmed, excluded, duplicate and expired", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const mixed: Lead[] = [
+    {
+      ...lead("accepted"),
+      action: "confirmed",
+      cohorts: [2027],
+      deadline: new Date(Date.now() + 10000000).toISOString(),
+      score: 72,
+      reasons: ["Class of 2027 is explicitly eligible."],
+    },
+    {
+      ...lead("copy"),
+      action: "duplicate",
+      duplicateOf: "jobicy:accepted",
+      reasons: ["The posting ID matches."],
+    },
+    {
+      ...lead("closed"),
+      action: "expired",
+      reasons: ["The board listing has expired."],
+    },
+    {
+      ...lead("restricted"),
+      action: "excluded",
+      reasons: ["Only the 2028 cohort qualifies."],
+    },
+    { ...lead("verify"), title: "Long".repeat(60) },
+  ];
+  await page.route(path, (route) => {
+    const result = response(route.request().postDataJSON().requestId, mixed);
+    result.status = "partial";
+    result.coverage = result.coverage.map((s) =>
+      s.source === "jobicy"
+        ? {
+            ...s,
+            truncated: true,
+            pagesRead: 4,
+            omitted: 12,
+            rejected: 1,
+            expired: 3,
+            overlaps: 2,
+          }
+        : { ...s, status: "throttled", retryAfter: 90 },
+    );
+    return route.fulfill({ json: { result } });
+  });
+  await visit(page);
+  await discover(page);
+  await expect(
+    page.getByText("Software intern accepted", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(/90 seconds/)).toBeVisible();
+  await expect(page.getByText(/Partial results/)).toBeVisible();
+  await expect(page.getByText(/4 pages checked/)).toBeVisible();
+  await expect(page.getByText(/12 outside the 80-listing limit/)).toBeVisible();
+  await expect(page.getByText(/More listings may exist/)).toBeVisible();
+  await expect(page.getByText("3 expired before screening")).toBeVisible();
+  await expect(
+    page.getByText("2 overlapping search hits removed"),
+  ).toBeVisible();
+  for (const name of ["Excluded", "Duplicates", "Expired"]) {
+    await page.locator("summary").filter({ hasText: name }).click();
+  }
+  await expect(page.getByText(/Only the 2028 cohort qualifies/)).toBeVisible();
+  await expect(page.getByText(/jobicy:accepted/).first()).toBeVisible();
+  await expect(page.getByText(/The board listing has expired/)).toBeVisible();
+  await accessible(page);
+  await page.screenshot({ path: info.outputPath("mixed.png"), fullPage: true });
+});
+test("empty, outage and unsafe payload are distinct outcomes", async ({
+  page,
+}) => {
+  let count = 0;
+  await page.route(path, (route) => {
+    count++;
+    const result = response(route.request().postDataJSON().requestId, []);
+    if (count === 2) {
+      result.status = "unavailable";
+      result.coverage = result.coverage.map((c) => ({
+        ...c,
+        status: "failed",
+      }));
+    }
+    if (count === 3)
+      result.leads = [
+        { ...lead("bad"), url: "https://jobicy.com.bad.invalid/jobs/100-bad" },
+      ];
+    return route.fulfill({ json: { result } });
+  });
+  await visit(page);
+  await discover(page);
+  await expect(
+    page.getByRole("heading", { name: "No listings returned", exact: true }),
+  ).toBeVisible();
+  await discover(page);
+  await expect(
+    page.getByRole("heading", {
+      name: "Both providers unavailable",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await discover(page);
+  await expect(page.getByRole("alert")).toContainText(/verify/);
+  await expect(page.locator('a[href*="bad.invalid"]')).toHaveCount(0);
+});
+test("recovery reuses the interrupted request and hides data on expiry", async ({
+  page,
+}) => {
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  const ids: string[] = [];
+  await page.route(path, (route) => {
+    const id = route.request().postDataJSON().requestId;
+    ids.push(id);
+    if (ids.length === 1) return route.abort();
+    return route.fulfill({
+      json: {
+        result: {
+          ...response(id, [lead("expires")]),
+          validUntil: new Date(now + 120000).toISOString(),
+        },
+      },
+    });
+  });
+  await visit(page);
+  await discover(page);
+  await page.getByRole("button", { name: "Retry request" }).click();
+  await expect(
+    page.getByText("Software intern expires", { exact: true }),
+  ).toBeVisible();
+  await page.clock.fastForward(121000);
+  await expect(
+    page.getByText("Software intern expires", { exact: true }),
+  ).toHaveCount(0);
+  await expect(page.getByText(/Search expired/)).toBeVisible();
+  expect(ids).toHaveLength(2);
+  expect(ids[1]).toBe(ids[0]);
+});
+
+test("pending and expired requests recover with read-only requests", async ({
+  page,
+}) => {
+  const paths: string[] = [];
+  let id = "";
+  await page.route(path, (route) => {
+    const req = route.request();
+    paths.push(req.method());
+    if (req.method() === "POST") {
+      const body = req.postDataJSON();
+      id = body.requestId;
+      expect(body).toEqual({
+        requestId: id,
+        profileId: "class-2028",
+        scope: "worldwide",
+      });
+      return route.fulfill({ status: 409, json: { error: "pending" } });
+    }
+    expect(req.url()).toMatch(new RegExp(`/${id}$`));
+    return route.fulfill({ status: 410, json: { error: "expired" } });
+  });
+  await visit(page);
+  await page.getByLabel("Graduation year").selectOption("class-2028");
+  await page.getByLabel("Work location").selectOption("worldwide");
+  await discover(page);
+  await expect(page.getByRole("alert")).toContainText("still running");
+  await page.getByRole("button", { name: "Check status" }).click();
+  await expect(page.getByRole("alert")).toContainText("Search expired");
+  expect(paths).toEqual(["POST", "GET"]);
+});
+test("access denial, rate limiting and a disabled backend never auto-start a search", async ({
+  page,
+}) => {
+  const attempts = [401, 429, 503];
+  await page.route(path, (route) =>
+    route.fulfill({
+      status: attempts.shift() ?? 500,
+      json: { error: "server diagnostics" },
+    }),
+  );
+  await visit(page);
+  await discover(page);
+  await expect(page.getByRole("alert")).toContainText("Access denied");
+  await page.getByLabel("Operator token").fill(token);
+  await discover(page);
+  await expect(page.getByRole("alert")).toContainText("Too many requests");
+  await discover(page);
+  await expect(page.getByRole("alert")).toContainText(
+    "Evaluation is still available",
+  );
+  await expect(page.getByRole("link", { name: "Evaluation" })).toHaveAttribute(
+    "href",
+    "/",
+  );
+  await expect(page.getByText("server diagnostics")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Retry request" })).toHaveCount(
+    0,
+  );
+});
+test("expiring an older view keeps recovery for a new search", async ({
+  page,
+}) => {
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  let requests = 0;
+  await page.route(path, (route) => {
+    if (++requests === 2) return route.abort();
+    return route.fulfill({
+      json: {
+        result: {
+          ...response(route.request().postDataJSON().requestId, [
+            lead("previous"),
+          ]),
+          validUntil: new Date(now + 120000).toISOString(),
+        },
+      },
+    });
+  });
+  await visit(page);
+  await discover(page);
+  await expect(
+    page.getByText("Software intern previous", { exact: true }),
+  ).toBeVisible();
+  await discover(page);
+  const retry = page.getByRole("button", { name: "Retry request" });
+  await expect(retry).toBeVisible();
+  await page.clock.fastForward(121000);
+  await expect(
+    page.getByText("Software intern previous", { exact: true }),
+  ).toHaveCount(0);
+  await expect(retry).toBeVisible({ timeout: 800 });
+});

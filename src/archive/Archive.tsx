@@ -394,6 +394,14 @@ export function Archive() {
               </button>
             ))}
           </nav>
+          {!busy && (
+            <a
+              href="/discover"
+              className="inline-flex min-h-11 items-center rounded-md px-2 text-[15px] font-semibold text-[#006556] underline underline-offset-4 hover:bg-[#e1f2ec]"
+            >
+              Live discovery
+            </a>
+          )}
           {signedIn ? (
             <button
               className={action}

@@ -150,7 +150,14 @@ function App() {
 const root = document.getElementById("root");
 if (root) {
   const app = createRoot(root);
-  if (location.pathname !== "/probe") {
+  if (location.pathname === "/discover") {
+    document.title = "Sprout · Live discovery";
+    import("./discovery/ui")
+      .then(({ DiscoveryPage }) => app.render(<DiscoveryPage />))
+      .catch(() =>
+        app.render(<p>Could not load live discovery. Refresh to try again.</p>),
+      );
+  } else if (location.pathname !== "/probe") {
     document.title = "Sprout · Opportunity Radar";
     import("./archive/Archive")
       .then(({ Archive }) => app.render(<Archive />))

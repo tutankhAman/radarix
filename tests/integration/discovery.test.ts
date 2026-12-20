@@ -1,0 +1,360 @@
+import { readFileSync } from "node:fs";
+import { convertV4MiniflareOptions, Miniflare } from "miniflare";
+import { afterAll, beforeAll, expect, test } from "vitest";
+
+const runtime = new Miniflare(
+  convertV4MiniflareOptions({
+    workers: [
+      {
+        name: "storage",
+        script: "export default {fetch(){return new Response()}}",
+        modules: true,
+        d1Databases: ["DB"],
+      },
+    ],
+  }),
+);
+const db = await runtime.getD1Database("DB", "storage");
+
+import { afterEach, beforeEach, vi } from "vitest";
+import type { Batch, Discovery } from "../../src/discovery/contracts";
+import { fetchSource } from "../../src/discovery/providers";
+import worker from "../../src/worker";
+import { main } from "../../workflows/discovery";
+
+vi.mock("../../src/discovery/providers", () => ({ fetchSource: vi.fn() }));
+beforeAll(async () => {
+  for (const stmt of readFileSync(
+    "migrations/0003_discovery.sql",
+    "utf8",
+  ).split(";"))
+    if (stmt.trim()) await db.prepare(stmt).run();
+});
+afterAll(() => runtime.dispose());
+const token = "T".repeat(36),
+  owner = crypto.randomUUID();
+const env = {
+  DB: db,
+  DISCOVERY_API_KEY: "private",
+  PROBE_TOKEN: token,
+  LIMIT: { limit: vi.fn(async () => ({ success: true })) },
+};
+const query = () => ({
+  requestId: crypto.randomUUID(),
+  scope: "india",
+  profileId: "class-2027",
+});
+function call(
+  input: object | string,
+  session: string = owner,
+  auth = token,
+  bindings: typeof env = env,
+  signal: AbortSignal | null = null,
+  ctx?: { waitUntil: (promise: Promise<unknown>) => void },
+) {
+  const get = typeof input === "string",
+    body = get ? "" : JSON.stringify(input);
+  return worker.fetch(
+    new Request(
+      `https://example.com/api/discovery/runs${get ? `/${input}` : ""}`,
+      {
+        method: get ? "GET" : "POST",
+        signal,
+        headers: {
+          authorization: `Bearer ${auth}`,
+          "x-sprout-session": session,
+          "content-type": "application/json",
+          "content-length": String(body.length),
+        },
+        body: get ? null : body,
+      },
+    ),
+    bindings,
+    ctx,
+  );
+}
+const source = vi.mocked(fetchSource);
+const invoke = vi.fn(async (_url: string, options: RequestInit) => {
+  const { variables } = JSON.parse(String(options.body));
+  return Response.json({
+    id: crypto.randomUUID(),
+    status: "succeeded",
+    error: "",
+    outputs: main(variables),
+  });
+});
+function batch(): Batch {
+  const now = Date.now();
+  return {
+    source: "jobicy",
+    checkedAt: new Date(now).toISOString(),
+    status: "ok",
+    truncated: false,
+    rejected: 0,
+    retryAfter: null,
+    listings: [
+      {
+        source: "jobicy",
+        id: "jobicy:1",
+        company: "Secret Company",
+        title: "Example",
+        location: "India",
+        role: "junior",
+        url: "https://jobicy.com/jobs/1-example",
+        publishedAt: new Date(now - 5000).toISOString(),
+        expiresAt: new Date(now + 600000).toISOString(),
+        deadline: null,
+        cohorts: null,
+        region: "yes",
+        skills: ["sql"],
+      },
+    ],
+  };
+}
+beforeEach(async () => {
+  await db.exec("DELETE FROM discovery_sources; DELETE FROM discovery_runs;");
+  vi.clearAllMocks();
+  source.mockImplementation(async (name) =>
+    name === "jobicy"
+      ? batch()
+      : {
+          ...batch(),
+          source: name,
+          status: "throttled",
+          retryAfter: 120,
+          listings: [],
+        },
+  );
+  vi.stubGlobal("fetch", invoke);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+test("strict session, key, switch and query validation before any external work", async () => {
+  expect((await call(query(), owner, "bad")).status).toBe(401);
+  expect((await call(query(), "bad")).status).toBe(401);
+  expect(
+    (await call(query(), owner, token, { ...env, DISCOVERY_API_KEY: "" }))
+      .status,
+  ).toBe(503);
+  for (const edit of [
+    { scope: "any" },
+    { profileId: "me" },
+    { url: "http://example.com" },
+    { clock: 1 },
+  ])
+    expect((await call({ ...query(), ...edit })).status).toBe(400);
+  expect(source).not.toHaveBeenCalled();
+  expect(invoke).not.toHaveBeenCalled();
+});
+test("one paid invocation under contention, opaque inputs, scoped read and replay", async () => {
+  const q = query();
+  const responses = await Promise.all([call(q), call(q)]);
+  expect(responses.map((r) => r.status)).toContain(200);
+  const first = (await responses.find((r) => r.ok)?.json()) as {
+    result: Discovery;
+  };
+  expect(first.result.status).toBe("partial");
+  expect(first.result.leads[0]?.action).toBe("review");
+  expect(JSON.stringify(invoke.mock.calls)).not.toMatch(
+    /Secret Company|Example|jobicy|India|sql|class-2027|https:\/\/jobicy/,
+  );
+  expect(await (await call(q)).json()).toEqual(first);
+  expect(await (await call(q.requestId)).json()).toEqual(first);
+  expect((await call(q.requestId, crypto.randomUUID())).status).toBe(404);
+  expect((await call({ ...q, scope: "worldwide" })).status).toBe(409);
+  expect(invoke).toHaveBeenCalledTimes(1);
+  expect(
+    (
+      await call({
+        ...query(),
+        profileId: "class-2028",
+        snapshotId: q.requestId,
+      })
+    ).status,
+  ).toBe(409);
+  expect(invoke).toHaveBeenCalledTimes(1);
+  expect((await call(query())).status).toBe(200);
+  expect(source).toHaveBeenCalledTimes(2);
+});
+test("expired snapshot cannot start comparison or replay", async () => {
+  const q = query();
+  expect((await call(q)).status).toBe(200);
+  await db.prepare("UPDATE discovery_runs SET until_ms=1").run();
+  for (const item of [q, q.requestId, { ...query(), snapshotId: q.requestId }])
+    expect((await call(item)).status).toBe(410);
+  expect(invoke).toHaveBeenCalledTimes(1);
+});
+test("untrusted graph results fail closed and cannot trigger a fresh charge on retry", async () => {
+  invoke.mockResolvedValueOnce(
+    Response.json({
+      id: crypto.randomUUID(),
+      status: "succeeded",
+      outputs: { result: { decisions: [] } },
+    }),
+  );
+  const q = query();
+  expect((await call(q)).status).toBe(502);
+  expect((await call(q)).status).toBe(410);
+  expect(invoke).toHaveBeenCalledTimes(1);
+});
+test("a class switch reuses saved coverage only when the employer lists eligible cohorts", async () => {
+  const b = batch();
+  if (b.listings[0]) b.listings[0].cohorts = [2027];
+  source.mockResolvedValueOnce(b);
+  const q = query();
+  expect((await call(q)).status).toBe(200);
+  const reply = await call({
+    ...query(),
+    profileId: "class-2028",
+    snapshotId: q.requestId,
+  });
+  expect(await reply.json()).toMatchObject({
+    result: { leads: [{ action: "excluded" }] },
+  });
+  expect(source).toHaveBeenCalledTimes(2);
+});
+test("short-lived listings cannot spoil the other source or start expiring paid work", async () => {
+  const b = batch();
+  if (b.listings[0])
+    b.listings[0].expiresAt = new Date(Date.now() + 12000).toISOString();
+  source.mockResolvedValueOnce(b);
+  expect(await (await call(query())).json()).toMatchObject({
+    result: { leads: [] },
+  });
+});
+test("preserve useful rows while marking a missing internship query partial", async () => {
+  source
+    .mockResolvedValueOnce({ ...batch(), internshipFailure: "failed" })
+    .mockResolvedValueOnce({
+      ...batch(),
+      source: "himalayas",
+      status: "empty",
+      listings: [],
+    });
+  const data = (await (await call(query())).json()) as { result: Discovery };
+  expect(
+    Date.parse(data.result.validUntil) - Date.parse(data.result.observedAt),
+  ).toBe(60000);
+  expect(data).toMatchObject({
+    result: { status: "partial", leads: [{ id: "jobicy:1" }] },
+  });
+});
+test("incomplete coverage retries after provider backoff", async () => {
+  source.mockResolvedValueOnce({
+    ...batch(),
+    internshipFailure: "throttled",
+    retryAfter: 85,
+  });
+  expect((await call(query())).status).toBe(200);
+  const row = await db
+    .prepare("SELECT until_ms FROM discovery_sources WHERE source='jobicy'")
+    .first<{ until_ms: number }>();
+  const delay = (row?.until_ms ?? 0) - Date.now();
+  expect(delay).toBeGreaterThan(80000);
+  expect(delay).toBeLessThanOrEqual(85000);
+});
+test("a disconnected search cannot spend credits or turn shared coverage into an outage", async () => {
+  const client = new AbortController();
+  source.mockImplementation(async (name, _scope, signal) => {
+    client.abort();
+    signal.throwIfAborted();
+    return name === "jobicy"
+      ? batch()
+      : { ...batch(), source: name, status: "empty", listings: [] };
+  });
+  const cancelled = query();
+  const ctx = { waitUntil: vi.fn() };
+  expect(
+    (await call(cancelled, owner, token, env, client.signal, ctx)).ok,
+  ).toBe(false);
+  expect(invoke).not.toHaveBeenCalled();
+  expect(ctx.waitUntil).toHaveBeenCalledOnce();
+  expect((await call(cancelled)).status).toBe(410);
+  expect(await (await call(query())).json()).toMatchObject({
+    result: { status: "complete", leads: [{ id: "jobicy:1" }] },
+  });
+  expect(source).toHaveBeenCalledTimes(2);
+  expect(invoke).toHaveBeenCalledTimes(1);
+});
+test("two sessions share source refreshes without sharing paid run results", async () => {
+  const q = query();
+  const responses = await Promise.all([call(q), call(q, crypto.randomUUID())]);
+  const runs = await Promise.all(
+    responses.map(
+      async (r) => ((await r.json()) as { result: Discovery }).result,
+    ),
+  );
+  expect(new Set(runs.map((r) => r.runId)).size).toBe(2);
+  expect(source).toHaveBeenCalledTimes(2);
+  expect(invoke).toHaveBeenCalledTimes(2);
+});
+test("partial runs cannot outlive even one listing", async () => {
+  const partial = batch();
+  const expiry = Date.now() + 50000;
+  for (const row of partial.listings)
+    row.expiresAt = new Date(expiry).toISOString();
+  source.mockResolvedValueOnce({ ...partial, internshipFailure: "failed" });
+  const data = (await (await call(query())).json()) as { result: Discovery };
+  expect(Date.parse(data.result.validUntil)).toBe(expiry);
+});
+test("a disconnect after paid dispatch leaves a readable result", async () => {
+  const client = new AbortController(),
+    q = query();
+  invoke.mockImplementationOnce(async (_url, options) => {
+    client.abort();
+    options.signal?.throwIfAborted();
+    return Response.json({
+      id: crypto.randomUUID(),
+      status: "succeeded",
+      outputs: main(JSON.parse(String(options.body)).variables),
+    });
+  });
+  await call(q, owner, token, env, client.signal, { waitUntil: vi.fn() });
+  expect((await call(q.requestId)).status).toBe(200);
+  expect(invoke).toHaveBeenCalledOnce();
+});
+test("an interrupted lease waiter still finishes its other shared provider write", async () => {
+  const client = new AbortController();
+  await db
+    .prepare(
+      "INSERT INTO discovery_sources(source,scope,lease,until_ms) VALUES('himalayas','india','other',?)",
+    )
+    .bind(Date.now() + 12000)
+    .run();
+  source.mockImplementationOnce(async () => {
+    client.abort();
+    await new Promise((resolve) => setTimeout(resolve, 650));
+    return batch();
+  });
+  const pending: Promise<unknown>[] = [];
+  await call(query(), owner, token, env, client.signal, {
+    waitUntil: (promise) => pending.push(promise),
+  });
+  await Promise.all(pending);
+  const saved = await db
+    .prepare("SELECT batch FROM discovery_sources WHERE source='jobicy'")
+    .first<{ batch: string | null }>();
+  expect(saved?.batch).toBeTruthy();
+  expect(invoke).not.toHaveBeenCalled();
+});
+test("share the 80 decision budget across boards, retaining overflow counts", async () => {
+  const [sample] = batch().listings;
+  if (!sample) throw Error("Missing example");
+  source.mockImplementation(async (name) => ({
+    ...batch(),
+    source: name,
+    listings: Array.from({ length: 60 }, (_, i) => ({
+      ...sample,
+      source: name,
+      id: `${name}:${i}`,
+      url: `https://${name}.com/jobs/${i}`,
+    })),
+  }));
+  const { result } = (await (await call(query())).json()) as {
+    result: Discovery;
+  };
+  expect(result.leads).toHaveLength(80);
+  expect(result.coverage.map((c) => c.omitted)).toEqual([20, 20]);
+  expect(invoke).toHaveBeenCalledOnce();
+});

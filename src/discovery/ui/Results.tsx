@@ -1,0 +1,361 @@
+import { action as button } from "../../archive/styles";
+import {
+  type Action,
+  type Coverage,
+  type Discovery,
+  type Lead,
+  type Source,
+  sources,
+} from "../contracts";
+import { expires } from "./client";
+
+const providers = {
+  jobicy: { name: "Jobicy", url: "https://jobicy.com/" },
+  himalayas: { name: "Himalayas", url: "https://himalayas.app/" },
+};
+const statusText: Record<Coverage["status"], string> = {
+  ok: "Available",
+  empty: "No listings",
+  failed: "Unavailable",
+  throttled: "Rate limited",
+  rejected: "Rejected",
+  stale: "Out of date",
+};
+const labels: Record<Action, string> = {
+  confirmed: "Confirmed matches",
+  review: "Needs verification",
+  duplicate: "Duplicates",
+  expired: "Expired",
+  excluded: "Excluded",
+};
+const dispositions = [
+  "confirmed",
+  "review",
+  "expired",
+  "excluded",
+  "duplicate",
+] as const;
+const formatter = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "Asia/Kolkata",
+});
+function local(value: string) {
+  return `${formatter.format(new Date(value))} IST`;
+}
+function Provider({ source }: { source: Source }) {
+  const { url, name } = providers[source];
+  return (
+    <a
+      className="inline-flex min-h-11 items-center font-semibold text-[#006556] underline decoration-[#8dafaa] underline-offset-4 hover:decoration-current"
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {name}
+      <span aria-hidden="true"> ↗</span>
+    </a>
+  );
+}
+export function Attribution() {
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 text-sm text-[#50625c]">
+      Listings provided by <Provider source="jobicy" /> and{" "}
+      <Provider source="himalayas" />
+    </div>
+  );
+}
+
+function CoveragePanel({ result }: { result: Discovery }) {
+  return (
+    <aside
+      id="coverage"
+      tabIndex={-1}
+      className="min-w-0 rounded-xl border border-[#d7ded8] bg-white px-5 py-5 text-sm sm:p-6"
+    >
+      <h2 className="mb-3 text-lg font-semibold tracking-tight">
+        Search coverage
+      </h2>
+      <dl>
+        <div className="mb-2 flex items-baseline justify-between border-b border-[#d7ded8] pb-2 font-semibold">
+          <dt>Listings checked</dt>
+          <dd className="text-2xl">{result.leads.length}</dd>
+        </div>
+        {dispositions.map((action) => (
+          <div key={action} className="flex justify-between py-1">
+            <dt>{labels[action]}</dt>
+            <dd>
+              {result.leads.filter((item) => item.action === action).length}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <h3 className="mt-4 border-t border-[#d7ded8] pt-4 font-semibold">
+        Data providers
+      </h3>
+      {sources.map((source) => {
+        const c = result.coverage.find((row) => row.source === source);
+        if (!c) return null;
+        const ok = c.status === "ok" || c.status === "empty";
+        return (
+          <div
+            key={source}
+            className="border-b border-[#d7ded8] pb-3 text-[#50625c]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-x-2">
+              <strong className="py-3 text-[#172724]">
+                {providers[source].name}
+              </strong>
+              <span
+                className={
+                  ok ? "text-[#006556]" : "font-semibold text-[#a1282c]"
+                }
+              >
+                {statusText[c.status]}
+              </span>
+            </div>
+            <p>Checked {local(c.checkedAt)}</p>
+            {c.pagesRead !== undefined && (
+              <p>
+                {c.pagesRead} {c.pagesRead === 1 ? "page" : "pages"} checked
+              </p>
+            )}
+            {Boolean(c.omitted) && (
+              <p>{c.omitted} outside the 80-listing limit</p>
+            )}
+            {c.pageFailure && (
+              <p>Second page {c.pageFailure}. Earlier results are shown.</p>
+            )}
+            {c.internshipFailure && (
+              <p>
+                Internship search {c.internshipFailure}. Other results are
+                shown.
+              </p>
+            )}
+            {Boolean(c.expiring) && (
+              <p>
+                {c.expiring} omitted because the listing expires in under a
+                minute
+              </p>
+            )}
+            {c.truncated && !c.internshipFailure && !c.pageFailure && (
+              <p>More listings may exist beyond the pages checked.</p>
+            )}
+            {c.rejected > 0 && <p>{c.rejected} rejected before screening</p>}
+            {c.expired !== undefined && c.expired > 0 && (
+              <p>{c.expired} expired before screening</p>
+            )}
+            {c.overlaps !== undefined && c.overlaps > 0 && (
+              <p>
+                {c.overlaps} overlapping search{" "}
+                {c.overlaps === 1 ? "hit" : "hits"} removed
+              </p>
+            )}
+            {c.retryAfter !== null && (
+              <p>Retry after {c.retryAfter} seconds.</p>
+            )}
+          </div>
+        );
+      })}
+      <p className="mt-4 text-xs text-[#50625c]">
+        Policy · {result.policyVersion}
+      </p>
+    </aside>
+  );
+}
+
+function LeadRow({ item }: { item: Lead }) {
+  if (item.action === "expired")
+    return (
+      <li className="border-t border-[#d7ded8] py-4">
+        <strong>
+          {providers[item.source].name} · {item.id}
+        </strong>
+        {item.reasons.map((reason) => (
+          <p key={reason}>{reason}</p>
+        ))}
+      </li>
+    );
+  return (
+    <li className="border-t border-[#d7ded8] py-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+        <h3 className="text-xl leading-snug font-semibold tracking-tight">
+          {item.title}
+        </h3>
+        {item.action === "confirmed" && item.score !== null && (
+          <strong className="text-[#006556]">Fit {item.score}</strong>
+        )}
+      </div>
+      <p className="mt-1">
+        {item.company} · {item.location || "Location unknown"}
+      </p>
+      <p className="mt-2 text-sm text-[#50625c]">
+        {providers[item.source].name} ·{" "}
+        {item.source === "jobicy" ? "Published" : "Updated"}{" "}
+        {local(item.publishedAt)}
+      </p>
+      <div className="mt-3 border-l-2 border-[#c9d6d1] pl-3 text-[15px]">
+        {item.reasons.map((reason) => (
+          <p key={reason}>{reason}</p>
+        ))}
+        {item.duplicateOf && <p>Duplicate of {item.duplicateOf}</p>}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4">
+        <div className="text-sm text-[#50625c]">
+          <p>
+            {item.deadline
+              ? `Apply by ${local(item.deadline)}`
+              : "Application deadline unknown"}
+          </p>
+          {item.expiresAt && (
+            <p>Board listing expires {local(item.expiresAt)}</p>
+          )}
+        </div>
+        <a
+          className="inline-flex min-h-11 items-center font-semibold text-[#006556] underline decoration-[#8dafaa] underline-offset-4 hover:decoration-current"
+          href={item.url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          View on {providers[item.source].name}
+          <span aria-hidden="true"> ↗</span>
+        </a>
+      </div>
+    </li>
+  );
+}
+
+export function summary(result: Discovery) {
+  if (result.status === "unavailable") return "Both providers unavailable";
+  if (!result.leads.length) return "No listings returned";
+  const count = result.leads.filter(
+    (item) => item.action === "confirmed",
+  ).length;
+  return count === 0
+    ? "No confirmed matches"
+    : count === 1
+      ? "1 confirmed match"
+      : `${count} confirmed matches`;
+}
+export function Results({
+  result,
+  compare,
+  busy,
+  saved,
+  comparison,
+}: {
+  result: Discovery;
+  compare: () => void;
+  busy: boolean;
+  saved: boolean;
+  comparison: string | null;
+}) {
+  const available = result.status !== "unavailable";
+  const alternate = result.profileId === "class-2027" ? "2028" : "2027";
+  return (
+    <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-12">
+      <div className="min-w-0">
+        <div className="text-sm text-[#50625c]">
+          {saved ? "Saved search" : "Search result"} · Class of{" "}
+          {result.profileId.slice(-4)} ·{" "}
+          {result.scope === "india" ? "India" : "Worldwide remote"}
+        </div>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4">
+          <h2 className="text-[clamp(26px,3vw,34px)] leading-tight font-semibold tracking-[-0.04em]">
+            {summary(result)}
+          </h2>
+          {available && result.leads.some((row) => row.cohorts?.length) && (
+            <button
+              className={button}
+              type="button"
+              disabled={busy}
+              onClick={compare}
+            >
+              Compare with {alternate} →
+            </button>
+          )}
+        </div>
+        <p className="mt-2 text-sm text-[#50625c]">
+          {available &&
+            result.leads.length > 0 &&
+            !result.leads.some((row) => row.cohorts?.length) && (
+              <span className="mb-2 block">
+                No graduation years were supplied. Both classes have the same
+                results.
+              </span>
+            )}
+          Checked {local(result.observedAt)} · Available until{" "}
+          {local(new Date(expires(result)).toISOString())}
+        </p>
+        <a
+          href="#coverage"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-[#006556] hover:underline lg:hidden"
+        >
+          View search coverage ↓
+        </a>
+        {comparison && (
+          <p className="mt-2 rounded-lg bg-[#e1f2ec] px-4 py-3">{comparison}</p>
+        )}
+        {result.status === "partial" && (
+          <p className="mt-4 rounded-lg bg-[#fff1d6] p-3 text-[#804600]">
+            Partial results · Some listings could not be checked. See search
+            coverage.
+          </p>
+        )}
+        {available ? (
+          <p className="mt-4 max-w-[65ch] whitespace-pre-wrap">
+            {result.digest}
+          </p>
+        ) : (
+          <p className="mt-4">
+            We couldn’t check either provider. Try a new search later.
+          </p>
+        )}
+        {dispositions.map((action) => {
+          const rows = result.leads.filter((row) => row.action === action);
+          if (!rows.length) return null;
+          const list = (
+            <ol>
+              {rows.map((item) => (
+                <LeadRow key={item.id} item={item} />
+              ))}
+            </ol>
+          );
+          if (action === "confirmed")
+            return (
+              <div key={action} className="mt-5">
+                {list}
+              </div>
+            );
+          if (action === "review")
+            return (
+              <div key={action} className="mt-6">
+                <div className="mb-3 rounded-lg bg-[#fff1d6] px-4 py-3 text-[#804600]">
+                  <h3 className="font-semibold">
+                    Needs verification · {rows.length}
+                  </h3>
+                  <p className="text-sm">
+                    These leads are unranked. Check the missing details with the
+                    employer.
+                  </p>
+                </div>
+                {list}
+              </div>
+            );
+          return (
+            <details key={action} className="border-t border-[#d7ded8]">
+              <summary className="min-h-11 cursor-pointer py-3 font-semibold text-[#006556] hover:underline">
+                {labels[action]} · {rows.length}
+              </summary>
+              {list}
+            </details>
+          );
+        })}
+      </div>
+      <CoveragePanel result={result} />
+    </div>
+  );
+}
