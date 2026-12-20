@@ -17,7 +17,7 @@ const runtime = new Miniflare(
 );
 const db = await runtime.getD1Database("DB", "storage");
 beforeAll(async () => {
-  const migration = ["0001_archive", "0002_leases", "0005_demo"]
+  const migration = ["0001_archive", "0002_leases"]
     .map((name) => readFileSync(`migrations/${name}.sql`, "utf8"))
     .join("\n");
   for (const statement of migration.split(";")) {
@@ -181,7 +181,7 @@ test("scheduled calls bind the same clock, deduplicate a slot, and reject a diff
   expect(fn).toHaveBeenCalledTimes(1);
 });
 
-test("automatic demo access separates owners, protects the schedule and caps concurrent executions", async () => {
+test("automatic demo access separates owners, protects the schedule", async () => {
   const invoke = mock();
   const input = launch();
   const demo = (
@@ -216,12 +216,6 @@ test("automatic demo access separates owners, protects the schedule and caps con
   expect((await demo(path, undefined, crypto.randomUUID())).status).toBe(404);
   expect((await send(path)).status).toBe(404);
   expect(await (await demo("runs", input)).json()).toEqual(saved);
-  await db.exec("UPDATE demo_usage SET used=499 WHERE feature='radar'");
-  const attempts = await Promise.all([
-    demo("runs", launch()),
-    demo("runs", launch()),
-  ]);
-  expect(attempts.map((x) => x.status).sort()).toEqual([200, 429]);
   expect((await demo(path)).status).toBe(200);
-  expect(invoke).toHaveBeenCalledTimes(2);
+  expect(invoke).toHaveBeenCalledTimes(1);
 });

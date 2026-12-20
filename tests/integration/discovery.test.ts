@@ -739,8 +739,7 @@ test("board cooldown keeps safe prior links separate from evaluation and paid in
   expect(await (await call(query())).text()).not.toContain("Archive valid");
 });
 
-test("demo searches reopen in one session only and stop before external work at the cap", async () => {
-  await db.prepare(readFileSync("migrations/0005_demo.sql", "utf8")).run();
+test("demo searches reopen in one session only", async () => {
   const q = query();
   const demo = (path: string, session = owner) => {
     const body = JSON.stringify(q);
@@ -764,10 +763,8 @@ test("demo searches reopen in one session only and stop before external work at 
   expect((await demo(path, crypto.randomUUID())).status).toBe(404);
   expect((await call(q.requestId)).status).toBe(404);
   expect((await demo("muse")).status).toBe(503);
-  await db.exec("UPDATE demo_usage SET used=450 WHERE feature='discovery'");
   expect((await demo(path)).status).toBe(200);
   expect((await demo("runs")).status).toBe(200);
-  q.requestId = crypto.randomUUID();
-  expect((await demo("runs")).status).toBe(429);
+
   expect(invoke).toHaveBeenCalledTimes(1);
 });

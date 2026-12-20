@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isDemo, reserveDemo } from "../routes/api/demo";
+import { isDemo } from "../routes/api/demo";
 import type { RadarEnv } from "../routes/api/radar";
 import {
   type Coverage,
@@ -119,10 +119,6 @@ export async function discovery(req: Request, env: Env, path: string) {
       return reply(await runs.read(requestId, fingerprint));
     try {
       req.signal.throwIfAborted();
-      if (demo && !(await reserveDemo(DB, "discovery"))) {
-        await runs.finish(requestId);
-        return reply(429);
-      }
       if (snapshot) {
         rows = snapshot.leads;
         coverage = snapshot.coverage;

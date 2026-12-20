@@ -2,7 +2,7 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { z } from "zod";
 import { scenarios } from "../../../contracts/feed";
 import { type Review, type Snapshot, Store } from "../../../db/store";
-import { isDemo, reserveDemo } from "../demo";
+import { isDemo } from "../demo";
 import type { Bindings } from "../runs";
 import { liveResponse } from "./live";
 import { type Pending, seal, unseal } from "./retry";
@@ -195,10 +195,7 @@ async function handle(req: Request, env: RadarEnv, path: string) {
   if (state !== "new") return fail(409);
   let snapshot: Snapshot;
   try {
-    if (
-      !(await LIMIT.limit({ key: morning ? "morning" : "radar" })).success ||
-      (demo && !(await reserveDemo(DB, "radar")))
-    ) {
+    if (!(await LIMIT.limit({ key: morning ? "morning" : "radar" })).success) {
       await store.release(owner, requestId);
       return fail(429);
     }
