@@ -1,0 +1,239 @@
+{
+  "caseId": "feed-b-down",
+  "profileId": "class-2027",
+  "policyVersion": "synthetic-v1",
+  "referenceTime": "2026-12-18T09:00:00+05:30",
+  "workflowVersion": "synthetic-decisions-v1",
+  "runId": "615ae9aa-362a-475a-ba0c-e25412273023",
+  "requestId": null,
+  "parentRunId": null,
+  "archiveStatus": "not-configured",
+  "status": "partial",
+  "inputCount": 3,
+  "distinctCount": 3,
+  "records": [
+    {
+      "key": "A:A-101",
+      "sourceId": "A-101",
+      "canonicalId": "A:A-101",
+      "title": "Platform Engineering Intern",
+      "organizer": "Northstar Labs",
+      "type": "internship",
+      "sourceUrl": "https://northstar.example/jobs/NS-17?utm_source=campus",
+      "deadline": "2026-12-22T18:00:00+05:30",
+      "eligibility": "2027",
+      "evidence": [
+        {
+          "key": "A:A-101",
+          "sourceId": "A-101",
+          "field": "deadline",
+          "observed": "2026-12-22T18:00:00+05:30"
+        },
+        {
+          "key": "A:A-101",
+          "sourceId": "A-101",
+          "field": "eligibility",
+          "observed": "2027"
+        }
+      ],
+      "year": 2027,
+      "fitScore": 50,
+      "whyItFits": "Open to the class of 2027. Matches the preferred internship type. No matching skills were explicitly listed.",
+      "reviewStatus": "clear",
+      "action": "shortlisted",
+      "contributions": [
+        {
+          "rule": "preferred-type",
+          "points": 50,
+          "reason": "Matches the preferred internship type."
+        },
+        {
+          "rule": "listed-skills",
+          "points": 0,
+          "reason": "No matching skills were explicitly listed."
+        }
+      ]
+    },
+    {
+      "key": "A:A-102",
+      "sourceId": "A-102",
+      "canonicalId": "A:A-102",
+      "title": "Data Fellowship",
+      "organizer": "Rivermark",
+      "type": "fellowship",
+      "sourceUrl": "https://rivermark.example/data",
+      "deadline": "2026-12-17T18:00:00+05:30",
+      "eligibility": "2027",
+      "evidence": [
+        {
+          "key": "A:A-102",
+          "sourceId": "A-102",
+          "field": "deadline",
+          "observed": "2026-12-17T18:00:00+05:30"
+        },
+        {
+          "key": "A:A-102",
+          "sourceId": "A-102",
+          "field": "eligibility",
+          "observed": "2027"
+        }
+      ],
+      "reason": "The deadline passed before the reference time.",
+      "fitScore": null,
+      "whyItFits": null,
+      "action": "excluded",
+      "reviewStatus": "clear",
+      "reasonCode": "EXPIRED"
+    },
+    {
+      "key": "A:A-103",
+      "sourceId": "A-103",
+      "canonicalId": "A:A-103",
+      "title": "Backend Internship",
+      "organizer": "Kite Systems",
+      "type": "internship",
+      "sourceUrl": "https://kite.example/jobs/KS-8",
+      "deadline": "2026-12-23T18:00:00+05:30",
+      "eligibility": "2028",
+      "evidence": [
+        {
+          "key": "A:A-103",
+          "sourceId": "A-103",
+          "field": "deadline",
+          "observed": "2026-12-23T18:00:00+05:30"
+        },
+        {
+          "key": "A:A-103",
+          "sourceId": "A-103",
+          "field": "eligibility",
+          "observed": "2028"
+        }
+      ],
+      "reason": "Class of 2027 is outside the listed graduation years.",
+      "fitScore": null,
+      "whyItFits": null,
+      "action": "excluded",
+      "reviewStatus": "clear",
+      "reasonCode": "INELIGIBLE"
+    }
+  ],
+  "shortlist": [
+    {
+      "key": "A:A-101",
+      "sourceId": "A-101",
+      "canonicalId": "A:A-101",
+      "title": "Platform Engineering Intern",
+      "organizer": "Northstar Labs",
+      "type": "internship",
+      "sourceUrl": "https://northstar.example/jobs/NS-17?utm_source=campus",
+      "deadline": "2026-12-22T18:00:00+05:30",
+      "eligibility": "2027",
+      "evidence": [
+        {
+          "key": "A:A-101",
+          "sourceId": "A-101",
+          "field": "deadline",
+          "observed": "2026-12-22T18:00:00+05:30"
+        },
+        {
+          "key": "A:A-101",
+          "sourceId": "A-101",
+          "field": "eligibility",
+          "observed": "2027"
+        }
+      ],
+      "year": 2027,
+      "fitScore": 50,
+      "whyItFits": "Open to the class of 2027. Matches the preferred internship type. No matching skills were explicitly listed.",
+      "reviewStatus": "clear",
+      "action": "shortlisted",
+      "contributions": [
+        {
+          "rule": "preferred-type",
+          "points": 50,
+          "reason": "Matches the preferred internship type."
+        },
+        {
+          "rule": "listed-skills",
+          "points": 0,
+          "reason": "No matching skills were explicitly listed."
+        }
+      ]
+    }
+  ],
+  "reviewQueue": [],
+  "omissions": [
+    {
+      "key": "A:A-102",
+      "sourceId": "A-102",
+      "canonicalId": "A:A-102",
+      "title": "Data Fellowship",
+      "organizer": "Rivermark",
+      "type": "fellowship",
+      "sourceUrl": "https://rivermark.example/data",
+      "deadline": "2026-12-17T18:00:00+05:30",
+      "eligibility": "2027",
+      "evidence": [
+        {
+          "key": "A:A-102",
+          "sourceId": "A-102",
+          "field": "deadline",
+          "observed": "2026-12-17T18:00:00+05:30"
+        },
+        {
+          "key": "A:A-102",
+          "sourceId": "A-102",
+          "field": "eligibility",
+          "observed": "2027"
+        }
+      ],
+      "reason": "The deadline passed before the reference time.",
+      "fitScore": null,
+      "whyItFits": null,
+      "action": "excluded",
+      "reviewStatus": "clear",
+      "reasonCode": "EXPIRED"
+    },
+    {
+      "key": "A:A-103",
+      "sourceId": "A-103",
+      "canonicalId": "A:A-103",
+      "title": "Backend Internship",
+      "organizer": "Kite Systems",
+      "type": "internship",
+      "sourceUrl": "https://kite.example/jobs/KS-8",
+      "deadline": "2026-12-23T18:00:00+05:30",
+      "eligibility": "2028",
+      "evidence": [
+        {
+          "key": "A:A-103",
+          "sourceId": "A-103",
+          "field": "deadline",
+          "observed": "2026-12-23T18:00:00+05:30"
+        },
+        {
+          "key": "A:A-103",
+          "sourceId": "A-103",
+          "field": "eligibility",
+          "observed": "2028"
+        }
+      ],
+      "reason": "Class of 2027 is outside the listed graduation years.",
+      "fitScore": null,
+      "whyItFits": null,
+      "action": "excluded",
+      "reviewStatus": "clear",
+      "reasonCode": "INELIGIBLE"
+    }
+  ],
+  "feedErrors": [
+    {
+      "feed": "B",
+      "kind": "transport",
+      "retries": 1,
+      "message": "Source unavailable after one retry"
+    }
+  ],
+  "digest": "Partial results. A source is unavailable.\nConfirmed opportunities\n\n1. Platform Engineering Intern · Northstar Labs\nCloses 2026-12-22T18:00:00+05:30 · Fit 50.00/100\nOpen to the class of 2027. Matches the preferred internship type. No matching skills were explicitly listed.\nhttps://northstar.example/jobs/NS-17?utm_source=campus",
+  "digestMode": "template"
+}

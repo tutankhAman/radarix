@@ -1,0 +1,21 @@
+{
+  "caseId": "empty",
+  "profileId": "class-2027",
+  "policyVersion": "synthetic-v1",
+  "referenceTime": "2026-12-18T09:00:00+05:30",
+  "workflowVersion": "synthetic-decisions-v1",
+  "runId": "ec437d9b-30bd-4fe1-9cca-b683b6f3db75",
+  "requestId": null,
+  "parentRunId": null,
+  "archiveStatus": "not-configured",
+  "status": "complete",
+  "inputCount": 0,
+  "distinctCount": 0,
+  "records": [],
+  "shortlist": [],
+  "reviewQueue": [],
+  "omissions": [],
+  "feedErrors": [],
+  "digest": "No confirmed matches for this profile.",
+  "digestMode": "template"
+}

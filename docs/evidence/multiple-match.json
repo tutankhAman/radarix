@@ -1,0 +1,275 @@
+{
+  "caseId": "multiple-match",
+  "profileId": "class-2027",
+  "policyVersion": "synthetic-v1",
+  "referenceTime": "2026-12-18T09:00:00+05:30",
+  "workflowVersion": "synthetic-decisions-v1",
+  "runId": "06a6efaa-d2ca-48cd-8b8c-b5bcc0d336c8",
+  "requestId": null,
+  "parentRunId": null,
+  "archiveStatus": "not-configured",
+  "status": "complete",
+  "inputCount": 3,
+  "distinctCount": 3,
+  "records": [
+    {
+      "key": "A:A-104",
+      "sourceId": "A-104",
+      "canonicalId": "A:A-104",
+      "title": "Tools Internship",
+      "organizer": "Spruce Labs",
+      "type": "internship",
+      "sourceUrl": "https://careers.example/jobs/A-104",
+      "deadline": "2026-12-24T18:00:00+05:30",
+      "eligibility": "2026-2028",
+      "evidence": [
+        {
+          "key": "A:A-104",
+          "sourceId": "A-104",
+          "field": "deadline",
+          "observed": "2026-12-24T18:00:00+05:30"
+        },
+        {
+          "key": "A:A-104",
+          "sourceId": "A-104",
+          "field": "eligibility",
+          "observed": "2026-2028"
+        }
+      ],
+      "year": 2027,
+      "fitScore": 83.33,
+      "whyItFits": "Open to the class of 2027. Matches the preferred internship type. Listed skill matches include sql, python.",
+      "reviewStatus": "clear",
+      "action": "shortlisted",
+      "contributions": [
+        {
+          "rule": "preferred-type",
+          "points": 50,
+          "reason": "Matches the preferred internship type."
+        },
+        {
+          "rule": "listed-skills",
+          "points": 33.33,
+          "reason": "Listed skill matches include sql, python."
+        }
+      ]
+    },
+    {
+      "key": "A:A-106",
+      "sourceId": "A-106",
+      "canonicalId": "A:A-106",
+      "title": "Platform Internship",
+      "organizer": "Signal Grove",
+      "type": "internship",
+      "sourceUrl": "https://careers.example/jobs/A-106",
+      "deadline": "2026-12-24T18:00:00+05:30",
+      "eligibility": "2026-2028",
+      "evidence": [
+        {
+          "key": "A:A-106",
+          "sourceId": "A-106",
+          "field": "deadline",
+          "observed": "2026-12-24T18:00:00+05:30"
+        },
+        {
+          "key": "A:A-106",
+          "sourceId": "A-106",
+          "field": "eligibility",
+          "observed": "2026-2028"
+        }
+      ],
+      "year": 2027,
+      "fitScore": 83.33,
+      "whyItFits": "Open to the class of 2027. Matches the preferred internship type. Listed skill matches include typescript, python.",
+      "reviewStatus": "clear",
+      "action": "shortlisted",
+      "contributions": [
+        {
+          "rule": "preferred-type",
+          "points": 50,
+          "reason": "Matches the preferred internship type."
+        },
+        {
+          "rule": "listed-skills",
+          "points": 33.33,
+          "reason": "Listed skill matches include typescript, python."
+        }
+      ]
+    },
+    {
+      "key": "A:A-105",
+      "sourceId": "A-105",
+      "canonicalId": "A:A-105",
+      "title": "Analytics Internship",
+      "organizer": "Lake House",
+      "type": "internship",
+      "sourceUrl": "https://careers.example/jobs/A-105",
+      "deadline": "2026-12-24T18:00:00+05:30",
+      "eligibility": "2026-2028",
+      "evidence": [
+        {
+          "key": "A:A-105",
+          "sourceId": "A-105",
+          "field": "deadline",
+          "observed": "2026-12-24T18:00:00+05:30"
+        },
+        {
+          "key": "A:A-105",
+          "sourceId": "A-105",
+          "field": "eligibility",
+          "observed": "2026-2028"
+        }
+      ],
+      "year": 2027,
+      "fitScore": 66.67,
+      "whyItFits": "Open to the class of 2027. Matches the preferred internship type. Listed skill matches include sql.",
+      "reviewStatus": "clear",
+      "action": "shortlisted",
+      "contributions": [
+        {
+          "rule": "preferred-type",
+          "points": 50,
+          "reason": "Matches the preferred internship type."
+        },
+        {
+          "rule": "listed-skills",
+          "points": 16.67,
+          "reason": "Listed skill matches include sql."
+        }
+      ]
+    }
+  ],
+  "shortlist": [
+    {
+      "key": "A:A-104",
+      "sourceId": "A-104",
+      "canonicalId": "A:A-104",
+      "title": "Tools Internship",
+      "organizer": "Spruce Labs",
+      "type": "internship",
+      "sourceUrl": "https://careers.example/jobs/A-104",
+      "deadline": "2026-12-24T18:00:00+05:30",
+      "eligibility": "2026-2028",
+      "evidence": [
+        {
+          "key": "A:A-104",
+          "sourceId": "A-104",
+          "field": "deadline",
+          "observed": "2026-12-24T18:00:00+05:30"
+        },
+        {
+          "key": "A:A-104",
+          "sourceId": "A-104",
+          "field": "eligibility",
+          "observed": "2026-2028"
+        }
+      ],
+      "year": 2027,
+      "fitScore": 83.33,
+      "whyItFits": "Open to the class of 2027. Matches the preferred internship type. Listed skill matches include sql, python.",
+      "reviewStatus": "clear",
+      "action": "shortlisted",
+      "contributions": [
+        {
+          "rule": "preferred-type",
+          "points": 50,
+          "reason": "Matches the preferred internship type."
+        },
+        {
+          "rule": "listed-skills",
+          "points": 33.33,
+          "reason": "Listed skill matches include sql, python."
+        }
+      ]
+    },
+    {
+      "key": "A:A-106",
+      "sourceId": "A-106",
+      "canonicalId": "A:A-106",
+      "title": "Platform Internship",
+      "organizer": "Signal Grove",
+      "type": "internship",
+      "sourceUrl": "https://careers.example/jobs/A-106",
+      "deadline": "2026-12-24T18:00:00+05:30",
+      "eligibility": "2026-2028",
+      "evidence": [
+        {
+          "key": "A:A-106",
+          "sourceId": "A-106",
+          "field": "deadline",
+          "observed": "2026-12-24T18:00:00+05:30"
+        },
+        {
+          "key": "A:A-106",
+          "sourceId": "A-106",
+          "field": "eligibility",
+          "observed": "2026-2028"
+        }
+      ],
+      "year": 2027,
+      "fitScore": 83.33,
+      "whyItFits": "Open to the class of 2027. Matches the preferred internship type. Listed skill matches include typescript, python.",
+      "reviewStatus": "clear",
+      "action": "shortlisted",
+      "contributions": [
+        {
+          "rule": "preferred-type",
+          "points": 50,
+          "reason": "Matches the preferred internship type."
+        },
+        {
+          "rule": "listed-skills",
+          "points": 33.33,
+          "reason": "Listed skill matches include typescript, python."
+        }
+      ]
+    },
+    {
+      "key": "A:A-105",
+      "sourceId": "A-105",
+      "canonicalId": "A:A-105",
+      "title": "Analytics Internship",
+      "organizer": "Lake House",
+      "type": "internship",
+      "sourceUrl": "https://careers.example/jobs/A-105",
+      "deadline": "2026-12-24T18:00:00+05:30",
+      "eligibility": "2026-2028",
+      "evidence": [
+        {
+          "key": "A:A-105",
+          "sourceId": "A-105",
+          "field": "deadline",
+          "observed": "2026-12-24T18:00:00+05:30"
+        },
+        {
+          "key": "A:A-105",
+          "sourceId": "A-105",
+          "field": "eligibility",
+          "observed": "2026-2028"
+        }
+      ],
+      "year": 2027,
+      "fitScore": 66.67,
+      "whyItFits": "Open to the class of 2027. Matches the preferred internship type. Listed skill matches include sql.",
+      "reviewStatus": "clear",
+      "action": "shortlisted",
+      "contributions": [
+        {
+          "rule": "preferred-type",
+          "points": 50,
+          "reason": "Matches the preferred internship type."
+        },
+        {
+          "rule": "listed-skills",
+          "points": 16.67,
+          "reason": "Listed skill matches include sql."
+        }
+      ]
+    }
+  ],
+  "reviewQueue": [],
+  "omissions": [],
+  "feedErrors": [],
+  "digest": "Confirmed opportunities\n\n1. Tools Internship · Spruce Labs\nCloses 2026-12-24T18:00:00+05:30 · Fit 83.33/100\nOpen to the class of 2027. Matches the preferred internship type. Listed skill matches include sql, python.\nhttps://careers.example/jobs/A-104\n\n2. Platform Internship · Signal Grove\nCloses 2026-12-24T18:00:00+05:30 · Fit 83.33/100\nOpen to the class of 2027. Matches the preferred internship type. Listed skill matches include typescript, python.\nhttps://careers.example/jobs/A-106\n\n3. Analytics Internship · Lake House\nCloses 2026-12-24T18:00:00+05:30 · Fit 66.67/100\nOpen to the class of 2027. Matches the preferred internship type. Listed skill matches include sql.\nhttps://careers.example/jobs/A-105",
+  "digestMode": "template"
+}
