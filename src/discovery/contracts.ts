@@ -25,6 +25,8 @@ export type Coverage = {
   truncated: boolean;
   rejected: number;
   expired?: number;
+  expiring?: number;
+  internshipFailure?: "throttled" | "failed" | "rejected" | undefined;
   overlaps?: number;
   retryAfter: number | null;
 };

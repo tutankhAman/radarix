@@ -11,7 +11,11 @@ function encode(
   const year = Number(profile.slice(-4));
   const facts: Facts = {
     now,
-    health: coverage.map((c) => c.status === "ok" || c.status === "empty"),
+    health: coverage.flatMap((c) =>
+      c.internshipFailure
+        ? [true, false]
+        : [c.status === "ok" || c.status === "empty"],
+    ),
     rows: rows.map((row) => ({
       identity: rows.findIndex(
         (other) => other.id === row.id || other.url === row.url,

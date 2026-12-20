@@ -249,8 +249,13 @@ test.each([429, 503])(
     expect(await fetchSource("jobicy", "india", signal)).toMatchObject({
       status: "ok",
       truncated: true,
+      internshipFailure: status === 429 ? "throttled" : "failed",
       retryAfter: 85,
       listings: [{ id: "jobicy:7" }],
     });
   },
 );
+test("full Jobicy pages are bounded even without pagination metadata", async () => {
+  pages({ jobs: Array(20).fill(job) }, { jobs: [] });
+  expect((await fetchSource("jobicy", "india", signal)).truncated).toBe(true);
+});

@@ -85,12 +85,18 @@ export async function fetchSource(
     retryAfter: number | null = null,
   ): Batch {
     const listings = Array.from(unique.values()).filter((row) => row !== null);
+    const missing =
+      listings.length &&
+      (status === "failed" || status === "throttled" || status === "rejected")
+        ? { internshipFailure: status }
+        : {};
     if (listings.length) {
       truncated ||= status !== "ok";
       status = "ok";
     } else if (status === "ok") status = rejected ? "rejected" : "empty";
     return {
       source,
+      ...missing,
       checkedAt,
       status,
       truncated,
@@ -118,12 +124,10 @@ export async function fetchSource(
       const page = await read(response);
       if (!page) return finish("rejected");
       truncated ||=
-        page.jobs.length > pageSize ||
+        page.jobs.length >= pageSize ||
         !!page.hasMore ||
         !!page.nextCursor ||
-        (source === "himalayas" &&
-          (page.jobs.length === pageSize ||
-            (page.totalCount ?? 0) > page.jobs.length));
+        (page.totalCount ?? 0) > page.jobs.length;
       const rows = await Promise.all(
         page.jobs.slice(0, pageSize).map((row) => normalize(row, scope)),
       );
