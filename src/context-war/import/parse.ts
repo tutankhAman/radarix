@@ -1,12 +1,9 @@
 import { type Packet, packetSchema } from "../types";
 
-const totalLimit = 3 * 1024 * 1024;
+import { checkTotal, textLimit } from "./text-buffer";
+
 function size(text: string) {
   return new TextEncoder().encode(text).length;
-}
-function checkTotal(bytes: number) {
-  if (bytes > totalLimit)
-    throw Error("This upload exceeds 3 MB. Split it into smaller batches.");
 }
 function count(n: number) {
   if (n === 0) throw Error("Include at least one case.");
@@ -77,7 +74,9 @@ function textRecords(name: string, raw: string) {
   const marker =
     /^(?:#{1,6}\s+)?(?:\[([^\]\n]+)\]\s*:?|([A-Za-z][\w-]*\d)\s*:)\s*(.*)$/;
   if (!marker.test(lines[0] ?? ""))
-    return [{ id: name.replace(/\.(txt|md)$/i, ""), text: lines.join("\n") }];
+    return [
+      { id: name.replace(/\.(txt|md|docx|pdf)$/i, ""), text: lines.join("\n") },
+    ];
   const docs: Documents = [];
   for (const line of lines) {
     const match = marker.exec(line);
@@ -95,15 +94,41 @@ function textRecords(name: string, raw: string) {
   }
   return docs.map((d) => ({ ...d, text: d.text.trim() }));
 }
-export async function readFiles(files: Pick<File, "name" | "size" | "text">[]) {
-  checkTotal(files.reduce((sum, file) => sum + file.size, 0));
+type Upload = Pick<File, "name" | "size" | "text"> &
+  Partial<Pick<File, "arrayBuffer">>;
+
+async function readText(file: Upload, remaining: number) {
+  if (/\.(json|md|txt)$/i.test(file.name)) return file.text();
+  if (!/\.(docx|pdf)$/i.test(file.name))
+    throw Error("Use PDF, DOCX, JSON, TXT or Markdown (.md).");
+  if (!file.arrayBuffer)
+    throw Error("Could not read this file. Choose it again.");
+  const data = new Uint8Array(await file.arrayBuffer());
+  if (/\.pdf$/i.test(file.name))
+    return (await import("./pdf")).pdfText(data, remaining);
+  return (await import("./docx")).docxText(data, remaining);
+}
+
+export async function readFiles(
+  files: Upload[],
+  onProgress?: (completed: number, total: number) => void,
+) {
+  if (files.reduce((sum, f) => sum + f.size, 0) > 15 * 1024 * 1024)
+    throw Error("Files exceed 15 MB. Split them into smaller batches.");
+  checkTotal(
+    files
+      .filter((f) => /\.(json|md|txt)$/i.test(f.name))
+      .reduce((sum, f) => sum + f.size, 0),
+  );
+  let bytes = 0,
+    completed = 0;
   const packets: Packet[] = [];
   const documents: Documents = [];
   for (const file of files) {
     try {
-      if (!/\.(json|md|txt)$/i.test(file.name))
-        throw Error("Use JSON, TXT or Markdown (.md).");
-      const raw = await file.text();
+      const raw = await readText(file, textLimit - bytes);
+      bytes += size(raw);
+      checkTotal(bytes);
       if (!raw.trim()) throw Error("The file is empty. Add a record first.");
       if (raw.includes("\0")) throw Error("Save the file as UTF-8 text.");
       if (/\.json$/i.test(file.name)) packets.push(...parseJSON(raw));
@@ -111,6 +136,8 @@ export async function readFiles(files: Pick<File, "name" | "size" | "text">[]) {
       if (documents.length > 100)
         throw Error("Use up to 100 text records in one case.");
       count(packets.length + Number(documents.length > 0));
+      completed++;
+      onProgress?.(completed, files.length);
     } catch (e) {
       throw Error(
         `${file.name} · ${e instanceof Error ? e.message : "Could not read the file."}`,
