@@ -46,7 +46,7 @@ async function probe(update: (message: string) => void) {
     }
   }
 }
-function App() {
+export function App() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("Waiting for a check");
   async function run(e: SubmitEvent<HTMLFormElement>) {
@@ -127,8 +127,9 @@ function App() {
   );
 }
 const root = document.getElementById("root");
-if (root) {
+if (root && !import.meta.hot?.data.mounted) {
   const app = createRoot(root);
+  if (import.meta.hot) import.meta.hot.data.mounted = true;
   if (location.pathname === "/") {
     import("./onboarding")
       .then(({ Onboarding }) => app.render(<Onboarding />))
