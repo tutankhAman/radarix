@@ -44,9 +44,10 @@ export async function inspectFeeds(caseId: string, request: RequestFeed) {
     bodyB: b.body,
     errorB: b.error,
   });
+  const { rows } = normalize({ batches });
   const output =
     status === "unavailable"
       ? { inputCount: 0, distinctCount: 0, records: [], merged: [] }
-      : merge(normalize({ batches }));
-  return { caseId, status, sources, feedErrors, ...output };
+      : merge({ rows });
+  return { caseId, status, sources, feedErrors, rows, ...output };
 }

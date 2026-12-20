@@ -8,14 +8,13 @@ import { main as rank } from "../../workflows/nodes/rank";
 import { main as score } from "../../workflows/nodes/score";
 export function sample() {
   const context = bind({ caseId: "morning-five" });
-  const merged = merge(
-    normalize({
-      batches: [
-        { feed: "A", rows: A.jobs },
-        { feed: "B", rows: B.listings },
-      ],
-    }),
-  );
+  const { rows } = normalize({
+    batches: [
+      { feed: "A", rows: A.jobs },
+      { feed: "B", rows: B.listings },
+    ],
+  });
+  const merged = merge({ rows: structuredClone(rows) });
   const { decisions } = check({
     ...date({ ...merged, ...context }),
     ...context,
@@ -23,6 +22,7 @@ export function sample() {
   const { shortlist } = rank(score({ decisions }));
   return {
     ...context,
+    rows,
     decisions,
     shortlist,
     merged: merged.merged,

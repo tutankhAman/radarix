@@ -259,10 +259,10 @@
   "output": {
     "title": "Assemble",
     "type": "Custom Function",
-    "input": "caseId status feedErrors inputCount decisions merged shortlist",
+    "input": "caseId status feedErrors inputCount decisions shortlist merged rows",
     "output": ["result"],
     "fallback": "stop on reconciliation failure",
-    "sha256": "9f47534f78c6ca4938044e2032bbb2dc5501f40efedee40d8bdf38ca7a427440"
+    "sha256": "7c9264f59b5651b980f61749d72a304a75b7742c7ffd636677bdf2e2a0e17ca4"
   },
   "end": {
     "title": "Radar result",
@@ -277,7 +277,7 @@
     "input": "caseId status feedErrors",
     "output": ["result"],
     "fallback": "skip digest and scoring when both feeds fail",
-    "sha256": "fc913094b68ef0cf0edc1640f3c842a75e94526f82063355558ac930a802e1ec"
+    "sha256": "b8e845bde035f9b1896b5e7a0b9f7cb5375fff0a99aca1bf641e3094ca6d6b99"
   },
   "outageEnd": {
     "title": "Outage result",
@@ -289,10 +289,10 @@
   "emptyOutput": {
     "title": "Empty digest",
     "type": "Custom Function",
-    "input": "caseId status feedErrors inputCount decisions merged shortlist",
+    "input": "caseId status feedErrors inputCount decisions shortlist merged rows",
     "output": ["result"],
     "fallback": "stop on reconciliation failure",
-    "sha256": "9f47534f78c6ca4938044e2032bbb2dc5501f40efedee40d8bdf38ca7a427440",
+    "sha256": "7c9264f59b5651b980f61749d72a304a75b7742c7ffd636677bdf2e2a0e17ca4",
     "bundle": "output"
   },
   "emptyEnd": {

@@ -5,7 +5,7 @@ import { main as bind } from "./context";
 import { main as deadline } from "./deadline";
 import { type Coverage, main as digest } from "./digest";
 import { main as eligibility } from "./eligibility";
-import type { main as merge } from "./merge";
+import { main as merge } from "./merge";
 import type { Listing } from "./normalize";
 import { main as rank } from "./rank";
 import { main as score } from "./score";
@@ -13,6 +13,7 @@ export type Inputs = {
   caseId: string;
   status: Coverage;
   feedErrors: FeedError[];
+  rows: Listing[];
   inputCount: number;
   decisions: Decision[];
   shortlist: Ranked[];
@@ -109,9 +110,9 @@ export function main(input: Inputs) {
           : "complete"),
   );
   requireValid(status !== "unavailable" || inputCount === 0);
-  const recordsToCheck = decisions.map((d) => d.group);
+  const rebuilt = merge({ rows: input.rows });
   const checked = eligibility({
-    ...deadline({ records: recordsToCheck, referenceTime }),
+    ...deadline({ records: rebuilt.records, referenceTime }),
     profileId,
   });
   requireValid(equal(checked.decisions, decisions));
@@ -162,7 +163,7 @@ export function main(input: Inputs) {
   requireValid(
     seen.size === inputCount &&
       records.length === inputCount &&
-      duplicates.length === merged.length &&
+      equal(rebuilt.merged, merged) &&
       new Set(records.map((r) => r.key)).size === inputCount,
   );
   const reviewQueue = omitted.filter((r) => r.action === "held");

@@ -31,7 +31,8 @@ const batches = [
 ];
 function sample(full: boolean) {
   const start = performance.now();
-  const result = merge(normalize({ batches }));
+  const { rows } = normalize({ batches });
+  const result = merge({ rows });
   if (full) {
     const context = bind({ caseId: "morning-five" });
     const { decisions } = eligibility({
@@ -42,6 +43,7 @@ function sample(full: boolean) {
     const { shortlist } = rank(score({ decisions: eligible }));
     const assembled = output({
       ...result,
+      rows,
       caseId: context.caseId,
       decisions,
       shortlist,

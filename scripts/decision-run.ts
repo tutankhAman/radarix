@@ -10,7 +10,7 @@ import { main as score } from "../workflows/nodes/score";
 import { inspectFeeds } from "./inspect-feeds";
 export async function evaluateCase(caseId: string) {
   const { profileId, referenceTime } = bind({ caseId });
-  const { status, feedErrors, records, merged, inputCount } =
+  const { status, feedErrors, rows, records, merged, inputCount } =
     await inspectFeeds(caseId, async (url, options) =>
       worker.fetch(new Request(url, options), {}),
     );
@@ -29,6 +29,7 @@ export async function evaluateCase(caseId: string) {
       caseId,
       status,
       feedErrors,
+      rows,
       inputCount,
       decisions,
       shortlist,

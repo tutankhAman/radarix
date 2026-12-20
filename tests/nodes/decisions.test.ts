@@ -51,10 +51,8 @@ test.each(cases)("compiled decision path · $caseId", async (expected) => {
     bodyA: a.body,
     bodyB: b.body,
   });
-  const { records, merged, inputCount } = invoke(
-    "merge",
-    invoke("normalize", { batches: batches.reverse() }),
-  );
+  const { rows } = invoke("normalize", { batches: batches.reverse() });
+  const { records, merged, inputCount } = invoke("merge", { rows });
   const { dated } = invoke("deadline", { records, referenceTime });
   const { decisions } = invoke("eligibility", { dated, profileId });
   const { eligible, questions } = invoke("review", { decisions });
@@ -69,6 +67,7 @@ test.each(cases)("compiled decision path · $caseId", async (expected) => {
     status,
     decisions,
     feedErrors,
+    rows,
     inputCount,
     merged,
     shortlist,

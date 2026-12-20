@@ -103,6 +103,7 @@ test("duplicate · URL and field matches preserve evidence", () => {
     });
     const records = main({
       ...input,
+      rows: joined.records.flatMap((group) => group.members),
       merged: joined.merged,
       decisions,
       shortlist: rank(score({ decisions })).shortlist,
@@ -122,4 +123,27 @@ test("rank · incomplete eligible input fails before scoring", () => {
   const { decisions } = sample();
   for (const d of decisions) d.group.chosen.sourceUrl = null;
   expect(() => score({ decisions })).toThrow();
+});
+
+test("duplicate · reject a fabricated match reason even with the right IDs", () => {
+  const input = sample();
+  for (const link of input.merged) link.reason = "fields";
+  expect(() => main(input)).toThrow();
+});
+test("duplicate · detect a hidden conflict in a secondary source", () => {
+  const input = structuredClone(sample());
+  const mirror = input.decisions
+    .flatMap((d) => d.group.members)
+    .find((row) => row.sourceId === "B-201");
+  if (!mirror) throw Error("Expected mirror");
+  mirror.eligibility = "Class of 2028";
+  expect(() => main(input)).toThrow();
+});
+test("decisions cannot replace a normalized source with a consistently rescored substitute", () => {
+  const input = structuredClone(sample());
+  const winner = input.decisions.find((d) => d.state === "eligible");
+  if (!winner) throw Error("Expected winner");
+  winner.group.chosen.sourceUrl = "https://elsewhere.example";
+  input.shortlist = rank(score(input)).shortlist;
+  expect(() => main(input)).toThrow();
 });
