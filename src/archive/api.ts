@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type Progress, readLive } from "../lib/live";
 
 const row = z.looseObject({
   key: z.string(),
@@ -116,11 +117,19 @@ function endpoint(task: Task) {
       };
   }
 }
-export async function call(token: string, task: Task) {
+export async function call(
+  token: string,
+  task: Task,
+  report?: (state: Progress) => void,
+) {
   const { path, method, body } = endpoint(task);
   const response = await fetch(`/api/${path}`, {
     method,
     headers: {
+      Accept:
+        task.kind === "start" && report
+          ? "application/x-ndjson"
+          : "application/json",
       Authorization: `Bearer ${token}`,
       "X-Sprout-Session": session(),
       "Content-Type": "application/json",
@@ -148,7 +157,14 @@ export async function call(token: string, task: Task) {
           ? "This run is unavailable in this session."
           : "The workflow couldn’t confirm this request. Check History before starting another run.",
     );
-  const parsed = envelope.safeParse(await response.json());
+  const streamed =
+    response.headers.get("content-type")?.split(";")[0] ===
+    "application/x-ndjson";
+  const parsed = envelope.safeParse(
+    streamed && report && response.body && task.kind === "start"
+      ? await readLive(response.body, task.requestId, report)
+      : await response.json(),
+  );
   if (!parsed.success) throw new Problem("We couldn’t verify this result.");
   const run = parsed.data.result;
   if (
