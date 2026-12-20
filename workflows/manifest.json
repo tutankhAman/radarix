@@ -95,26 +95,28 @@
     "type": "API Request",
     "input": "GET urlA",
     "output": ["status_code", "body", "error_type"],
-    "fallback": "pass status or error_type to retry decision",
+    "fallback": "status_code 0 and body sprout-request-exhausted",
     "timeoutSeconds": 5,
-    "retries": 0
+    "retries": 1,
+    "retryDelayMs": 500
   },
   "fetch-b": {
     "title": "Feed B",
     "type": "API Request",
     "input": "GET urlB",
     "output": ["status_code", "body", "error_type"],
-    "fallback": "pass status or error_type to retry decision",
+    "fallback": "status_code 0 and body sprout-request-exhausted",
     "timeoutSeconds": 5,
-    "retries": 0
+    "retries": 1,
+    "retryDelayMs": 500
   },
   "health": {
     "title": "Check feeds",
     "type": "Custom Function",
-    "input": "statusA bodyA errorA statusB bodyB errorB retriesA retriesB",
+    "input": "statusA bodyA statusB bodyB",
     "output": ["status", "batches", "feedErrors", "sources"],
     "fallback": "isolate malformed envelopes and failed requests",
-    "sha256": "de99b03832d92979cbc700cb4cc7fe55bf6e127461ae19288eb1b0415e55f79a"
+    "sha256": "f67081365566adaa7f75a09ec7e96a6c0f377c7135c260b35f3e5ac5de40027d"
   },
   "availability": {
     "title": "Any source?",
@@ -167,28 +169,7 @@
     "input": "status error",
     "output": ["retry"],
     "fallback": "zero for unknown errors",
-    "sha256": "33a8171e960636ca84bff059a6e8af36ba4da8304450613e255fdb75c3abc8f5"
-  },
-  "retry-a": {
-    "title": "Retry A",
-    "type": "API Request",
-    "input": "GET urlA only if retry equals 1",
-    "output": ["status_code", "body", "error_type"],
-    "fallback": "return to health without further retry",
-    "timeoutSeconds": 5,
-    "retries": 0
-  },
-  "retry-b": {
-    "title": "Retry B",
-    "type": "API Request",
-    "input": "GET urlB only if retry equals 1",
-    "output": ["status_code", "body", "error_type"],
-    "fallback": "return to health without further retry",
-    "timeoutSeconds": 5,
-    "retries": 0
-  },
-  "conditional": {
-    "fetch-a": ["retry", "retry-a"],
-    "fetch-b": ["retry", "retry-b"]
+    "sha256": "33a8171e960636ca84bff059a6e8af36ba4da8304450613e255fdb75c3abc8f5",
+    "scope": "local HTTP rehearsal only"
   }
 }

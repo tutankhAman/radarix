@@ -46,3 +46,15 @@ test("malformed envelopes are distinct from a timeout or a server failure", () =
   });
   expect(JSON.stringify(result)).not.toContain("private");
 });
+test("Xpectrum's exhausted-request fallback is a transport failure, never an empty feed", () => {
+  const result = main({
+    ...empty,
+    statusB: 0,
+    bodyB: "sprout-request-exhausted",
+  });
+  expect(result).toMatchObject({
+    status: "partial",
+    feedErrors: [{ feed: "B", kind: "transport", retries: 1 }],
+    batches: [{ feed: "A", rows: [] }],
+  });
+});

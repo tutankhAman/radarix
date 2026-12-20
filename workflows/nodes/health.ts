@@ -13,6 +13,13 @@ function read(input: Inputs, feed: Feed): Batch | FeedError {
   const status = input[`status${feed}`];
   const error = input[`error${feed}`];
   const body = input[`body${feed}`];
+  if (status === 0 && body === "sprout-request-exhausted")
+    return {
+      feed,
+      kind: "transport",
+      retries: 1,
+      message: "Source unavailable after one retry",
+    };
   if (
     error ||
     typeof status !== "number" ||
