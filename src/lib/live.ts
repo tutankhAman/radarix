@@ -36,9 +36,8 @@ export async function readLive(
   requestId: string,
   report: (progress: Progress) => void,
 ) {
-  const reader = body
-    .pipeThrough(new TextDecoderStream("utf-8", { fatal: true }))
-    .getReader();
+  const reader = body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
   let buffer = "",
     active = "",
     size = 0;
@@ -49,7 +48,7 @@ export async function readLive(
       if (chunk.done) throw Error("Connection closed");
       size += chunk.value.length;
       if (size > 500000) throw Error("Response too large");
-      buffer += chunk.value;
+      buffer += decoder.decode(chunk.value, { stream: true });
       const lines = buffer.split("\n");
       buffer = lines.pop() ?? "";
       for (const line of lines) {

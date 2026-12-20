@@ -13,8 +13,11 @@ const stage = {
 };
 const end = { ...started, kind: "completed", result: { runId, requestId } };
 function stream(...frames: object[]) {
-  return new Response(frames.map((f) => JSON.stringify(f) + "\n").join(""))
-    .body!;
+  const { body } = new Response(
+    frames.map((f) => `${JSON.stringify(f)}\n`).join(""),
+  );
+  if (!body) throw Error("No stream");
+  return body;
 }
 test("late, duplicate and stale stages cannot rewind live decisions", async () => {
   const states: string[] = [];
