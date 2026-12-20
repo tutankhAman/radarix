@@ -38,3 +38,7 @@ Prompt: “use the FULL packet minus one cited record in each trial. This lets a
 A reminder that sorted before the qualifying policy displaced it. Added an HTTP regression, prioritized usable final rules, and required literal supporting text in the inspector. Asha’s highlighted text is now “CGPA 7.2”. Converted comparison symbols to plain English. The extraction agent found that “7.0 or above” was incorrectly strict and tested boundary wording and non-numeric criteria. The integrated suite reached 89 passing checks.
 
 A parallel Playwright run lost a video artifact because both suites wrote to the same folder. Isolated the Context War output and repeated the legacy run. All 78 legacy browser tests passed. The review flow passed 10 Chromium and WebKit tests, including long IDs on a 320px screen.
+
+## 18:37 IST · accessibility
+
+Ran axe on the open evidence audit and edit dialog. The first run flagged the three evidence buttons because their labels omitted visible words. Expanding the custom label still failed. Removing it let the rendered ID and text become the accessible name. Scoped search-result tests to the dialog. Both browser engines passed all 12 tests.

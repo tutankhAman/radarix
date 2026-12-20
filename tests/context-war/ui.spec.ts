@@ -10,11 +10,11 @@ for (const width of [390, 1440]) {
       page.getByRole("button", { name, exact: true }).click();
     const verdict = page.getByTestId("verdict");
     await expect(verdict).toHaveText("Eligible");
-    await tap("Inspect D3");
+    await page.getByRole("button", { name: /^D3 Official transcript/ }).click();
     await expect(page.getByRole("dialog").locator("mark")).toContainText("7.2");
     await page.keyboard.press("Escape");
     await expect(
-      page.getByRole("button", { name: "Inspect D3", exact: true }),
+      page.getByRole("button", { name: /^D3 Official transcript/ }),
     ).toBeFocused();
     await tap("Change one fact");
     await tap("Lower CGPA to 6.9");
@@ -63,7 +63,10 @@ test("retry keeps the selected packet and its complete searchable record set", a
   await expect(page.getByTestId("verdict")).toHaveText("Ineligible");
   await page.getByRole("button", { name: "All records" }).click();
   await page.getByRole("searchbox").fill("T2");
-  await page.getByRole("button", { name: /T2.*correction/i }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /T2.*correction/i })
+    .click();
   await expect(page.getByRole("dialog")).toContainText("7.3");
 });
 test("inspect proof sensitivity and navigate back to a filtered record with the keyboard", async ({
@@ -101,7 +104,7 @@ test("long record IDs stay readable at narrow widths", async ({ page }) => {
   await editor.fill(JSON.stringify(input));
   await page.getByRole("button", { name: "Evaluate case" }).click();
   await expect(
-    page.getByRole("button", { name: `Inspect ${id}` }),
+    page.getByRole("button", { name: `${id} Official transcript` }),
   ).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),

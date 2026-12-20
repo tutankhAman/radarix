@@ -498,7 +498,6 @@ function App() {
               </header>
               {result.evidence.map((key) => (
                 <button
-                  aria-label={`Inspect ${key}`}
                   type="button"
                   className="record"
                   key={key}
