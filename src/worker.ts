@@ -10,9 +10,15 @@ export default {
       DISCOVERY_DISABLED?: string;
       ASSETS?: { fetch(req: Request): Promise<Response> };
     },
+    ctx?: { waitUntil(promise: Promise<unknown>): void },
   ) {
     const path = new URL(req.url).pathname;
-    if (path.startsWith("/api/discovery/")) return discovery(req, env, path);
+    if (path.startsWith("/api/discovery/")) {
+      const response = discovery(req, env, path);
+      // Finish shared cache writes and any already-paid run even after a disconnect.
+      if (req.method === "POST") ctx?.waitUntil(response);
+      return response;
+    }
     if (path.startsWith("/api/feeds/")) return feedResponse(path, req.method);
     if (
       (path === "/discover" || path === "/archive" || path === "/probe") &&

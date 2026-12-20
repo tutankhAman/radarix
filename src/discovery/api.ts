@@ -118,7 +118,6 @@ export async function discovery(req: Request, env: Env, path: string) {
         coverage,
         profileId,
         now,
-        req.signal,
       );
       if (until <= Date.now()) throw Error("Expired");
       const result = {

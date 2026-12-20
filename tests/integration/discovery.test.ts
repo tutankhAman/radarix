@@ -50,6 +50,7 @@ function call(
   auth = token,
   bindings: typeof env = env,
   signal: AbortSignal | null = null,
+  ctx?: { waitUntil: (promise: Promise<unknown>) => void },
 ) {
   const get = typeof input === "string",
     body = get ? "" : JSON.stringify(input);
@@ -69,6 +70,7 @@ function call(
       },
     ),
     bindings,
+    ctx,
   );
 }
 const source = vi.mocked(fetchSource);
@@ -262,10 +264,12 @@ test("a disconnected search cannot spend credits or turn shared coverage into an
       : { ...batch(), source: name, status: "empty", listings: [] };
   });
   const cancelled = query();
-  expect((await call(cancelled, owner, token, env, client.signal)).ok).toBe(
-    false,
-  );
+  const ctx = { waitUntil: vi.fn() };
+  expect(
+    (await call(cancelled, owner, token, env, client.signal, ctx)).ok,
+  ).toBe(false);
   expect(invoke).not.toHaveBeenCalled();
+  expect(ctx.waitUntil).toHaveBeenCalledOnce();
   expect((await call(cancelled)).status).toBe(410);
   expect(await (await call(query())).json()).toMatchObject({
     result: { status: "complete", leads: [{ id: "jobicy:1" }] },
@@ -293,4 +297,20 @@ test("partial runs cannot outlive even one listing", async () => {
   source.mockResolvedValueOnce({ ...partial, internshipFailure: "failed" });
   const data = (await (await call(query())).json()) as { result: Discovery };
   expect(Date.parse(data.result.validUntil)).toBe(expiry);
+});
+test("a disconnect after paid dispatch leaves a readable result", async () => {
+  const client = new AbortController(),
+    q = query();
+  invoke.mockImplementationOnce(async (_url, options) => {
+    client.abort();
+    options.signal?.throwIfAborted();
+    return Response.json({
+      id: crypto.randomUUID(),
+      status: "succeeded",
+      outputs: main(JSON.parse(String(options.body)).variables),
+    });
+  });
+  await call(q, owner, token, env, client.signal, { waitUntil: vi.fn() });
+  expect((await call(q.requestId)).status).toBe(200);
+  expect(invoke).toHaveBeenCalledOnce();
 });

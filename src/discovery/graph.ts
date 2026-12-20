@@ -70,13 +70,12 @@ export async function evaluate(
   coverage: Coverage[],
   profile: Profile,
   now: number,
-  signal: AbortSignal,
 ) {
   const variables = { facts: encode(rows, coverage, profile, now) };
   const response = await fetch("https://cloud.xpectrum.dev/v1/runs", {
     method: "POST",
     redirect: "error",
-    signal: AbortSignal.any([signal, AbortSignal.timeout(25000)]),
+    signal: AbortSignal.timeout(25000),
     headers: {
       authorization: `Bearer ${key}`,
       "content-type": "application/json",
