@@ -256,3 +256,32 @@ test.each([
   const result = extract("Intro ".repeat(50) + phrase);
   expect(result.details.findings[0]?.quote).toContain(phrase);
 });
+test.each([
+  "Class of 2027\nnot eligible",
+  "Class of 2027<br>cannot apply",
+  "Not eligible:<br>Class of 2027",
+])("formatting cannot remove a prohibition %s", (raw) =>
+  expect(extract(raw).cohorts).toBeNull(),
+);
+test("separate mandatory skill beside cohort", () =>
+  expect(
+    extract("Class of 2027 applicants must know Java").details.findings,
+  ).toContainEqual(
+    expect.objectContaining({ field: "skills", strength: "required" }),
+  ));
+test.each([
+  '<p title="a > Class of 2027" data-note="private">Welcome</p>',
+  '<p title="broken > Class of 2027 private',
+  "<!-- Class of 2027 private",
+])("attributes stay private %s", (raw) => {
+  const result = extract(raw);
+  expect(result.cohorts).toBeNull();
+  expect(JSON.stringify(result)).not.toContain("private");
+});
+test.each([
+  "Citizenship is not required",
+  "No work permit required",
+  "Contribute to services when needed",
+])("no invented requirement for %s", (raw) =>
+  expect(extract(raw).details.findings).toEqual([]),
+);

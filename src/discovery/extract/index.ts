@@ -73,7 +73,17 @@ export function extract(raw: unknown): Extraction {
   const years = new Set<string>();
   const deadlines = new Set<string>();
   type Finding = DescriptionEvidence["findings"][number];
-  const lines = text.split(/\n+|(?<=[.!?;])\s+/);
+  const lines = text
+    .replace(/ *\n[ \n]*/g, "\n")
+    .replace(
+      /\n(?=(?:not|cannot|never|ineligible|excluded|prohibited|aren['’]t|are not|may not)\b)/gi,
+      " ",
+    )
+    .replace(
+      /\b(not eligible|ineligible|excluding|except|excluded|not open to|not)[: ]*\n+/gi,
+      "$1 ",
+    )
+    .split(/\n+|(?<=[.!?;])\s+/);
   if (lines.length > 256) details.state = "truncated";
   for (const sentence of lines.slice(0, 256)) {
     const line = sentence.trim().slice(0, 600);
@@ -137,8 +147,7 @@ export function extract(raw: unknown): Extraction {
           ? "required"
           : "unclear";
     for (const [field, pattern] of rules) {
-      if (!pattern.test(line) || (waived && field !== "authorization"))
-        continue;
+      if (!pattern.test(line) || waived) continue;
       const restricted =
         field === "authorization" &&
         /\b(no|not|cannot|unavailable)\b/i.test(line);
@@ -162,10 +171,14 @@ export function extract(raw: unknown): Extraction {
     } else if (
       proficiency.test(line) ||
       (!waived &&
-        mandatory.test(line) &&
+        /\b(?:must|require[sd]?|mandatory|essential|need to|needs to)\b/i.test(
+          line,
+        ) &&
         details.findings.length === before &&
         (mixed ||
-          /\b(?:required|mandatory|essential)\b/i.test(line) ||
+          /\b(?:required|mandatory|essential|must (?!graduate|be (?:in |from )?(?:the )?class))\b/i.test(
+            line,
+          ) ||
           (!cohort && !cutoff)))
     )
       add(

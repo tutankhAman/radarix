@@ -36,9 +36,10 @@ export function visible(raw: string) {
   const parts: string[] = [];
   let last = 0;
   for (const matchTag of source.matchAll(
-    /<!--[\s\S]*?(?:-->|$)|<[^<>]{0,1024}>/g,
+    /<!--[\s\S]*?(?:-->|$)|<(?:[^<>"']|"[^"]*"|'[^']*')*>|</g,
   )) {
     const tag = matchTag[0];
+    if (tag === "<") return { text: "", truncated: true };
     if (!skip) parts.push(source.slice(last, matchTag.index));
     last = matchTag.index + tag.length;
     const match = /^<(\/?)([\w-]+)/.exec(tag);
