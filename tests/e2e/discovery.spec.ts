@@ -202,6 +202,9 @@ test("intentional search, provider attribution, comparison and read-only history
   expect(saved).not.toContain("Bearer ");
   expect(saved).not.toContain("Software intern");
   expect(saved).toContain(latest);
+  await page.getByText("Search history · 2").click();
+  await expect(page.getByText(/^Expires .*IST$/)).toHaveCount(2);
+  await page.getByText("Search history · 2").click();
   expect(methods).toEqual(["POST", "POST"]);
   await page.getByRole("button", { name: "Open last search" }).click();
   await expect(
@@ -856,4 +859,44 @@ test("onboarding orders review leads and prefills Fit without exporting student 
     "Figma, C++",
   );
   await accessible(page);
+});
+
+test("filtering and revealing a specific AI role never starts another paid request", async ({
+  page,
+}) => {
+  let searches = 0,
+    charges = 0;
+  await page.route(path, (r) => {
+    searches++;
+    const result = response(r.request().postDataJSON().requestId, [
+      { ...lead("1"), details: evidence },
+      { ...lead("2"), details: evidence },
+    ]);
+    result.policyVersion = "discovery-v2";
+    return r.fulfill({ json: { result } });
+  });
+  await page.route("**/api/discovery/fit/*", (r) => {
+    if (r.request().method() === "POST") charges++;
+    return r.fulfill({
+      json: { ready: true, options: { "jobicy:1": null, "jobicy:2": null } },
+    });
+  });
+  await visit(page);
+  await discover(page);
+  await page.getByRole("button", { name: "Edit search" }).click();
+  await expect(page.getByLabel("Graduation year")).toBeFocused();
+  const search = page.getByLabel("Search within results");
+  await search.fill("no such role");
+  await expect(
+    page.getByText("No listings match these filters."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await search.fill("intern 2");
+  await page.getByLabel("Filter results by decision").selectOption("review");
+  await page.getByRole("button", { name: "Review AI fit" }).click();
+  await expect(
+    page.getByRole("combobox", { name: "Jobicy role", exact: true }),
+  ).toHaveValue("jobicy:2");
+  expect(charges).toBe(0);
+  expect(searches).toBe(1);
 });

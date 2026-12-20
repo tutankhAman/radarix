@@ -38,7 +38,7 @@ export function heading(run: Run) {
 }
 export function Feeds({ run }: { run: Run | null }) {
   return (
-    <div className="col-span-full flex items-start justify-between gap-2 text-sm text-[#50625c] sm:items-center sm:justify-start sm:gap-6 xl:col-span-1 xl:block xl:[&>div]:border-b xl:[&>div]:border-[#d7ded8] xl:[&>div]:py-4">
+    <div className="col-span-full flex items-start justify-between gap-2 rounded-[22px] bg-[linear-gradient(100deg,#ffffffa6,#ffffff70),url('/radarix-mist.webp')] bg-cover bg-center px-4 py-3 text-xs text-[#193531] sm:items-center sm:justify-start sm:gap-8 sm:px-6 sm:text-sm sm:[&>div]:flex sm:[&>div]:gap-2">
       <h2 className={`${label} hidden sm:block xl:mb-2`}>Sources</h2>
       {["A", "B"].map((id) => {
         const failure = run?.feedErrors.find((e) => e.feed === id);
@@ -165,7 +165,7 @@ export function Sheet({
   }, []);
   return (
     <dialog
-      className="m-auto h-dvh max-h-dvh w-full max-w-full overflow-y-auto bg-white px-4 pb-5 text-[#172724] backdrop:bg-[#0e26237a] sm:h-auto sm:max-h-[90dvh] sm:w-[94vw] sm:max-w-[820px] sm:rounded-xl sm:px-6 sm:pb-6"
+      className="m-auto h-dvh max-h-dvh w-full max-w-full overflow-y-auto bg-white px-4 pb-5 text-[#172724] backdrop:bg-[#0e262354] backdrop:backdrop-blur-sm sm:h-auto sm:max-h-[90dvh] sm:w-[94vw] sm:max-w-[820px] sm:rounded-[26px] sm:px-6 sm:pb-6"
       ref={ref}
       aria-label={title}
       onCancel={(e) => {
@@ -246,7 +246,7 @@ export function Briefing({
   const [filter, setFilter] = useState<Item["action"] | null>(null);
   return (
     <>
-      <div className="min-w-0">
+      <div className="min-w-0 rounded-[24px] border border-[#e5e9ec] bg-white p-5 sm:p-6">
         <h1 className={headingClass}>{heading(run)}</h1>
         {run.status === "unavailable" ? (
           <p>
@@ -285,10 +285,10 @@ export function Briefing({
             return (
               <li
                 data-key={item.key}
-                className="grid grid-cols-1 border-t border-[#d7ded8] py-4 sm:grid-cols-[34px_minmax(0,1fr)] sm:gap-2.5"
+                className="grid grid-cols-[30px_minmax(0,1fr)] gap-2 border-t border-[#e5e9ec] py-3 sm:grid-cols-[40px_minmax(0,1fr)] sm:gap-3"
                 key={item.key}
               >
-                <div className="text-base font-medium text-[#006556] sm:text-xl sm:leading-[44px]">
+                <div className="mt-1 grid size-7 place-items-center rounded-xl bg-[#e5f6f0] text-sm font-semibold text-[#006556] sm:size-10">
                   {String(rank).padStart(2, "0")}
                 </div>
                 <div>
@@ -303,8 +303,6 @@ export function Briefing({
                     {item.organizer} · Closes{" "}
                     {item.deadline ? local(item.deadline) : "Unknown"}
                   </p>
-                  <p className="mt-4">{item.whyItFits}</p>
-                  {mirror && <MergeTrace winner={item} mirror={mirror} />}
                   <div className="mt-2 flex flex-wrap items-center gap-x-2 [&_button:first-child]:pl-0 [&_strong]:text-sm [&_strong]:text-[#006556] sm:[&_strong]:ml-auto">
                     <button
                       className={buttonStyle}
@@ -322,13 +320,15 @@ export function Briefing({
                     </button>
                     <strong>{item.fitScore} / 100</strong>
                   </div>
+                  <p className="mt-4">{item.whyItFits}</p>
+                  {mirror && <MergeTrace winner={item} mirror={mirror} />}
                 </div>
               </li>
             );
           })}
         </ol>
         {run.reviewQueue.length > 0 && (
-          <div className="rounded-lg bg-[#fff1d6] px-5 py-3 [&_span]:block [&_span]:text-sm [&_span]:text-[#804600]">
+          <div className="rounded-2xl bg-[#fff1d6] px-5 py-3 [&_span]:block [&_span]:text-sm [&_span]:text-[#804600]">
             <span>Needs review</span>
             <button
               className="min-h-11 cursor-pointer text-left text-[15px] font-semibold text-[#006556] hover:underline"
@@ -351,7 +351,7 @@ export function Briefing({
       {run.status !== "unavailable" && (
         <aside
           ref={decisions}
-          className="min-w-0 rounded-xl border border-[#d7ded8] bg-white p-6 [&_p]:mt-2 [&_p]:mb-4 [&_p]:text-[#50625c]"
+          className="min-w-0 rounded-[24px] border border-[#e5e9ec] bg-white p-6 [&_p]:mt-2 [&_p]:mb-4 [&_p]:text-[#50625c]"
         >
           <h2 className="text-[19px] font-semibold tracking-tight">
             Decisions

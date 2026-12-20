@@ -78,13 +78,15 @@ test("registration opens onboarding immediately and logout returns to the guest 
   await page.goto("/");
   await page.getByRole("button", { name: "Set up my radar" }).click();
   await page.getByLabel(/^Username/).fill("robin");
-  await page.getByLabel(/^Password/).fill(crypto.randomUUID());
+  const password = page.getByLabel(/^Password/);
+  await expect(password).toHaveAccessibleDescription("At least 8 characters.");
+  await password.fill(crypto.randomUUID().slice(0, 8));
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByLabel("First name")).toBeVisible();
-  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("button", { name: /Sign out/ }).click();
   await expect(
-    page.getByRole("button", { name: "Sign in", exact: true }),
+    page.getByRole("button", { name: "Log in", exact: true }),
   ).toBeVisible();
 });
 
@@ -94,6 +96,65 @@ test("Radarix identifies personal, live, archive and guest judge screens", async
   for (const path of ["/", "/discover", "/archive", "/judge"]) {
     await page.goto(path);
     await expect(page).toHaveTitle(/^Radarix · /);
-    await expect(page.getByText("Radarix", { exact: true })).toBeVisible();
+    if (path === "/")
+      await expect(page.getByRole("img", { name: "Radarix" })).toBeVisible();
+    else await expect(page.getByText("Radarix", { exact: true })).toBeVisible();
   }
+});
+
+test("logging in from the sample opens the account instead of the sample", async ({
+  page,
+}) => {
+  let signed = false;
+  await page.route("**/api/profile", (r) =>
+    r.fulfill({
+      body: JSON.stringify(
+        signed ? { id: "one", username: "robin", saved: null } : null,
+      ),
+      contentType: "application/json",
+    }),
+  );
+  await page.route("**/api/auth/login", (r) => {
+    signed = true;
+    return r.fulfill({ status: 200 });
+  });
+  await page.route("**/api/runs**", (r) => r.fulfill({ status: 503 }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Use sample profile" }).click();
+  await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByLabel("Username").fill("robin");
+  await page.getByLabel("Password").fill(crypto.randomUUID());
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByLabel("First name")).toHaveValue("");
+});
+
+test("a returning student can dismiss reset with Back and restore filters before running", async ({
+  page,
+}) => {
+  const revision = crypto.randomUUID();
+  await page.route("**/api/profile", (route) =>
+    route.fulfill({
+      json: {
+        id: "student",
+        username: "student",
+        saved: { profile: { ...blank, year: "2031" }, revision },
+      },
+    }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Profile", exact: true }).click();
+  await page.getByRole("button", { name: "Reset profile" }).click();
+  await expect(
+    page.getByRole("button", { name: "Forget profile" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Forget profile" }),
+  ).toHaveCount(0);
+  await page.getByLabel("Search opportunities").fill("intern");
+  await page.getByRole("link", { name: "Live discovery" }).click();
+  await page.getByRole("link", { name: "Synthetic discovery" }).click();
+  await expect(page.getByLabel("Search opportunities")).toHaveValue("intern");
 });

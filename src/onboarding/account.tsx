@@ -62,6 +62,8 @@ function clearHistory() {
   try {
     for (const key of [
       "sprout.demo.session",
+      "radarix.board.v1",
+      "radarix.dashboard.v1",
       "sprout.demo.runs",
       "sprout.demo.discovery",
       "sprout.personal.retry",
@@ -80,6 +82,7 @@ export async function authenticate(
   // A transient profile outage after sign-up is retried by the destination page.
   if (mode !== "logout" && (await current().catch(() => undefined)) === null)
     throw Error("cookies");
+  if (mode !== "logout") save(null);
   clearHistory();
   if (typeof BroadcastChannel !== "undefined") {
     const bus = new BroadcastChannel(channel);

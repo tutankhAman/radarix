@@ -1,6 +1,7 @@
 import { type SubmitEvent, useState } from "react";
-import { action, field, primary, warning } from "../archive/styles";
+import { minPasswordLength } from "../lib/password";
 import { authenticate } from "./account";
+import { action, back, Flow, field, label, primary } from "./Flow";
 
 export function Credentials({
   create,
@@ -40,21 +41,31 @@ export function Credentials({
     }
   }
   return (
-    <main className="mx-auto max-w-[500px] px-5 py-8 sm:py-16">
-      <p className="text-sm font-semibold text-[#006556]">Student account</p>
-      <h1 className="mt-3 text-4xl font-semibold tracking-tight">
-        {register ? "Create your account" : "Welcome back"}
-      </h1>
-      <p className="mt-3 text-[#486158]">
+    <Flow
+      step={0}
+      login={
+        register && !busy
+          ? () => {
+              warn("");
+              toggle(false);
+            }
+          : undefined
+      }
+    >
+      <h1>{register ? "Create your account" : "Welcome back"}</h1>
+      <p>
         {register
-          ? "Save your preferences and use them on any device. Keep your password safe. There’s no email recovery."
-          : "Sign in to open your saved radar."}
+          ? "Save your preferences and access your radar on any device."
+          : "Log in to open your saved radar."}
       </p>
-      <form onSubmit={submit} className="mt-7 space-y-5">
-        <label className="block font-medium">
-          Username
+      <form onSubmit={submit} className="mt-9 grid gap-6">
+        <div>
+          <label className={label} htmlFor="username">
+            Username
+          </label>
           <input
             className={field}
+            id="username"
             name="username"
             required
             autoComplete="username"
@@ -65,65 +76,63 @@ export function Credentials({
             pattern="[A-Za-z0-9_]{3,30}"
             aria-describedby="user-hint"
           />
-          <span id="user-hint" className="text-sm font-normal text-[#486158]">
+          <p id="user-hint" className="mt-1.5 text-sm text-neutral-600">
             3–30 letters, numbers or underscores
-          </span>
-        </label>
-        <label className="block font-medium">
-          Password
+          </p>
+        </div>
+        <div>
+          <label className={label} htmlFor="password">
+            Password
+          </label>
           <input
             className={field}
             type="password"
+            id="password"
             name="password"
             autoComplete={register ? "new-password" : "current-password"}
             required
-            minLength={12}
+            minLength={minPasswordLength}
             maxLength={128}
             aria-describedby="password-hint"
           />
-          <span
-            id="password-hint"
-            className="text-sm font-normal text-[#486158]"
-          >
-            At least 12 characters
-          </span>
-        </label>
+          <p id="password-hint" className="mt-1.5 text-sm text-neutral-600">
+            At least {minPasswordLength} characters.
+          </p>
+        </div>
         {error && (
-          <div role="alert" className={warning}>
+          <p role="alert" className="text-sm text-red-700">
             {error}
-          </div>
+          </p>
         )}
-        <button disabled={busy} className={`${primary} w-full`} type="submit">
-          {busy ? "Please wait…" : register ? "Create account" : "Sign in"}
-        </button>
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <button
+            disabled={busy}
+            type="button"
+            className={back}
+            onClick={cancel}
+          >
+            Back
+          </button>
+          <button disabled={busy} className={primary} type="submit">
+            {busy ? "Please wait…" : register ? "Create account" : "Log in"}
+          </button>
+        </div>
       </form>
-      <div className="mt-4 flex flex-wrap justify-between">
-        <button
-          disabled={busy}
-          className={action}
-          type="button"
-          onClick={() => {
-            warn("");
-            toggle(!register);
-          }}
-        >
-          {register ? "Already registered? Sign in" : "Create an account"}
-        </button>
-        <button
-          disabled={busy}
-          type="button"
-          className={action}
-          onClick={cancel}
-        >
-          Back
-        </button>
-      </div>
-      <a
-        className="mt-5 inline-block py-3 font-semibold text-[#006556] underline"
-        href="/judge"
-      >
-        Judge evaluation without sign-in
-      </a>
-    </main>
+      {!register && (
+        <div className="mt-6 text-center">
+          <button
+            disabled={busy}
+            className={action}
+            type="button"
+            onClick={() => {
+              warn("");
+              toggle(true);
+            }}
+          >
+            Create an account
+          </button>
+        </div>
+      )}
+    </Flow>
   );
 }
