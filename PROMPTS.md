@@ -82,3 +82,7 @@ The dashboard reference was clarified with a screenshot. Reuse the later Radarix
 Initial tests for supersession links and field-specific guidance returned undefined. The explanation now ties draft and corrected records to their replacements, checks citations against the requirements and simulates a numeric boundary change before suggesting it. Added a separate contract for the compact judge response.
 
 Asked another agent to generate 1,000 reproducible structured cases across nine categories without using parser outputs as expected answers. The original release correctly decided 900. A company-name scope issue accounted for failures. The revised parser passed 1,000 including reversed input order and all 500 pairs. This is a generated regression set, not an independent estimate of real-world accuracy.
+
+## 19:00 IST · workspace integration
+
+Reused the later dashboard's geometry, icon set, gradient asset and activity chart. Adapted the chart to aggregate actual case decisions by date. The fictional workspace uses dated generated cases evaluated by the local engine, separate from device-local imported cases. Added a failing drilldown test, then connected chart dates, search filters, navigation and history. Browser inspection at 1440px caught an outline around the whole app and wrapped chart ticks, both fixed. All seven initial Chromium journeys passed.

@@ -88,7 +88,7 @@ export function Activity({
             className="absolute left-0 w-full border-t border-dashed border-[#dee4eb]"
             style={{ top: `${y(v) / 1.5}%` }}
           >
-            <span className="absolute -top-2 right-full pr-3 text-[11px] text-[#5c6774]">
+            <span className="absolute -top-2 right-full whitespace-nowrap pr-3 text-[11px] text-[#5c6774]">
               {v}
             </span>
           </div>

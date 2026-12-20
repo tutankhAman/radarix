@@ -6,8 +6,9 @@ for (const width of [390, 1440]) {
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
+    await page.getByRole("button", { name: /Draft vs. final policy/ }).click();
     const tap = (name: string) =>
-      page.getByRole("button", { name, exact: true }).click();
+      page.getByRole("button", { name, exact: true }).last().click();
     const verdict = page.getByTestId("verdict");
     await expect(verdict).toHaveText("Eligible");
     await page.getByRole("button", { name: /^D3 Official transcript/ }).click();
@@ -50,7 +51,7 @@ test("retry keeps the selected packet and its complete searchable record set", a
   page,
 }) => {
   await page.goto("/");
-  await expect(page.getByTestId("verdict")).toHaveText("Eligible");
+
   await page.route(
     "**/api/context-war?*",
     (route) =>
@@ -73,6 +74,7 @@ test("inspect proof sensitivity and navigate back to a filtered record with the 
   page,
 }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: /Draft vs. final policy/ }).click();
   await expect(page.getByTestId("verdict")).toHaveText("Eligible");
   const audit = page.getByText("Test evidence", { exact: true });
   await audit.press("Enter");
@@ -95,8 +97,9 @@ test("inspect proof sensitivity and navigate back to a filtered record with the 
 test("long record IDs stay readable at narrow widths", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 850 });
   await page.goto("/");
+  await page.getByRole("button", { name: /Draft vs. final policy/ }).click();
   await expect(page.getByTestId("verdict")).toHaveText("Eligible");
-  await page.getByRole("button", { name: "Paste JSON" }).click();
+  await page.getByRole("button", { name: "Paste JSON" }).last().click();
   const editor = page.getByLabel("Case JSON");
   const input = JSON.parse(await editor.inputValue());
   const id = `result-${"abcdefg".repeat(20)}`;

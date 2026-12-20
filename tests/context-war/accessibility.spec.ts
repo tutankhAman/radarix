@@ -5,6 +5,7 @@ test("review, proof audit and editor have accessible controls", async ({
   page,
 }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: /Draft vs. final policy/ }).click();
   await expect(page.getByTestId("verdict")).toHaveText("Eligible");
   await page.getByText("Test evidence", { exact: true }).click();
   const check = async () => {

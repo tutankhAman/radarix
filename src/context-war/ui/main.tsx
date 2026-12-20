@@ -1,5 +1,16 @@
 import {
-  type ReactNode,
+  ArrowLeft,
+  ArrowUpRight,
+  BriefcaseBusiness,
+  FileQuestion,
+  History,
+  LayoutDashboard,
+  UserRound,
+  X,
+} from "lucide-react";
+import {
+  lazy,
+  Suspense,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -7,690 +18,491 @@ import {
 } from "react";
 import { createRoot } from "react-dom/client";
 import { Brand } from "../../Brand";
-import type { Packet, Review } from "../types";
+import { ImportCases } from "../import/ImportCases";
+import type { Packet } from "../types";
+import { CaseList, Dashboard, type Filter } from "./Dashboard";
+import { ReviewPane } from "./ReviewPane";
+import {
+  type Entry,
+  evaluate,
+  historyStore,
+  readLink,
+  sampleHistory,
+  shareURL,
+} from "./workspace";
 import "./style.css";
 
-const sampleTitle: Record<string, string> = {
-  "CW-001": "Draft vs. final policy",
-  "CW-002": "Official correction",
-  "CW-003": "Conflicting grades",
+const Evaluation = lazy(() =>
+  import("../evaluation/Evaluation").then((m) => ({ default: m.Evaluation })),
+);
+type Section =
+  | "dashboard"
+  | "cases"
+  | "history"
+  | "pending"
+  | "evaluation"
+  | "workspace"
+  | "review";
+type Route = {
+  view: Section;
+  mine: boolean;
+  filter?: Filter;
+  key?: string;
+  back?: boolean;
 };
-const verdict = {
-  eligible: "Eligible",
-  ineligible: "Ineligible",
-  insufficient_info: "Insufficient information",
-};
-const glyph = {
-  check: "M5 12l4 4L19 6",
-  fail: "M6 6l12 12M6 18L18 6",
-  query: "M8 8a4 4 0 1 1 6 3.5Q12 13 12 15M12 19h.01",
-  edit: "M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4",
-  arrow: "M5 12h14m-6-6 6 6-6 6",
-  code: "M7 6l-6 6 6 6m10-12 6 6-6 6M14 4l-4 16",
-  plus: "M4 12h16M12 4v16",
-  file: "M5 2h9l5 5v15H5zM13 2v6h6M9 12h6M9 16h5",
-  search: "M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0M15 15l6 6",
-};
-function Icon({ name }: { name: keyof typeof glyph }) {
-  return (
-    <svg
-      aria-hidden="true"
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d={glyph[name]} />
-    </svg>
-  );
+type Import = { initialFiles?: File[]; initialJSON?: string };
+const nav = [
+  ["dashboard", "Dashboard", LayoutDashboard],
+  ["cases", "Cases", BriefcaseBusiness],
+  ["pending", "In review", FileQuestion],
+  ["history", "History", History],
+  ["workspace", "Workspace", UserRound],
+] as const;
+function current(): Route {
+  return history.state?.radarix ?? { view: "dashboard", mine: false };
 }
-function Dialog({
-  title,
-  close,
-  children,
-}: {
-  title: string;
-  close: () => void;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
+function Share({ packet, close }: { packet: Packet; close: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [message, set] = useState("");
   useLayoutEffect(() => {
-    const d = ref.current;
-    d?.showModal();
-    return () => d?.close();
+    const node = dialog.current;
+    node?.showModal();
+    return () => node?.close();
   }, []);
+  let url = "";
+  try {
+    url = shareURL(packet, location.origin);
+  } catch {}
   return (
-    <dialog ref={ref} aria-label={title} onCancel={close}>
-      <header>
-        <h2>{title}</h2>
-        <button aria-label="Close" onClick={close} type="button">
-          <Icon name="fail" />
+    <dialog
+      ref={dialog}
+      onCancel={close}
+      className="share-dialog"
+      aria-label="Share case"
+    >
+      <div className="card-title">
+        <h2>Share case</h2>
+        <button
+          type="button"
+          className="round-btn"
+          aria-label="Close"
+          onClick={close}
+        >
+          <X size={17} />
         </button>
-      </header>
-      {children}
+      </div>
+      {url ? (
+        <>
+          <p>
+            Anyone with this link can read the complete packet. Share fictional
+            records only. Recipients can review the input before running it.
+          </p>
+          <input
+            aria-label="Case link"
+            readOnly
+            value={url}
+            onFocus={(e) => e.target.select()}
+          />
+          <button
+            className="ink-btn"
+            type="button"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(url);
+                set("Link copied");
+              } catch {
+                set("Select and copy the link above.");
+              }
+            }}
+          >
+            Copy link
+          </button>
+          <p role="status">{message}</p>
+        </>
+      ) : (
+        <p>
+          This packet is too large for a link. Export it from the review
+          instead.
+        </p>
+      )}
     </dialog>
   );
 }
-function Highlight({ text, quote }: { text: string; quote: string }) {
-  const i = text.indexOf(quote);
-  return i < 0 || !quote ? (
-    text
-  ) : (
-    <>
-      {text.slice(0, i)}
-      <mark>{quote}</mark>
-      {text.slice(i + quote.length)}
-    </>
-  );
-}
-function Json({ value }: { value: string }) {
-  const [label, set] = useState("Copy");
-  return (
-    <>
-      <pre>{value}</pre>
-      <button
-        type="button"
-        onClick={() =>
-          navigator.clipboard.writeText(value).then(
-            () => set("Copied"),
-            () => set("Select the text to copy"),
-          )
-        }
-      >
-        {label}
-      </button>
-    </>
-  );
-}
-type Snapshot = { packet: Packet; result: Review };
-function Comparison({
-  original,
-  current,
-}: {
-  original: Snapshot;
-  current: Snapshot;
-}) {
-  return (
-    <section className="compare">
-      <header>
-        <b>Original</b>
-        {verdict[original.result.decision]} ·{" "}
-        {original.result.evidence.join(", ")}
-      </header>
-      {original.packet.documents.map(({ id, text }) => {
-        const updated = current.packet.documents.find((d) => d.id === id);
-        if (updated?.text === text) return null;
-        return (
-          <p key={id}>
-            <b>{id}</b> <del>{text}</del> {updated && <ins>{updated.text}</ins>}
-          </p>
-        );
-      })}
-      {original.result.evidence
-        .filter((id) => !current.result.evidence.includes(id))
-        .map((id) => (
-          <b key={id}>Dropped {id} </b>
-        ))}
-      {current.result.evidence
-        .filter((id) => !original.result.evidence.includes(id))
-        .map((id) => (
-          <b key={id}>Added {id} </b>
-        ))}
-    </section>
-  );
-}
-function Sensitivity({ result }: { result: Review }) {
-  if (!result.audit?.length) return null;
-  return (
-    <details className="audit">
-      <summary>Test evidence</summary>
-      <p>
-        Remove one citation at a time and check the remaining packet, including
-        records outside this proof.
-      </p>
-      {result.audit.map(({ id, decision, evidence, summary }) => {
-        const added = evidence.filter((key) => !result.evidence.includes(key));
-        return (
-          <div key={id}>
-            <header>
-              <strong>Without {id}</strong>
-              <span>
-                {decision === result.decision ? "Unchanged · " : ""}
-                {verdict[decision]}
-              </span>
-            </header>
-            <p>{summary}</p>
-            {added.length > 0 && (
-              <small>
-                {decision === result.decision
-                  ? "Replacement evidence"
-                  : "New evidence"}{" "}
-                · {added.join(", ")}
-              </small>
-            )}
-          </div>
-        );
-      })}
-    </details>
-  );
-}
-const pretty = (value: unknown) => JSON.stringify(value, null, 2);
-type Panel =
-  "Paste JSON" | "Change one fact" | "API" | "Case records" | "Source record";
+
 function App() {
-  const [samples, setSamples] = useState<Packet[]>([]);
-  const [snapshot, setSnapshot] = useState<Snapshot>();
-  const [original, setOriginal] = useState<Snapshot>();
-  const [panel, show] = useState<Panel>();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [raw, setRaw] = useState("");
-  const [id, select] = useState("");
-  const [search, setSearch] = useState("");
-  const [draft, edit] = useState("");
-  const [retryPacket, setRetryPacket] = useState<Packet>();
-  const [fromList, setFromList] = useState(false);
-  const selectedRecord = useRef<HTMLButtonElement>(null);
-  const back = useRef<HTMLButtonElement>(null);
-  useLayoutEffect(() => {
-    if (!fromList) return;
-    if (panel === "Case records") selectedRecord.current?.focus();
-    if (panel === "Source record") back.current?.focus();
-  }, [panel, fromList]);
-  const pending = useRef<AbortController>(undefined);
-  const { packet, result } = snapshot ?? {};
-  function close() {
-    pending.current?.abort();
-    setBusy(false);
-    setError("");
+  const [samples] = useState(sampleHistory);
+  const [saved, setSaved] = useState<Entry[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [route, setRoute] = useState<Route>(current);
+  const [modal, show] = useState<Import>();
+  const [sharing, setSharing] = useState<Packet>();
+  const [notice, warn] = useState("");
+  const [failure, fail] = useState("");
+  const [progress, progressText] = useState("");
+  const [active, setActive] = useState<Entry>();
+  const task = useRef<AbortController>(undefined);
+  const [retry, retryWith] = useState<Packet>();
+  const [previousList, keepList] = useState<Route>();
+  const main = useRef<HTMLElement>(null);
+  const { view, mine } = route;
+  const items = mine ? saved : samples;
+  const create = (files?: File[]) => show(files ? { initialFiles: files } : {});
+  function move(next: Route, replace = false) {
+    task.current?.abort();
+    progressText("");
+    fail("");
+    setActive(undefined);
     show(undefined);
+    setSharing(undefined);
+    if (replace) history.replaceState({ radarix: next }, "", location.pathname);
+    else history.pushState({ radarix: next }, "", location.pathname);
+    setRoute(next);
   }
-  async function run(input?: Packet, replay = false) {
-    pending.current?.abort();
-    setRetryPacket(input);
-    const controller = new AbortController();
-    pending.current = controller;
-    const signal = controller.signal;
-    setBusy(true);
-    setError("");
-    try {
-      let packet = input;
-      if (!packet) {
-        const response = await fetch("/api/examples", { signal });
-        if (!response.ok) throw Error("Could not load sample cases.");
-        const cases: Packet[] = await response.json();
-        setSamples(cases);
-        packet = cases[0];
-      }
-      if (!packet) throw Error("No cases available.");
-      const response = await fetch("/api/context-war?explain=1", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(packet),
-        signal,
-      });
-      const value = await response.json();
-      if (!response.ok)
-        throw Error(value.error || "Unable to review this case.");
-      if (signal.aborted) return;
-      const next = { packet, result: value };
-      if (!replay) setOriginal(next);
-      setSnapshot(next);
-      show(undefined);
-      window.scrollTo(0, 0);
-    } catch (e) {
-      if (!signal.aborted)
-        setError(
-          e instanceof Error ? e.message : "Could not evaluate this case.",
-        );
-    } finally {
-      if (!signal.aborted) setBusy(false);
-    }
+  function list(filter: Filter, replace = false) {
+    const tab = filter.history
+      ? "history"
+      : filter.decision === "insufficient_info" && !filter.day
+        ? "pending"
+        : "cases";
+    move({ view: tab, mine, filter }, replace);
   }
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Start once when the workspace opens.
   useEffect(() => {
-    void run();
-    return () => pending.current?.abort();
+    let mounted = true;
+    historyStore()
+      .then((data) => {
+        if (mounted) setSaved(data);
+      })
+      .catch(() =>
+        warn(
+          "Device storage is unavailable. Keep this tab open to retain your reviews.",
+        ),
+      )
+      .finally(() => {
+        if (mounted) setLoaded(true);
+      });
+    if (!history.state?.radarix)
+      history.replaceState({ radarix: current() }, "", location.href);
+    function link() {
+      if (!location.hash.startsWith("#packet=")) return;
+      try {
+        show({ initialJSON: JSON.stringify(readLink(location.hash), null, 2) });
+      } catch {
+        warn("This case link is damaged. Paste the original JSON to continue.");
+      }
+      history.replaceState({ radarix: current() }, "", location.pathname);
+    }
+    function restore() {
+      task.current?.abort();
+      progressText("");
+      fail("");
+      show(undefined);
+      setSharing(undefined);
+      setActive(undefined);
+      setRoute(current());
+      link();
+    }
+    link();
+    window.addEventListener("popstate", restore);
+    return () => {
+      mounted = false;
+      task.current?.abort();
+      window.removeEventListener("popstate", restore);
+    };
   }, []);
-  function paste() {
-    let input: Packet;
+  useEffect(() => {
+    if (
+      route.view === "cases" ||
+      route.view === "pending" ||
+      route.view === "history"
+    )
+      keepList(route);
+    if (route.view !== "review") return;
+    if (!loaded && route.mine) return;
+    const entry = (route.mine ? saved : samples).find(
+      (e) => e.key === route.key,
+    );
+    if (!entry) {
+      fail("This case is no longer available on this device.");
+      return;
+    }
+    if (!entry.sample) {
+      setActive(entry);
+      return;
+    }
+    const controller = new AbortController();
+    task.current = controller;
+    progressText("Checking the full packet…");
+    evaluate(entry.packet, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setActive({ ...entry, result });
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) fail(e.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) progressText("");
+      });
+    return () => controller.abort();
+  }, [route, saved, samples, loaded]);
+  useEffect(() => {
+    if (view) {
+      window.scrollTo(0, 0);
+      main.current?.focus({ preventScroll: true });
+      document.title = `Radarix · ${view === "dashboard" ? "Placement reviews" : view[0]?.toUpperCase() + view.slice(1)}`;
+    }
+  }, [view]);
+  function open(entry: Entry) {
+    move({ view: "review", key: entry.key, mine: !entry.sample, back: true });
+  }
+  async function ingest(packets: Packet[]) {
+    const controller = new AbortController();
+    task.current?.abort();
+    task.current = controller;
+    const entries: Entry[] = [];
+    let done = 0;
     try {
-      input = JSON.parse(raw);
+      for (let start = 0; start < packets.length; start += 4) {
+        progressText(`Reviewing ${done} of ${packets.length} cases…`);
+        entries.push(
+          ...(await Promise.all(
+            packets.slice(start, start + 4).map(async (packet) => {
+              const result = await evaluate(packet, controller.signal);
+              done++;
+              progressText(`Reviewed ${done} of ${packets.length} cases`);
+              return {
+                packet,
+                result,
+                key: crypto.randomUUID(),
+                at: Date.now(),
+                sample: false,
+              };
+            }),
+          )),
+        );
+      }
+      if (controller.signal.aborted) return;
+      const stamp = Date.now();
+      entries.forEach((e, i) => {
+        e.at = stamp - i;
+      });
+      try {
+        await historyStore(entries);
+      } catch {
+        warn(
+          "Could not save on this device. Export these cases before closing this tab.",
+        );
+      }
+      setSaved((prev) => [...entries, ...prev]);
+      if (entries.length === 1 && entries[0]) open(entries[0]);
+      else move({ view: "cases", mine: true });
+    } catch (e) {
+      controller.abort();
+      throw e;
+    } finally {
+      if (task.current === controller) progressText("");
+    }
+  }
+  function drill(packet: Packet) {
+    retryWith(packet);
+    ingest([packet]).catch((e) => {
+      if (e.name !== "AbortError") fail(e.message);
+    });
+  }
+  async function remove(item: Entry) {
+    if (
+      !confirm(
+        `Delete ${item.packet.case_id} from this browser? This cannot be undone.`,
+      )
+    )
+      return;
+    try {
+      await historyStore(undefined, item.key);
     } catch {
-      setError("Check the JSON syntax, including quotes and commas.");
-      return;
+      warn("Could not confirm deletion from device storage.");
     }
-    if (!input?.case_id || !input.question || !Array.isArray(input.documents)) {
-      setError("Include case_id, question and a documents array.");
-      return;
-    }
-    const ids = new Set<string>();
-    for (const [i, d] of input.documents.entries()) {
-      if (!d?.id || !d.text) {
-        setError(`Record ${i + 1} needs an id and text.`);
-        return;
-      }
-      if (ids.has(d.id)) {
-        setError(`Duplicate record ID at record ${i + 1}: ${d.id}`);
-        return;
-      }
-      ids.add(d.id);
-    }
-    void run(input);
+    setSaved((prev) => prev.filter((e) => e.key !== item.key));
   }
-  const docs = packet?.documents ?? [];
-  const matches = docs.filter((d) =>
-    `${d.id} ${d.text}`.toLowerCase().includes(search.toLowerCase()),
-  );
-  const source = docs.find((d) => d.id === id);
-  const info = result?.records.find((d) => d.id === id);
-  const lower = docs.find(
-    (d) => d.id === "D3" && d.text === "Official transcript, Asha: CGPA 7.2.",
-  );
-  function target(next: string) {
-    select(next);
-    edit(docs.find((d) => d.id === next)?.text ?? "");
-  }
-  function inspect(next: string) {
-    setFromList(panel === "Case records");
-    target(next);
-    show("Source record");
-  }
-  function change(next: string) {
-    target(next);
-    show("Change one fact");
-  }
-  function citations(ids: string[]) {
-    return ids.map((key) => (
-      <button
-        type="button"
-        className="chip"
-        key={key}
-        onClick={(event) => {
-          event.currentTarget.focus();
-          inspect(key);
-        }}
-      >
-        {key}
-      </button>
-    ));
-  }
-  const custom = samples.indexOf(original?.packet as Packet);
-  const comparison = original && snapshot && snapshot !== original;
+  const isList = ["cases", "pending", "history"].includes(view);
+  const switchMode = () => move({ view: "dashboard", mine: !mine });
+  const boardRoute = isList ? route : previousList;
   return (
-    <div className="workspace">
-      <aside>
-        <div className="brand">
-          <Brand />
-        </div>
-        <div className="samples">
-          <span className="label">Sample cases</span>
-          <nav aria-label="Sample cases">
-            {samples.map((item, i) => (
-              <button
-                type="button"
-                key={item.case_id}
-                aria-current={i === custom ? "true" : undefined}
-                onClick={() => run(item)}
-              >
-                <span className="number">{i + 1}</span>
-                <span>
-                  <strong>{sampleTitle[item.case_id] ?? item.case_id}</strong>
-                  <small>
-                    {item.case_id} · {item.documents.length} records
-                  </small>
-                </span>
-              </button>
-            ))}
-          </nav>
-          <select
-            aria-label="Choose a case"
-            value={custom}
-            onChange={(e) => run(samples[Number(e.target.value)])}
-          >
-            {custom < 0 && (
-              <option value="-1">{packet?.case_id ?? "Choose a case"}</option>
-            )}
-            {samples.map((item, i) => (
-              <option key={item.case_id} value={i}>
-                {sampleTitle[item.case_id] ?? item.case_id} ·{" "}
-                {item.documents.length} records
-              </option>
-            ))}
-          </select>
-        </div>
+    <>
+      <header className="app-head">
         <button
-          className="secondary paste"
-          disabled={busy}
           type="button"
-          onClick={() => {
-            setRaw(packet ? pretty(packet) : "");
-            show("Paste JSON");
-          }}
+          aria-label="Radarix dashboard"
+          className="home-link"
+          onClick={() => move({ view: "dashboard", mine })}
         >
-          <Icon name="plus" />
-          Paste JSON
+          <Brand />
         </button>
-        <p className="foot">Context War · Fictional records</p>
-      </aside>
-      <main>
-        <header className="top">
-          <span className="label">
-            Placement review {packet && <> / {packet.case_id}</>}
-          </span>
+        <div>
           <button
+            className="head-link"
             type="button"
-            disabled={!result || busy}
-            onClick={() => show("API")}
+            onClick={() =>
+              show({ initialJSON: JSON.stringify(samples[0]?.packet, null, 2) })
+            }
           >
-            <Icon name="code" />
-            API
+            Paste JSON
           </button>
-        </header>
-        {!panel && busy && <p role="status">Reviewing records…</p>}
-        {!panel && error && (
-          <div role="alert">
-            {error}{" "}
-            <button type="button" onClick={() => run(retryPacket)}>
-              Retry
-            </button>
-          </div>
-        )}
-        {result && packet && (
-          <>
-            <h1>{packet.question}</h1>
-            <section
-              aria-live="polite"
-              className={`verdict ${result.decision}`}
+          <button
+            className="head-link"
+            type="button"
+            onClick={() => move({ view: "evaluation", mine })}
+          >
+            Evaluation <ArrowUpRight size={15} />
+          </button>
+        </div>
+      </header>
+      <div className="app-grid">
+        <nav aria-label="Workspace" className="app-rail">
+          {nav.map(([key, name, Icon]) => (
+            <button
+              key={key}
+              className="rail-item"
+              type="button"
+              aria-label={name}
+              title={name}
+              aria-current={key === view ? "page" : undefined}
+              onClick={() => {
+                if (key === "pending") list({ decision: "insufficient_info" });
+                else if (key === "history") list({ history: true });
+                else move({ view: key, mine });
+              }}
             >
-              <header>
-                <span className="symbol">
-                  <Icon
-                    name={
-                      result.decision === "eligible"
-                        ? "check"
-                        : result.decision === "ineligible"
-                          ? "fail"
-                          : "query"
-                    }
-                  />
-                </span>
-                <h2 data-testid="verdict">{verdict[result.decision]}</h2>
-              </header>
-              <p>{result.summary}</p>
-              {comparison && (
-                <Comparison original={original} current={snapshot} />
-              )}
-              <div className="actions">
-                <button
-                  disabled={busy}
-                  className="primary"
-                  type="button"
-                  onClick={() => change(lower?.id ?? result.evidence[0] ?? "")}
-                >
-                  <Icon name="edit" />
-                  Change one fact
-                </button>
-                {comparison && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => setSnapshot(original)}
-                  >
-                    Reset
-                  </button>
-                )}
-              </div>
-            </section>
-            <section className="checks">
-              <header>
-                <h2>Requirements</h2>
-              </header>
-              {result.checks.map(({ label, status, detail, ids }) => (
-                <div className="row" key={label}>
-                  <span
-                    className={`symbol ${status}`}
-                    aria-label={status}
-                    role="img"
-                  >
-                    <Icon
-                      name={
-                        status === "pass"
-                          ? "check"
-                          : status === "fail"
-                            ? "fail"
-                            : "query"
-                      }
-                    />
-                  </span>
-                  <div>
-                    <b>{label}</b>
-                    <p>{detail}</p>
-                  </div>
-                  <div className="chips">{citations(ids)}</div>
-                </div>
-              ))}
-            </section>
-            <section>
-              <header>
-                <h2>
-                  Evidence{" "}
-                  <small>
-                    {result.evidence.length} of {docs.length} records
-                  </small>
-                </h2>
-                <button
-                  type="button"
-                  onClick={(event) => {
-                    event.currentTarget.focus();
-                    setFromList(false);
-                    setSearch("");
-                    show("Case records");
-                  }}
-                >
-                  <Icon name="search" />
-                  All records
-                </button>
-              </header>
-              {result.evidence.map((key) => (
-                <button
-                  type="button"
-                  className="record"
-                  key={key}
-                  onClick={(event) => {
-                    event.currentTarget.focus();
-                    inspect(key);
-                  }}
-                >
-                  <span className="chip">{key}</span>
-                  <span>{docs.find((d) => d.id === key)?.text}</span>
-                  <Icon name="arrow" />
-                </button>
-              ))}
-              <Sensitivity result={result} />
-            </section>
-          </>
-        )}
-      </main>
-      {panel && (
-        <Dialog title={panel} close={close}>
-          {panel === "Paste JSON" && (
-            <>
-              <label>
-                Case JSON
-                <textarea
-                  spellCheck={false}
-                  rows={13}
-                  value={raw}
-                  onChange={(e) => setRaw(e.target.value)}
-                />
-              </label>
+              <Icon size={19} strokeWidth={1.7} />
+              <span className="rail-text">{name}</span>
+            </button>
+          ))}
+        </nav>
+        <main ref={main} tabIndex={-1} className="min-w-0 outline-none">
+          {notice && (
+            <div role="status" className="app-message">
+              {notice}
+              <button
+                className="message-action"
+                type="button"
+                onClick={() => warn("")}
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+          {view === "review" && (
+            <button
+              type="button"
+              className="text-btn mb-4"
+              onClick={() =>
+                route.back ? history.back() : move({ view: "dashboard", mine })
+              }
+            >
+              <ArrowLeft size={17} />
+              Back to {previousList ? "cases" : "workspace"}
+            </button>
+          )}
+          {failure && (
+            <div role="alert" className="app-message">
+              {failure}
               <button
                 type="button"
-                className="primary"
-                disabled={busy}
-                onClick={paste}
+                onClick={() =>
+                  view === "evaluation" && retry
+                    ? drill(retry)
+                    : move({ ...route }, true)
+                }
               >
-                Evaluate case
+                Retry
               </button>
-            </>
+            </div>
           )}
-          {panel === "API" && result && (
-            <>
-              <b>POST /api/context-war</b>
-              <p>Send the packet as application/json. No sign-in required.</p>
-              <h3>Response</h3>
-              <Json
-                value={pretty({
-                  case_id: result.case_id,
-                  decision: result.decision,
-                  evidence: result.evidence,
-                })}
+          {progress && (
+            <p className="app-message" role="status">
+              {progress}
+            </p>
+          )}
+          {view === "dashboard" && (
+            <Dashboard
+              items={items}
+              open={open}
+              sample={!mine}
+              browse={list}
+              create={create}
+              switchMode={switchMode}
+            />
+          )}
+          {boardRoute && (
+            <div hidden={!isList}>
+              <CaseList
+                items={boardRoute.mine ? saved : samples}
+                key={String(boardRoute.mine)}
+                open={open}
+                browse={(filter) => list(filter, true)}
+                filter={boardRoute.filter ?? {}}
+                remove={remove}
+                create={create}
               />
-              <h3>Request</h3>
-              <Json value={pretty(packet)} />
-            </>
+            </div>
           )}
-          {panel === "Case records" && (
-            <>
-              <input
-                type="search"
-                aria-label="Search records"
-                placeholder="Search by ID or text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              {!matches.length && (
-                <p role="status">
-                  No matches. Try a different record ID or phrase.
-                </p>
-              )}
-              {matches.map((d) => (
-                <button
-                  className="record"
-                  key={d.id}
-                  ref={d.id === id ? selectedRecord : null}
-                  type="button"
-                  onClick={() => inspect(d.id)}
-                >
-                  <span className="chip">{d.id}</span>
-                  <span>
-                    {d.text}
-                    <small>
-                      {result?.evidence.includes(d.id)
-                        ? "Cited"
-                        : result?.records.find((r) => r.id === d.id)?.reason}
-                    </small>
-                  </span>
-                  <Icon name="arrow" />
-                </button>
-              ))}
-            </>
+          {view === "review" && active && (
+            <ReviewPane
+              key={active.key}
+              initial={active}
+              onEvaluate={evaluate}
+              onPaste={(packet) =>
+                show({ initialJSON: JSON.stringify(packet, null, 2) })
+              }
+              onShare={setSharing}
+            />
           )}
-          {panel === "Source record" && source && (
-            <>
-              {fromList && (
-                <button
-                  ref={back}
-                  type="button"
-                  onClick={() => show("Case records")}
-                >
-                  Back to records
-                </button>
-              )}
-              <span className="label">
-                {id} · {result?.evidence.includes(id) ? "Cited" : "Not cited"}
-              </span>
-              <blockquote>
-                <Highlight
-                  text={source.text}
-                  quote={info?.quote ?? source.text}
-                />
-              </blockquote>
-              <p>{info?.reason}</p>
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => change(id)}
-              >
-                Edit record
-              </button>
-            </>
+          {view === "evaluation" && (
+            <Suspense fallback={<p role="status">Opening evaluation…</p>}>
+              <Evaluation onOpen={drill} />
+            </Suspense>
           )}
-          {panel === "Change one fact" && packet && (
-            <>
-              <p>The current verdict stays unchanged until you run again.</p>
-              {lower && (
-                <button
-                  className="secondary"
-                  type="button"
-                  onClick={() => {
-                    select(lower.id);
-                    edit(lower.text.replace("7.2", "6.9"));
-                  }}
-                >
-                  Lower CGPA to 6.9
+          {view === "workspace" && (
+            <section className="surface board">
+              <h1>Workspace</h1>
+              <p className="my-4">
+                You’re viewing {mine ? "your saved cases" : "the sample campus"}
+                . Sample cases are fictional. Imported reviews stay in this
+                browser until deleted. Use fictional data only. Ambiguous
+                records may be sent to Meta for interpretation.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <button className="lime-btn" type="button" onClick={switchMode}>
+                  {mine ? "View samples" : "Go to my workspace"}
                 </button>
-              )}
-              <label>
-                Record
-                <select value={id} onChange={(e) => target(e.target.value)}>
-                  {docs.map((d) => (
-                    <option key={d.id}>{d.id}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Record text
-                <textarea
-                  value={draft}
-                  rows={4}
-                  onChange={(e) => edit(e.target.value)}
-                />
-              </label>
-              <div className="actions">
                 <button
+                  className="ink-btn"
                   type="button"
-                  disabled={busy || !draft.trim() || draft === source?.text}
-                  className="primary"
-                  onClick={() =>
-                    run(
-                      {
-                        ...packet,
-                        documents: docs.map((d) =>
-                          d.id === id ? { id, text: draft } : d,
-                        ),
-                      },
-                      true,
-                    )
-                  }
+                  onClick={() => move({ view: "cases", mine: true })}
                 >
-                  Run again
+                  My saved cases ({saved.length})
                 </button>
                 <button
                   type="button"
-                  disabled={busy || docs.length < 2}
-                  onClick={() =>
-                    run(
-                      { ...packet, documents: docs.filter((d) => d.id !== id) },
-                      true,
-                    )
-                  }
+                  className="text-btn"
+                  onClick={() => create()}
                 >
-                  Run without {id}
+                  New review
                 </button>
               </div>
-            </>
+            </section>
           )}
-          {busy && <p role="status">Reviewing records…</p>}
-          {error && <p role="alert">{error}</p>}
-        </Dialog>
+        </main>
+      </div>
+      {modal && (
+        <ImportCases
+          {...modal}
+          onImport={ingest}
+          onClose={() => show(undefined)}
+        />
       )}
-    </div>
+      {sharing && (
+        <Share packet={sharing} close={() => setSharing(undefined)} />
+      )}
+    </>
   );
 }
 const root = document.getElementById("root");
