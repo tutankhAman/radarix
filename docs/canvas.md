@@ -21,13 +21,13 @@ Sprout Morning uses a native daily schedule, Asia/Kolkata, Exactly on time. Tool
 
 The protected Worker version `03d77e63-b764-4f5e-8b65-9da08ba5a640` ran the compiled proxy. The first three-attempt trial after deployment had two successes and one HTTP 502. A separate trial completed all three requests. The two browser runs used actual credentials with tracing disabled and screened the returned bodies for the token and key prefix.
 
-| Client | Service (ms) | Total (ms) |
-| --- | ---: | ---: |
-| Chromium desktop | 245 | 869 |
-| WebKit mobile | 255 | 1181 |
-| Timing trial 1 | 196 | 1425 |
-| Timing trial 2 | 245 | 691 |
-| Timing trial 3 | 229 | 773 |
+| Client           | Service (ms) | Total (ms) |
+| ---------------- | -----------: | ---------: |
+| Chromium desktop |          245 |        869 |
+| WebKit mobile    |          255 |       1181 |
+| Timing trial 1   |          196 |       1425 |
+| Timing trial 2   |          245 |        691 |
+| Timing trial 3   |          229 |        773 |
 
 Use `bun scripts/live-browser.ts` for two billable browser checks. Recordings stay under ignored private directories. Keep the operator token separate from the workflow secret. Check schedule runs in [workflow history](https://docs.xpectrum.dev/workflow/run-and-monitor).
 
