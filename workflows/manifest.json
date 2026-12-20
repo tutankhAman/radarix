@@ -139,7 +139,7 @@
     "input": "statusA bodyA statusB bodyB",
     "output": ["status", "batches", "feedErrors", "sources"],
     "fallback": "isolate malformed envelopes and failed requests",
-    "sha256": "cfdba34aa4170fbdc2d7ba5c8cdd4d11e5f09628f4a15ab3eb65fba2240594c9"
+    "sha256": "295740497986862bafd9f240ce8e8adf3993a5b8af4a8acbdc5c7f16c28e12c0"
   },
   "availability": {
     "title": "Any source",
