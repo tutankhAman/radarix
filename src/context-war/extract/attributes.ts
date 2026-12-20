@@ -154,6 +154,17 @@ function categories(
 export function parse(text: string, isRule: boolean, amendment = false) {
   const clauses: Clause[] = [],
     facts: Fact[] = [];
+  // A bare score after a student's name belongs to the record heading.
+  if (!isRule)
+    text = text.replace(
+      /\b(attendance|class\s*(?:10|12|xii|x)|10th|12th|cgpa)(?:\s+(?:record|marksheet|report|register))?,\s*[\p{L} .'-]+:\s*(?=\d)/giu,
+      "$1: ",
+    );
+  else
+    text = text.replace(
+      /\b(?:last|previous) year\s+([^.;,\d]*\bcgpa\b[^.;,\d]*)\d+(?:\.\d+)?[.;,]\s*(?:this year|currently|now)\s+(?:it\s+)?(?:is\s+)?(?=\d)/gi,
+      "$1",
+    );
   const parts = segments(text);
   const timeline = new Timeline();
   for (const piece of parts) {
@@ -188,7 +199,14 @@ export function parse(text: string, isRule: boolean, amendment = false) {
       if (isRule) {
         if (value !== null)
           clauses.push({ key, label, value, op: compare(piece, op) });
-      } else timeline.observe(key, piece, value);
+      } else if (
+        value !== null ||
+        !/\b(?:unchanged|not (?:changed|revised)|remains? the same)\b/i.test(
+          piece,
+        )
+      ) {
+        timeline.observe(key, piece, value);
+      }
     }
     if (
       !matched &&

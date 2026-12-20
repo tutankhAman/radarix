@@ -1,0 +1,101 @@
+import { expect, test } from "vitest";
+import { analyze } from "../../src/context-war/analyze";
+import type { Decision } from "../../src/context-war/types";
+
+function check(
+  name: string,
+  decision: Decision,
+  ids: string,
+  ...texts: string[]
+) {
+  test(name, async () => {
+    const documents = texts.map((text, i) => ({ id: `R${i + 1}`, text }));
+    for (const order of [documents, [...documents].reverse()]) {
+      const result = await analyze(
+        {
+          case_id: name,
+          question: "Does Riya qualify for the Orion drive?",
+          documents: order,
+        },
+        "",
+        false,
+      );
+      expect([result?.decision, result?.evidence.slice().sort()]).toEqual([
+        decision,
+        ids.split("").map((i) => `R${i}`),
+      ]);
+    }
+  });
+}
+check(
+  "five",
+  "eligible",
+  "12345",
+  "Orion drive final policy: minimum CGPA 7.5, no active backlogs, CSE only, class of 2027.",
+  "Official transcript, Riya: CGPA 7.5.",
+  "Exam cell record, Riya: no active backlogs.",
+  "Registrar, Riya: branch CSE.",
+  "Registrar, Riya: graduation year 2027.",
+);
+check(
+  "amendother",
+  "ineligible",
+  "12",
+  "Orion drive policy (final): CGPA of at least 7.5 and zero active backlogs.",
+  "Official transcript, Riya: CGPA 7.49.",
+  "Official amendment to Orion final policy: one active backlog is now allowed.",
+);
+check(
+  "attendance",
+  "ineligible",
+  "12",
+  "Orion final drive policy: attendance must be at least 80%.",
+  "Official attendance record, Riya: 79%.",
+);
+check(
+  "school",
+  "ineligible",
+  "13",
+  "Orion final drive policy: at least 70% in both Class X and Class XII.",
+  "Official Class X marksheet, Riya: 78%.",
+  "Official Class XII marksheet, Riya: 69%.",
+);
+check(
+  "partial",
+  "ineligible",
+  "12",
+  "Orion drive policy (final): CGPA of at least 7.5 and zero active backlogs.",
+  "Exam cell record, Riya: CGPA 7.1, no active backlogs.",
+  "Official correction to the exam cell record for Riya: active backlogs corrected to zero. CGPA unchanged.",
+);
+check(
+  "conditional",
+  "eligible",
+  "123",
+  "Orion drive policy (final): CGPA of at least 7.5 and zero active backlogs.",
+  "Official transcript, Riya: CGPA 7.5.",
+  "Exam cell record, Riya: active backlog count fell from 1 to 0 after revaluation.",
+);
+check(
+  "policyorder",
+  "eligible",
+  "12",
+  "Orion drive final policy: last year the minimum CGPA was 8.0. This year it is 7.5.",
+  "Official transcript, Riya: CGPA 7.5.",
+);
+check(
+  "pending correction withdraws previous grade",
+  "insufficient_info",
+  "13",
+  "Orion final policy: minimum CGPA 7.",
+  "Official transcript for Riya: CGPA 8.",
+  "Registrar correction for Riya: CGPA pending.",
+);
+check(
+  "marksheet boundary",
+  "eligible",
+  "123",
+  "Orion final policy: minimum 70% in Class X and XII.",
+  "Official Class 10 marksheet, Riya: 70%.",
+  "Official Class 12 marksheet, Riya: 71%.",
+);
