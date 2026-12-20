@@ -167,3 +167,23 @@ test("rejects bad credentials, direct auth routes, cross-site writes, oversized 
     await db.prepare("SELECT count(*) AS n FROM student_profiles").first("n"),
   ).toBe(1);
 });
+
+test("sign-out can be retried when D1 does not remove the session", async () => {
+  const a = await enter("logout_test");
+  await db
+    .prepare(
+      'CREATE TRIGGER hold_session BEFORE DELETE ON "session" BEGIN SELECT RAISE(IGNORE); END',
+    )
+    .run();
+  try {
+    const failure = await call("POST", a.cookie, {}, "", "auth/logout");
+    expect(failure.status).toBe(503);
+    expect(failure.headers.has("set-cookie")).toBe(false);
+  } finally {
+    await db.prepare("DROP TRIGGER hold_session").run();
+  }
+  expect((await call("POST", a.cookie, {}, "", "auth/logout")).status).toBe(
+    200,
+  );
+  expect(await (await call("GET", a.cookie)).json()).toBeNull();
+});

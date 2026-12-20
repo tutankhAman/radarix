@@ -1,6 +1,6 @@
 # Synthetic feed rehearsal
 
-The local runner exercises two HTTP sources and the same TypeScript functions compiled for Xpectrum. The Worker only serves raw fixtures. No evaluation data, live ranking, or publication is involved. Sprout Radar was tested in the Xpectrum editor against the deployed Worker. It remains unpublished. The earlier scheduled and callable probes remain separate.
+The local runner exercises two HTTP sources and the same TypeScript functions compiled for Xpectrum. The Worker only serves raw fixtures. No evaluation data, live ranking, or publication is involved. Radarix Radar was tested in the Xpectrum editor against the deployed Worker. The credential-free workflow is now published. The earlier scheduled and callable probes remain separate.
 
 ## Reproduce
 

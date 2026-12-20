@@ -39,7 +39,7 @@ On 30 warmed iterations of 1,000 rows, feed processing measured 4.10 ms p95 and 
 
 ## Published graph evidence
 
-On 20 December 2026 IST, Xpectrum confirmed that the live Sprout Radar version matched the draft. After publishing the fix for reordered malformed rows and reloading, we ran each case from the editor against Worker version `22fa52cd-792b-4cd7-8245-15a69677a9d2`. We compared the entire result object to local JSON with the expected native transport marker for unavailable feeds. All eight matched, including digest text. The durations are Xpectrum's reported run times.
+On 20 December 2026 IST, Xpectrum confirmed that the live Radarix Radar version matched the draft. After publishing the fix for reordered malformed rows and reloading, we ran each case from the editor against Worker version `22fa52cd-792b-4cd7-8245-15a69677a9d2`. We compared the entire result object to local JSON with the expected native transport marker for unavailable feeds. All eight matched, including digest text. The durations are Xpectrum's reported run times.
 
 | Case                                        | Seconds | Result                                                 |
 | ------------------------------------------- | ------- | ------------------------------------------------------ |

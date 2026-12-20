@@ -140,14 +140,14 @@ if (root) {
         ),
       );
   } else if (location.pathname === "/discover") {
-    document.title = "Sprout · Live discovery";
+    document.title = "Radarix · Live discovery";
     import("./discovery/ui")
       .then(({ DiscoveryPage }) => app.render(<DiscoveryPage />))
       .catch(() =>
         app.render(<p>Could not load live discovery. Refresh to try again.</p>),
       );
   } else if (location.pathname !== "/probe") {
-    document.title = "Sprout · Opportunity Radar";
+    document.title = "Radarix · Opportunity Radar";
     import("./archive/Archive")
       .then(({ Archive }) => app.render(<Archive />))
       .catch(() =>

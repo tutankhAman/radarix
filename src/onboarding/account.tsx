@@ -77,7 +77,9 @@ export async function authenticate(
   credentials?: { username: string; password: string },
 ) {
   await request("POST", "", credentials ?? {}, `auth/${mode}`);
-  if (mode !== "logout" && !(await current())) throw Error("cookies");
+  // A transient profile outage after sign-up is retried by the destination page.
+  if (mode !== "logout" && (await current().catch(() => undefined)) === null)
+    throw Error("cookies");
   clearHistory();
   if (typeof BroadcastChannel !== "undefined") {
     const bus = new BroadcastChannel(channel);

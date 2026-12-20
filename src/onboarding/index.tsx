@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { call } from "../archive/api";
 import { Live } from "../archive/Live";
 import { action, primary, warning } from "../archive/styles";
+import { Brand } from "../Brand";
 import type { Progress } from "../lib/live";
 import {
   type Account,
@@ -13,7 +14,7 @@ import {
 } from "./account";
 import { Credentials } from "./Credentials";
 import { campusIds } from "./catalog";
-import { Brand, Landscape } from "./Illustration";
+import { Landscape } from "./Illustration";
 import {
   blank,
   claimRequest,
@@ -176,7 +177,9 @@ function Radar({ initial }: { initial: Account }) {
   return (
     <div className="min-h-dvh bg-[#f8faf6] text-[#15372e] selection:bg-[#ceecd7]">
       <header className="mx-auto flex min-h-20 max-w-[1240px] flex-wrap items-center justify-between gap-2 px-5 sm:px-10">
-        <Brand />
+        <div className="text-[25px]">
+          <Brand />
+        </div>
         <nav className="flex items-center gap-1 text-sm font-semibold text-[#006556] sm:gap-5">
           {!data?.sample &&
             !busy &&
@@ -214,12 +217,12 @@ function Radar({ initial }: { initial: Account }) {
           {notice}
         </div>
       )}
+      {saving && (
+        <div role="status" className="text-center">
+          Updating profile…
+        </div>
+      )}
       <div inert={saving}>
-        {saving && (
-          <div role="status" className="text-center">
-            Updating profile…
-          </div>
-        )}
         {mode ? (
           <Credentials
             create={mode === "register"}
@@ -298,7 +301,7 @@ function Radar({ initial }: { initial: Account }) {
                 </span>
               </h1>
               <p className="mt-6 max-w-[420px] text-[17px] leading-relaxed text-[#486158] sm:text-lg">
-                Tell Sprout what you’re looking for. Get a shortlist of
+                Tell Radarix what you’re looking for. Get a shortlist of
                 internships, jobs and programs that fit your graduation year and
                 interests.
               </p>
