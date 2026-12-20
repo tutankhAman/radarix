@@ -50,6 +50,12 @@ function Choices<T extends string>({
     </fieldset>
   );
 }
+function focusStep(title: HTMLHeadingElement | null) {
+  if (!title) return;
+  title.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
 const steps = ["About you", "Preferences", "Review"];
 export function Setup({
   initial,
@@ -69,10 +75,6 @@ export function Setup({
   function move(next: number) {
     setStep(next);
     show("");
-    requestAnimationFrame(() => {
-      document.getElementById("setup-title")?.focus({ preventScroll: true });
-      window.scrollTo(0, 0);
-    });
   }
   function add() {
     const name = extra.trim();
@@ -134,7 +136,8 @@ export function Setup({
       >
         <div>
           <h1
-            id="setup-title"
+            key={step}
+            ref={focusStep}
             tabIndex={-1}
             className="text-[clamp(30px,5vw,44px)] leading-tight font-semibold tracking-[-.045em] outline-none"
           >
