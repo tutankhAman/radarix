@@ -129,7 +129,17 @@ function App() {
 const root = document.getElementById("root");
 if (root) {
   const app = createRoot(root);
-  if (location.pathname === "/discover") {
+  if (location.pathname === "/") {
+    import("./onboarding")
+      .then(({ Onboarding }) => app.render(<Onboarding />))
+      .catch(() =>
+        app.render(
+          <p>
+            Setup couldn’t load. <a href="/judge">Open the judge evaluation</a>
+          </p>,
+        ),
+      );
+  } else if (location.pathname === "/discover") {
     document.title = "Sprout · Live discovery";
     import("./discovery/ui")
       .then(({ DiscoveryPage }) => app.render(<DiscoveryPage />))
