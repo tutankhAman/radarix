@@ -1,3 +1,4 @@
+import { instant } from "./instant";
 import type { Listing } from "./normalize";
 
 type Reason = "roleId" | "url" | "fields";
@@ -34,10 +35,7 @@ function fact(
   field: "deadline" | "eligibility" | "type" | "title",
 ) {
   const value = row[field];
-  if (field === "deadline" && value && /(Z|[+-]\d\d:\d\d)$/.test(value)) {
-    const time = Date.parse(value);
-    if (Number.isFinite(time)) return time;
-  }
+  if (field === "deadline" && value) return instant(value) ?? value;
   if (field === "title")
     return fold(value)?.replace(/\binternship\b/g, "intern");
   return fold(value);
@@ -55,6 +53,7 @@ export function main({
     (a, b) => rank(a) - rank(b) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0),
   );
   const groups: Group[] = [];
+  const merged: { key: string; canonicalId: string; reason: Reason }[] = [];
   const index = new Map<string, Group | null>();
   for (const row of ordered) {
     const candidates = keys(row);
@@ -68,7 +67,7 @@ export function main({
       reason = kind;
       break;
     }
-    if (!group) {
+    if (!group || reason === "unique") {
       group = {
         chosen: row,
         members: [row],
@@ -79,6 +78,7 @@ export function main({
       groups.push(group);
     } else {
       group.members.push(row);
+      merged.push({ key: row.key, canonicalId: group.chosen.key, reason });
       group.roleId ??= row.roleId;
       if (group.reason === "unique") group.reason = reason;
       for (const field of [
@@ -118,9 +118,6 @@ export function main({
           : "source priority",
     reviewRequired: conflicts.length > 0,
   }));
-  const merged = records.flatMap(({ canonicalId, reason, memberIds }) =>
-    memberIds.slice(1).map((key) => ({ key, canonicalId, reason })),
-  );
   return {
     records,
     merged,

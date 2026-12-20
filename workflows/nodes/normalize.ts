@@ -1,4 +1,5 @@
 import { type Batch, type Feed, object } from "../../src/contracts/feed";
+import { instant } from "./instant";
 
 function text(value: unknown) {
   return typeof value === "string"
@@ -43,6 +44,8 @@ function adapt(feed: Feed, raw: unknown) {
   const issues = Object.entries(fields)
     .filter(([, v]) => v === null)
     .map(([k]) => k);
+  if (fields.deadline && instant(fields.deadline) === null)
+    issues.push("deadline");
   return {
     ...fields,
     feed,
@@ -60,8 +63,10 @@ export function main({ batches }: { batches: Batch[] }) {
     rows.map((row) => adapt(feed, row)),
   );
   const counts = new Map<string, number>();
-  const rows = records.map((record, index) => {
+  const offsets = { A: 0, B: 0 };
+  const rows = records.map((record) => {
     const { feed, sourceId } = record;
+    const index = offsets[feed]++;
     const id =
       sourceId === null ? `missing:${feed}:${index}` : `${feed}:${sourceId}`;
     const occurrence = (counts.get(id) ?? 0) + 1;

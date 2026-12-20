@@ -129,7 +129,7 @@
     "input": "batches",
     "output": ["rows"],
     "fallback": "isolate invalid rows with field evidence",
-    "sha256": "96ebef99ca5cb03ae5d94cd6494d8c87ee9849f5ebd8a051a78db480ae1b1fc6"
+    "sha256": "66a2d843967b81d0203ace0d70129387c6424069b7eb5445e2ad357d8bd53070"
   },
   "merge": {
     "title": "Merge",
@@ -137,7 +137,7 @@
     "input": "rows",
     "output": ["records", "merged", "inputCount", "distinctCount"],
     "fallback": "hold unresolved material conflicts",
-    "sha256": "c76c7409e4251b8ebb46b21789a31e3e9d2e6eb196d96621a500ea54dc699165"
+    "sha256": "3ff1b51309f60c18f1b2dd32dab9d7fb3adc96139e735da476a14b40e5453a08"
   },
   "feedOutput": {
     "title": "Feed results",

@@ -82,3 +82,34 @@ test("conflicting eligibility holds both claims and duplicate IDs never disappea
   expect(result?.members).toHaveLength(2);
   expect(pair({ id: "A-101" }).records).toHaveLength(2);
 });
+
+test("each mirror keeps its own match basis", () => {
+  const rows = [
+    A.jobs[0],
+    { ...A.jobs[0], id: "second", url: "https://other.example" },
+    { ...A.jobs[0], id: "third", role: null },
+  ];
+  expect(
+    main(normalize({ batches: [{ feed: "A", rows }] })).merged.map(
+      (m) => m.reason,
+    ),
+  ).toEqual(["roleId", "url"]);
+});
+test("an impossible deadline cannot agree with a normalized date", () => {
+  expect(
+    pair({ closes: "2026-02-30T10:00:00Z" }, { closes: "2026-03-02T10:00:00Z" })
+      .records[0]?.conflicts,
+  ).toContain("deadline");
+  expect(
+    pair({}, { closes: "2026-02-30T10:00:00Z" }).records[0]?.reviewRequired,
+  ).toBe(true);
+});
+test("IDs for malformed rows stay local to the source", () => {
+  const inputs = [
+    { feed: "A" as const, rows: [null] },
+    { feed: "B" as const, rows: [{}] },
+  ];
+  expect(main(normalize({ batches: inputs }))).toEqual(
+    main(normalize({ batches: [...inputs].reverse() })),
+  );
+});
