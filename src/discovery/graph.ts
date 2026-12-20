@@ -2,9 +2,11 @@ import { z } from "zod";
 import { type Facts, main, requirements } from "../../workflows/discovery";
 import type { Coverage, Discovery, Lead, Listing, Profile } from "./contracts";
 
-function cohortMask(row: Listing) {
+function cohortMask(row: Listing, year: number) {
   if (row.details?.open) return 3;
   if (!row.cohorts?.length) return "unknown" as const;
+  if (year !== 2027 && year !== 2028)
+    return row.cohorts.includes(year) ? ("yes" as const) : ("no" as const);
   return (
     (row.cohorts.includes(2027) ? 1 : 0) | (row.cohorts.includes(2028) ? 2 : 0)
   );
@@ -53,7 +55,7 @@ function encode(
       region: row.region,
       ...(legacy ? {} : evidence(row)),
       cohort: !legacy
-        ? cohortMask(row)
+        ? cohortMask(row, year)
         : row.cohorts === null
           ? "unknown"
           : row.cohorts.includes(year)

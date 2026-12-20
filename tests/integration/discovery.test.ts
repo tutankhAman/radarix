@@ -768,3 +768,36 @@ test("demo searches reopen in one session only", async () => {
 
   expect(invoke).toHaveBeenCalledTimes(1);
 });
+
+test.each([2026, 2027, 2028, 2029, 2030, 2031, 2032])(
+  "discovery checks the requested class of %i, including comparisons outside the original mask",
+  async (year) => {
+    const [row] = batch().listings;
+    if (!row) throw Error();
+    const details = {
+      state: "read",
+      closing: "rolling",
+      date: null,
+      open: false,
+      conflict: false,
+      findings: [],
+    } as const;
+    source.mockResolvedValueOnce({
+      ...batch(),
+      listings: [
+        { ...row, cohorts: [year], details: { ...details, findings: [] } },
+        {
+          ...row,
+          id: "jobicy:2",
+          url: "https://jobicy.com/jobs/2-example",
+          cohorts: [year + 1],
+          details: { ...details, findings: [] },
+        },
+      ],
+    });
+    const { result } = (await (
+      await call({ ...query(), profileId: `class-${year}` })
+    ).json()) as { result: Discovery };
+    expect(result.leads.map((l) => l.action)).toEqual(["likely", "excluded"]);
+  },
+);

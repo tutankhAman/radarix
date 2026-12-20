@@ -1,8 +1,10 @@
+import { years } from "../onboarding/profile";
 import type { DescriptionEvidence } from "./evidence";
 export const sources = ["jobicy", "himalayas"] as const;
 export type Source = (typeof sources)[number];
 export type Scope = "india" | "worldwide";
-export type Profile = "class-2027" | "class-2028";
+export type Profile = `class-${(typeof years)[number]}`;
+export const cohorts = years.map((year) => `class-${year}` as const);
 export type Evidence = "yes" | "no" | "unknown";
 export type Listing = {
   fitHash?: string;

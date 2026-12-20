@@ -3,6 +3,7 @@ import { isDemo } from "../routes/api/demo";
 import type { RadarEnv } from "../routes/api/radar";
 import {
   type Coverage,
+  cohorts,
   completeCoverage,
   type Discovery,
   type Listing,
@@ -20,7 +21,7 @@ function cutoff(row: Listing) {
 }
 const launch = z.strictObject({
   requestId: z.uuid(),
-  profileId: z.enum(["class-2027", "class-2028"]),
+  profileId: z.enum(cohorts),
   scope: z.enum(["india", "worldwide"]),
   snapshotId: z.uuid().optional(),
 });
