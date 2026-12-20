@@ -28,7 +28,6 @@ import {
   Decision,
   Drawer,
   JobDetails,
-  type Panel,
   RunHistory,
 } from "../dashboard/Details";
 import {
@@ -39,6 +38,7 @@ import {
   matchesSnapshot,
   reference,
 } from "../dashboard/model";
+import { useDashboardPanel } from "../dashboard/navigation";
 import { rank } from "./catalog";
 import type { Saved } from "./profile";
 
@@ -76,7 +76,7 @@ export function Shortlist({
   reset: () => void;
 }) {
   const { profile, ids, status } = data;
-  const [panel, show] = useState<Panel | null>(null);
+  const { panel, show } = useDashboardPanel();
   const [forget, ask] = useState(false);
   const [filter, setFilter] = useState<Filter>("All");
   const [query, setQuery] = useState("");

@@ -55,6 +55,13 @@ test("campus dashboard supports exploring evidence and replaying an unchanged ru
   await button("Close panel").click();
   await button("Review inbox").click();
   await expect(panel.locator("summary")).toHaveCount(result.reviewQueue.length);
+  await page.goBack();
+  await expect(panel).toBeHidden();
+  await expect(page.getByLabel("Search opportunities")).toHaveValue(
+    "Monsoon Grid",
+  );
+  await page.goForward();
+  await expect(panel).toContainText("Review inbox");
   await button("Close panel").click();
   await button("Run radar").click();
   await expect(
