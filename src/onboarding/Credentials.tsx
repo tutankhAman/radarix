@@ -1,7 +1,5 @@
 import { type SubmitEvent, useState } from "react";
-
-const minPasswordLength = 12;
-
+import { minPasswordLength } from "../lib/password";
 import { authenticate } from "./account";
 import { action, back, Flow, field, label, primary } from "./Flow";
 

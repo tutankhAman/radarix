@@ -79,8 +79,8 @@ test("registration opens onboarding immediately and logout returns to the guest 
   await page.getByRole("button", { name: "Set up my radar" }).click();
   await page.getByLabel(/^Username/).fill("robin");
   const password = page.getByLabel(/^Password/);
-  await expect(password).toHaveAccessibleDescription("At least 12 characters.");
-  await password.fill(crypto.randomUUID().slice(0, 12));
+  await expect(password).toHaveAccessibleDescription("At least 8 characters.");
+  await password.fill(crypto.randomUUID().slice(0, 8));
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByLabel("First name")).toBeVisible();
   await page.getByRole("button", { name: "Back" }).click();
