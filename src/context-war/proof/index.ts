@@ -29,6 +29,13 @@ function assess(
   policy: string[],
 ): Check {
   const { key, label, op, value } = clause;
+  if (clause.waived)
+    return {
+      label,
+      status: "pass",
+      detail: "The official amendment waives this requirement.",
+      ids: policy,
+    };
   const facts = sources.flatMap((r) =>
     r.facts
       .filter((f) => f.key === key)
@@ -110,7 +117,11 @@ function requirements(final: RecordInfo, ordered: RecordInfo[]) {
   const amendments = notices
     .filter((r) => !superseded.has(r.id))
     .flatMap((r) =>
-      r.clauses.map((clause) => ({ clause, policy: [final.id, r.id] })),
+      r.clauses
+        .filter(
+          (c) => !c.waived || final.clauses.some((rule) => rule.key === c.key),
+        )
+        .map((clause) => ({ clause, policy: [final.id, r.id] })),
     );
   return [
     ...final.clauses
@@ -128,6 +139,7 @@ function shortestCover(
 ) {
   const fixed = new Set(rules.flatMap((r) => r.policy));
   const groups = rules
+    .filter(({ clause }) => !clause.waived)
     .map(({ clause }) =>
       sources.filter((r) =>
         r.facts.some((f) => f.key === clause.key && f.value !== null),
@@ -246,6 +258,6 @@ export function prove({ packet, records }: Extracted): Review {
     : "eligible";
   const summary = blocker
     ? `${blocker.label} · ${blocker.detail}`
-    : "Official records confirm every requirement in the final policy.";
+    : "Official records confirm all applicable requirements.";
   return { ...base, checks, decision, evidence, summary };
 }

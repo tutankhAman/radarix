@@ -88,7 +88,7 @@ export function segments(text: string) {
       " ",
     )
     .replace(
-      /\b(?:sem(?:ester)?|term|roll (?:no\.?|number)|year)\s*[:#-]?\s*\d+\b/gi,
+      /\b(?:sem(?:ester)?|term|roll (?:no\.?|number)|(?:student )?id|year)\s*[:#-]?\s*\d+\b/gi,
       " ",
     )
     .replace(/[,;]\s*(?=(?:(?:corrected|revised|updated) to|now)\s+\d)/gi, " ")

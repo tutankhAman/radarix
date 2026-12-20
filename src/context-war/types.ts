@@ -49,6 +49,7 @@ export type Review = Answer & {
   records: { id: string; reason: string; quote: string }[];
 };
 export type Clause = {
+  waived?: boolean;
   key: string;
   op: ">=" | ">" | "<=" | "<" | "=" | "in" | "not_in";
   value: number | string | string[];

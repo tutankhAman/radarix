@@ -134,10 +134,21 @@ function categories(
   }
 }
 
-export function parse(text: string, isRule: boolean) {
+export function parse(text: string, isRule: boolean, amendment = false) {
   const clauses: Clause[] = [],
     facts: Fact[] = [];
   for (const piece of segments(text)) {
+    if (
+      amendment &&
+      /\b(?:waived|removed|dropped|no longer required)\b/i.test(piece) &&
+      !/\b(?:not|never|if|unless|may|might)\b/i.test(piece)
+    ) {
+      for (const { key, label, pattern } of fields) {
+        if (pattern.test(piece))
+          clauses.push({ key, label, op: "=", value: "waived", waived: true });
+      }
+      continue;
+    }
     if (
       isRule &&
       /\b(?:optional|not (?:required|mandatory|necessary)|preferred|waived)\b/i.test(

@@ -36,7 +36,29 @@ export function extract(packet: Packet): Extracted {
     const kind = identify(body, target, linked);
     const isRule = kind === "final" || kind === "draft" || kind === "amendment";
     const data =
-      kind === "other" ? { clauses: [], facts: [] } : parse(body, isRule);
+      kind === "other"
+        ? { clauses: [], facts: [] }
+        : parse(body, isRule, kind === "amendment");
+    if (
+      kind === "correction" &&
+      linked === "student" &&
+      !data.facts.length &&
+      supersedes.length === 1
+    ) {
+      const prior = input.find((r) => r.id === supersedes[0]);
+      const original = prior && parse(prior.body, false).facts;
+      // Only inherit a field when there is exactly one possible referent.
+      const key = original?.length === 1 ? original[0]?.key : undefined;
+      const value = body.match(
+        /\b(?:value|corrected to|should read|now reads)\s*(?:is|:|=)?\s*(\d+(?:\.\d+)?)\b/i,
+      )?.[1];
+      if (
+        key &&
+        value &&
+        ["cgpa", "backlogs", "attendance", "percentage"].includes(key)
+      )
+        data.facts.push({ key, value: Number(value) });
+    }
     return {
       id,
       kind,

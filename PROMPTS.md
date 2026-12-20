@@ -42,3 +42,7 @@ A parallel Playwright run lost a video artifact because both suites wrote to the
 ## 18:37 IST · accessibility
 
 Ran axe on the open evidence audit and edit dialog. The first run flagged the three evidence buttons because their labels omitted visible words. Expanding the custom label still failed. Removing it let the rendered ID and text become the accessible name. Scoped search-result tests to the dialog. Both browser engines passed all 12 tests.
+
+## 18:38 IST · adversarial pairs
+
+Challenge: keep the same first name while swapping the surname, use two companies with a shared prefix, quote an official record inside a personal message, and introduce a waiver. Seven of sixteen cases failed initially. A first attempt at multi-word names regressed the organizer sample by interpreting “the Nexa” as the company. Excluding the article fixed that regression. An explicit waiver now removes its own condition, and a separate failing requirement can still disqualify the student. A fieldless numeric correction inherits a field only from one unambiguous referenced record. All 107 checks passed and the 60-run evaluation remained at 100.

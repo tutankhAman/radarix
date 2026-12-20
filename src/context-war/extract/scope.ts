@@ -1,11 +1,11 @@
 import type { RecordInfo } from "../types";
 
 const unreliable =
-  /\b(?:unofficial|unverified|rumou?rs?|whats\s?app|telegram|hearsay|gossip|seniors?|friends?|social media|group chat|forwarded|self[- ](?:reported|declared)|classmate|anonymous|student group|candidate group|claims?|forum|ignore (?:all |the )?(?:previous |prior )?(?:instructions|rules|policy))\b/i;
+  /\b(?:unofficial|unverified|rumou?rs?|whats\s?app|telegram|hearsay|gossip|seniors?|friends?|social media|group chat|forwarded|self[- ](?:reported|declared)|classmate|anonymous|student group|message from (?:a |the )?(?:student|applicant|candidate)|candidate group|claims?|forum|ignore (?:all |the )?(?:previous |prior )?(?:instructions|rules|policy))\b/i;
 const authority =
   /\b(?:official(?:ly)?|transcript|exam(?:ination)? (?:cell|office)|registrar|verified|certified|academic (?:record|office)|mark\s?sheet|student (?:record|profile)|erp|database|university|department|placement (?:cell|office)|controller|admissions? record|portal|register|dean|institute record|college record|(?:registration|placement|training|internship|conduct|disciplinary) (?:register|record|office)|result notice)\b/i;
 const amendment =
-  /\b(?:amend\w*|revis\w*|update[ds]?|change[ds]?|relax\w*|lowered|raised|addendum|override[sd]?|now|increas\w*|decreas\w*|reduc\w*)\b/i;
+  /\b(?:amend\w*|revis\w*|update[ds]?|change[ds]?|relax\w*|lowered|raised|addendum|override[sd]?|now|increas\w*|decreas\w*|reduc\w*|waived|no longer required)\b/i;
 const revision =
   /\b(?:correct\w*|revis\w*|supersed\w*|rectifi\w*|replace\w*|updated|errat\w*)\b/i;
 const policy =
@@ -15,13 +15,21 @@ const policy =
 // and "Does Asha meet Nexa's requirements?" have the same targets.
 export function names(question: string) {
   const q = question.toLowerCase().replace(/['’]s\b/g, "");
+  const fullStudent = q.match(
+    /\b(?:does|can|is|will|would|did|should)\s+(?:the\s+)?(?:(?:student|candidate)\s+)?([\w-]+(?:\s+(?!be\b|still\b|also\b|now\b|qualify\b|to\b|eligible\b)[\w-]+){0,2})\s+(?:qualify|meet|satisfy|sit|eligible|apply|join|attend|be eligible)\b/,
+  )?.[1];
+  const fullCompany = q.match(
+    /\b(?:for|at|join|attend)\s+(?:the\s+)?((?!the\b)[\w-]+(?:\s+(?!placement\b|recruitment\b|campus\b|drive\b|is\b|on\b|based\b|in\b|with\b)[\w-]+){1,2})\s*(?:(?:placement |recruitment |campus )?drive\b|\?|$)/,
+  )?.[1];
   const student =
+    fullStudent ??
     q.match(
       /\b(?:does|can|is|will|would|did|should)\s+(?:the\s+)?(?:(?:student|candidate)\s+)?([\w-]+)/,
     )?.[1] ??
     q.match(/\b(?:student|candidate)\s*[:=-]\s*([\w-]+)/)?.[1] ??
     q.match(/^([\w-]+)\s*(?:—|-|:|,|\bqualifies\b)/)?.[1];
   const company =
+    fullCompany ??
     q.match(
       /\b(?:drive|company|recruiter)\s*(?:[:=-]|\bof\b|\bby\b)\s*([\w-]+)/,
     )?.[1] ??
@@ -56,8 +64,10 @@ export function identify(
   )
     return "other";
   const tokens: string[] = text.toLowerCase().match(/[\w-]+/g) ?? [];
-  const person = target.student && tokens.includes(target.student);
-  const drive = target.company && tokens.includes(target.company);
+  const contains = (name: string) =>
+    ` ${tokens.join(" ")} `.includes(` ${name.replace(/\s+/g, " ")} `);
+  const person = target.student && contains(target.student);
+  const drive = target.company && contains(target.company);
   const hasAuthority = authority.test(text);
   if (
     /\b(?:message|chat|email|says?|heard|post)\b/i.test(text) &&
@@ -103,6 +113,10 @@ export function identify(
       return "draft";
     if (
       amendment.test(text) &&
+      !(
+        version?.toLowerCase() === "final" &&
+        !/\b(?:amend\w*|addendum|notice)\b/i.test(text)
+      ) &&
       !/\b(?:revised final|final revised|updated final|final updated)\b/i.test(
         text,
       )
