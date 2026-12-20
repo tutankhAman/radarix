@@ -3,7 +3,10 @@ import { fixture } from "../workflows/nodes/echo";
 
 const run = { id: z.uuid() };
 const step = { index: z.int().min(0).max(100) };
-const success = { status: z.literal("succeeded"), error: z.null().optional() };
+const success = {
+  status: z.literal("succeeded"),
+  error: z.literal("").nullish(),
+};
 const event = z.discriminatedUnion("object", [
   z.object({ object: z.literal("run.started"), ...run }),
   z.object({ object: z.literal("step.started"), ...step }),

@@ -80,3 +80,11 @@ test.each([-1, "2", null])(
     ).rejects.toThrow();
   },
 );
+test("published completions use an empty error string", async () => {
+  expect(await collect(start, { ...end, error: "" }, done)).toEqual(
+    await collect(start, end, done),
+  );
+  await expect(
+    collect(start, { ...end, error: "upstream failure" }, done),
+  ).rejects.toThrow();
+});
