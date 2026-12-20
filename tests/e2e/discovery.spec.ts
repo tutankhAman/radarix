@@ -381,7 +381,7 @@ test("access denial, rate limiting and a disabled backend never auto-start a sea
   );
   await expect(page.getByRole("link", { name: "Evaluation" })).toHaveAttribute(
     "href",
-    "/",
+    "/archive",
   );
   await expect(page.getByText("server diagnostics")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Retry request" })).toHaveCount(

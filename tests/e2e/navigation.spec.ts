@@ -77,7 +77,7 @@ test("an interrupted stream offers a read-only lookup without starting another r
       json: { result: { ...result, requestId, runId, archiveStatus: "saved" } },
     });
   });
-  await page.goto("/");
+  await page.goto("/archive");
   await page.getByRole("button", { name: "Run radar" }).click();
   await page.getByRole("button", { name: "Check saved result" }).click();
   await expect(page.getByText("Saved run", { exact: true })).toBeVisible();

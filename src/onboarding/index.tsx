@@ -1,0 +1,192 @@
+import { useRef, useState } from "react";
+import { call } from "../archive/api";
+import { Live } from "../archive/Live";
+import { action, primary, warning } from "../archive/styles";
+import type { Progress } from "../lib/live";
+import { campusIds } from "./catalog";
+import { Brand, Landscape } from "./Illustration";
+import {
+  blank,
+  claimRequest,
+  clearRequest,
+  type Profile,
+  readSaved,
+  type Saved,
+  sample,
+  save,
+} from "./profile";
+import { Setup } from "./Setup";
+import { Shortlist } from "./Shortlist";
+
+export function Onboarding() {
+  const [data, setData] = useState(readSaved);
+  const [editing, edit] = useState(false);
+  const [busy, wait] = useState(false);
+  const [progress, report] = useState<Progress | null>(null);
+  const [notice, warn] = useState("");
+  const pending = useRef({ personal: "", sample: "" });
+  const active = useRef(false);
+  function store(next: Saved | null) {
+    const stored = save(next, next?.sample ?? data?.sample ?? false);
+    setData(!next && stored && data?.sample ? readSaved() : next);
+    warn(
+      stored
+        ? ""
+        : next
+          ? "Storage is unavailable. Changes only last until this page reloads."
+          : "This browser blocked removal. Clear site data before leaving this device.",
+    );
+    edit(false);
+    window.scrollTo(0, 0);
+  }
+  async function launch(profile: Profile, isSample = false) {
+    if (active.current) return;
+    active.current = true;
+    const slot = isSample ? "sample" : "personal";
+    pending.current[slot] ||= claimRequest(isSample);
+    report(null);
+    wait(true);
+    window.scrollTo(0, 0);
+    let next: Saved = {
+      profile,
+      sample: isSample,
+      ids: data?.sample === isSample ? data.ids : [],
+      status: "unavailable",
+    };
+    save(next, isSample);
+    try {
+      const { result } = await call(
+        {
+          kind: "start",
+          caseId: "multiple-match",
+          requestId: pending.current[slot],
+        },
+        report,
+      );
+      if (result.status !== "unavailable")
+        next = { ...next, ids: campusIds(result), status: result.status };
+      pending.current[slot] = "";
+      clearRequest(isSample);
+    } catch {
+      // An interrupted workflow may already have run. Retry with the same request ID.
+    } finally {
+      store(next);
+      active.current = false;
+      wait(false);
+    }
+  }
+  return (
+    <div className="min-h-dvh bg-[#f8faf6] text-[#15372e] selection:bg-[#ceecd7]">
+      <header className="mx-auto flex min-h-20 max-w-[1240px] flex-wrap items-center justify-between gap-2 px-5 sm:px-10">
+        <Brand />
+        <nav className="flex items-center gap-1 text-sm font-semibold text-[#006556] sm:gap-5">
+          {data && !editing && !busy && (
+            <a href="/discover" className="py-3 hover:underline">
+              Live discovery
+            </a>
+          )}
+          <a
+            href="/judge"
+            className="inline-flex min-h-11 items-center gap-2 hover:underline"
+          >
+            Judge evaluation <span aria-hidden="true">↗</span>
+          </a>
+        </nav>
+      </header>
+      {notice && (
+        <div role="alert" className={`${warning} mx-auto max-w-[740px]`}>
+          {notice}
+        </div>
+      )}
+      {busy ? (
+        <main className="mx-auto max-w-[720px] px-5 pt-[12vh]">
+          <h1 className="text-3xl font-semibold tracking-tight">
+            Preparing your shortlist
+          </h1>
+          <div role="status" className="mt-6 rounded-xl bg-[#e1f2ec] p-5">
+            {progress ? (
+              <Live progress={progress} />
+            ) : (
+              "Connecting to Xpectrum…"
+            )}
+          </div>
+        </main>
+      ) : editing ? (
+        <Setup
+          initial={data?.profile ?? blank}
+          editing={!!data}
+          cancel={() => {
+            edit(false);
+            window.scrollTo(0, 0);
+          }}
+          finish={(p) =>
+            data ? store({ ...data, profile: p }) : void launch(p)
+          }
+        />
+      ) : data ? (
+        <Shortlist
+          key={data.sample ? "sample" : "personal"}
+          data={data}
+          trySample={() => void launch(sample, true)}
+          edit={() => {
+            edit(true);
+            window.scrollTo(0, 0);
+          }}
+          refresh={() => void launch(data.profile, data.sample)}
+          reset={() => {
+            pending.current[data.sample ? "sample" : "personal"] = "";
+            clearRequest(data.sample);
+            store(null);
+          }}
+        />
+      ) : (
+        <main className="mx-auto grid max-w-[1240px] items-center gap-8 px-5 pt-3 pb-10 sm:px-10 sm:pt-10 lg:min-h-[calc(100dvh-120px)] lg:grid-cols-[1fr_1fr] lg:gap-14 lg:pt-0">
+          <div className="lg:pl-4">
+            <p className="flex items-center gap-2 text-sm font-semibold tracking-wide text-[#006556]">
+              <span className="size-2 rounded-full bg-[#168362]" /> Student
+              opportunity radar
+            </p>
+            <h1 className="mt-5 text-[clamp(44px,6vw,82px)] leading-[1.01] font-semibold tracking-[-.065em]">
+              Find your next
+              <br />
+              <span className="font-serif font-normal tracking-[-.05em] text-[#006556] italic">
+                opportunity.
+              </span>
+            </h1>
+            <p className="mt-6 max-w-[420px] text-[17px] leading-relaxed text-[#486158] sm:text-lg">
+              Tell Sprout what you’re looking for. Get a shortlist of
+              internships, jobs and programs that fit your graduation year and
+              interests.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                className={`${primary} w-full sm:w-auto`}
+                onClick={() => edit(true)}
+              >
+                Set up my radar <span aria-hidden="true">→</span>
+              </button>
+              <button
+                type="button"
+                className={
+                  action +
+                  " w-full border border-[#96b4ab] px-4 hover:bg-[#eaf4ee] sm:w-auto"
+                }
+                onClick={() => void launch(sample, true)}
+              >
+                Use sample profile
+              </button>
+            </div>
+            <p className="mt-5 max-w-[410px] text-sm leading-6 text-[#50625c]">
+              Try Mira’s sample profile for the class of 2027. All listings are
+              fictional. No sign-in required.
+            </p>
+          </div>
+          <div className="aspect-[1.5] overflow-hidden rounded-[32px] bg-[#b6dacc] sm:aspect-[1.8] lg:aspect-square lg:rounded-[56px]">
+            <Landscape />
+          </div>
+        </main>
+      )}
+    </div>
+  );
+}

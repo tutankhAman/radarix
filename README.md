@@ -4,7 +4,9 @@
 
 Five listings arrive for the class of 2027. Only one is ready to recommend. Sprout shows which one, accounts for every other listing and keeps the original decision when a reviewer supplies missing evidence.
 
-**Evaluation** opens by default. The public Xpectrum import and daily Morning run use the fixed synthetic cases.
+**Evaluation** opens at `/judge`. The public Xpectrum import and daily Morning run use the fixed synthetic cases.
+
+[Set up a personal radar](https://sprout-radar-probe.tutankhaman.workers.dev/) or choose **Use sample profile** for a one-click tour. The [personal shortlist](docs/onboarding.md) combines compatible campus results with 72 clearly labeled practice listings. Preferences stay in this browser.
 
 For a larger example, choose **Campus roundup · 48 listings** in Next scenario or run `multiple-match` in Xpectrum. The [official-style feed](https://sprout-radar-probe.tutankhaman.workers.dev/api/feeds/multiple-match/A) and [community feed](https://sprout-radar-probe.tutankhaman.workers.dev/api/feeds/multiple-match/B) contain fictional data. See [how to check all seven criteria](docs/demo.md#seven-checks).
 
@@ -50,7 +52,7 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-Open `http://localhost:5173/` for Evaluation or `http://localhost:5173/discover` for Live discovery. Edit [Archive.tsx](src/archive/Archive.tsx) or [the discovery page](src/discovery/ui/index.tsx). Vite refreshes React and Tailwind on save.
+Open `http://localhost:5173/` for [onboarding](src/onboarding/index.tsx), `http://localhost:5173/judge` for Evaluation or `http://localhost:5173/discover` for Live discovery. Edit [Archive.tsx](src/archive/Archive.tsx) or [the discovery page](src/discovery/ui/index.tsx). Vite refreshes React and Tailwind on save.
 
 The dev server forwards `/api/` requests to the live demo. Starting Vite and editing components require no credentials. Searches and AI checks use real services and can spend credits.
 

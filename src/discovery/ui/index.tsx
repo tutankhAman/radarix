@@ -50,7 +50,7 @@ function Masthead({ reset }: { reset: (() => void) | null }) {
         aria-label="Mode"
       >
         <a
-          href="/"
+          href="/archive"
           className="inline-flex min-h-11 items-center rounded-lg px-3 text-[15px] font-semibold text-[#006556] hover:bg-[#e1f2ec]"
         >
           Evaluation
