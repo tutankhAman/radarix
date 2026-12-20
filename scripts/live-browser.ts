@@ -21,7 +21,7 @@ for (const browserType of [chromium, webkit]) {
       viewport,
       recordVideo: { dir, size: viewport },
     });
-    await page.goto(origin);
+    await page.goto(`${origin}/probe`);
     if (new URL(page.url()).origin !== origin)
       throw Error("Unexpected preview origin");
     await page.getByLabel("Access token").fill(token);

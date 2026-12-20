@@ -142,6 +142,9 @@ test("review a linked run, preserve evidence on conflict and reopen after refres
   await page.getByLabel("Operator token").fill(token);
   await page.getByRole("button", { name: "Open saved run" }).click();
   await expect(page.getByText(/Held → Shortlisted.*2/)).toBeVisible();
+  await page.getByRole("button", { name: "History", exact: true }).click();
+  await page.goBack();
+  await expect(page.getByText(/Held → Shortlisted.*2/)).toBeVisible();
   await page.getByRole("button", { name: "Open original" }).click();
   await expect(
     page.getByRole("heading", { name: "1 opportunity for your class" }),

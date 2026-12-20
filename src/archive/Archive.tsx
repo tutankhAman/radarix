@@ -1,5 +1,6 @@
 import { type SubmitEvent, useRef, useState } from "react";
 import { scenarios } from "../contracts/feed";
+import type { Progress } from "../lib/live";
 import {
   AccessDenied,
   call,
@@ -19,6 +20,8 @@ import {
   Output,
   Sheet,
 } from "./Briefing";
+import { Comparison, Live } from "./Live";
+import { useNavigation, type View } from "./navigation";
 import { action, field, headingClass, label, primary, warning } from "./styles";
 
 const selectStyle = `${field} cursor-pointer appearance-none bg-[url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%3E%3Cpath%20d='M3%206L8%2011L13%206'%20fill='none'%20stroke='%23006556'%20stroke-width='2'/%3E%3C/svg%3E")] bg-size-[16px] bg-position-[right_12px_center] bg-no-repeat pr-10 forced-colors:appearance-auto`;
@@ -211,6 +214,10 @@ export function Archive() {
   );
   const [sheet, setSheet] = useState<Item | "json" | null>(null);
   const [busy, setBusy] = useState("");
+  const [interrupted, setInterrupted] = useState<string | null>(null);
+  const [progress, setProgress] = useState<Progress | null>(null);
+  const [baseline, setBaseline] = useState<Run | null>(null);
+  const [animate, setAnimate] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [signedIn, setSignedIn] = useState(false);
@@ -220,7 +227,23 @@ export function Archive() {
   const run = reply?.result ?? null;
   const newest = entries[0];
   const child = entries.find((e) => e.parentRunId === run?.runId);
-  async function execute(task: Parameters<typeof call>[1]) {
+  const navigation = useNavigation((destination) => {
+    setAnimate(false);
+    setReply(destination.reply);
+    setView(destination.view);
+    setSheet(destination.sheet);
+    setBaseline(destination.baseline);
+    setOriginal(destination.original);
+    setError("");
+    setMessage("");
+  });
+  function navigate(section: View, item: Item | "json" | null = null) {
+    navigation.push({ view: section, sheet: item, reply, baseline, original });
+    setView(section);
+    setSheet(item);
+  }
+  const inspect = (item: Item) => navigate(view, item);
+  async function execute(task: Parameters<typeof call>[1], compare = false) {
     if (busy) return;
     if (!signedIn) {
       const value = password.current?.value.trim();
@@ -233,6 +256,8 @@ export function Archive() {
     }
     setError("");
     setMessage("");
+    let activeRun: string | null = null;
+    setInterrupted(null);
     setBusy(
       {
         load: "Opening saved run…",
@@ -249,9 +274,49 @@ export function Archive() {
         pending.current.set(key, requestId);
         task = { ...task, requestId };
       }
-      const response = await call(token.current, task);
+      const response = await call(token.current, task, (state) => {
+        activeRun = state.runId;
+        setProgress(state);
+      });
       if (key) pending.current.delete(key);
+      if (task.kind === "load")
+        for (const [identity, id] of pending.current)
+          if (id === response.result.requestId)
+            pending.current.delete(identity);
       const next = response.result;
+      setAnimate(task.kind === "start" || task.kind === "review");
+      const comparison = compare
+        ? run
+        : task.kind === "retry"
+          ? baseline
+          : null;
+      let parent: Run | null = null;
+      if (next.parentRunId) {
+        if (run?.runId === next.parentRunId) parent = run;
+        else if (original?.runId === next.parentRunId) parent = original;
+        else
+          try {
+            parent = (
+              await call(token.current, {
+                kind: "load",
+                runId: next.parentRunId,
+              })
+            ).result;
+          } catch {
+            setError(
+              "Couldn’t open the original for comparison. The revised result is available below.",
+            );
+          }
+      }
+      setOriginal(parent);
+      navigation.push({
+        view: "Briefing",
+        sheet: null,
+        reply: response,
+        baseline: comparison,
+        original: parent,
+      });
+      setBaseline(comparison);
       setReply(response);
       setSignedIn(true);
       setView("Briefing");
@@ -267,24 +332,10 @@ export function Archive() {
           );
         }
       }
-      if (next.parentRunId) {
-        const parentId = next.parentRunId;
-        if (run?.runId === parentId) setOriginal(run);
-        else if (original?.runId !== parentId) {
-          try {
-            setOriginal(
-              (await call(token.current, { kind: "load", runId: parentId }))
-                .result,
-            );
-          } catch {
-            setError(
-              "Couldn’t open the original for comparison. The revised result is available below.",
-            );
-          }
-        }
-      }
     } catch (e) {
+      setInterrupted(activeRun);
       if (e instanceof AccessDenied) {
+        navigation.clear();
         token.current = "";
         setSignedIn(false);
       }
@@ -294,6 +345,7 @@ export function Archive() {
           : "We lost the connection. Try the same request again to recover its result.",
       );
     } finally {
+      setProgress(null);
       setBusy("");
     }
   }
@@ -336,7 +388,7 @@ export function Archive() {
                 className="min-h-11 cursor-pointer rounded-md px-3.5 py-2.5 text-[15px] font-semibold text-[#006556] enabled:hover:bg-[#e1f2ec] aria-[current=page]:bg-[#e1f2ec] aria-[current=page]:inset-shadow-[0_-2px_#006556] disabled:cursor-default disabled:text-[#50625c]"
                 aria-current={name === view ? "page" : undefined}
                 disabled={name === "Review" && !run}
-                onClick={() => setView(name)}
+                onClick={() => navigate(name)}
               >
                 {name}
               </button>
@@ -347,6 +399,9 @@ export function Archive() {
               className={action}
               type="button"
               onClick={() => {
+                navigation.clear();
+                pending.current.clear();
+                setBaseline(null);
                 token.current = "";
                 setSignedIn(false);
                 setReply(null);
@@ -370,6 +425,14 @@ export function Archive() {
             {run ? local(run.referenceTime) : "18 Dec 2026 · 09:00 IST"}{" "}
             {run && ` · ${run.profileId.replace("class-", "Class of ")}`}
           </div>
+          <a
+            className={action}
+            href="https://cloud.xpectrum.dev/agents/99fb6110-872e-4d62-9a92-b8ced8190ac7/flow"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Inspect Xpectrum flow ↗
+          </a>
           {run && (
             <>
               <strong>
@@ -378,7 +441,7 @@ export function Archive() {
               <button
                 className={action}
                 type="button"
-                onClick={() => setSheet("json")}
+                onClick={() => navigate(view, "json")}
               >
                 View JSON
               </button>
@@ -455,12 +518,30 @@ export function Archive() {
               Open saved run
             </button>
           )}
+          {run?.caseId === "morning-five" && run.archiveStatus === "saved" && (
+            <button
+              className={action}
+              type="button"
+              onClick={() =>
+                execute(
+                  {
+                    kind: "start",
+                    caseId: "class-2028",
+                    requestId: crypto.randomUUID(),
+                  },
+                  true,
+                )
+              }
+            >
+              Run comparison · 2028
+            </button>
+          )}
           <button
             id="ar-run"
             type="submit"
             className={newest && !run ? action : primary}
           >
-            Run radar
+            {busy ? "Running…" : "Run radar"}
           </button>
         </form>
         <div
@@ -469,7 +550,11 @@ export function Archive() {
           }
           role="status"
         >
-          {busy || message}
+          {progress ? (
+            <Live key={progress.runId} progress={progress} />
+          ) : (
+            busy || message
+          )}
         </div>
         {error && (
           <div
@@ -477,6 +562,15 @@ export function Archive() {
             className="my-4 rounded-lg bg-[#fceae8] px-5 py-4 text-[#a1282c]"
           >
             {error}
+            {interrupted && (
+              <button
+                type="button"
+                className={action}
+                onClick={() => open(interrupted)}
+              >
+                Check saved result
+              </button>
+            )}
           </div>
         )}
         {busy && run && <strong>Previous run</strong>}
@@ -534,21 +628,29 @@ export function Archive() {
           ) : (
             run && (
               <>
+                {baseline && run.caseId === "class-2028" && (
+                  <Comparison
+                    before={baseline}
+                    after={run}
+                    open={() => open(baseline.runId)}
+                  />
+                )}
                 <Changes run={run} original={original} open={open} />
                 <div className="mt-5 grid grid-cols-1 items-start gap-6 sm:mt-9 min-[960px]:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[208px_minmax(0,1fr)_30%]">
                   <Feeds run={run} />
                   {view === "Briefing" ? (
                     <Briefing
+                      animate={animate && !busy}
                       key={run.runId}
                       run={run}
-                      inspect={setSheet}
-                      review={() => setView("Review")}
+                      inspect={inspect}
+                      review={() => navigate("Review")}
                     />
                   ) : (
                     <Review
                       key={run.runId}
                       run={run}
-                      inspect={setSheet}
+                      inspect={inspect}
                       open={open}
                       child={child?.runId}
                       save={(value, evidence) =>
@@ -572,7 +674,7 @@ export function Archive() {
       {sheet && run && (
         <Sheet
           title={sheet === "json" ? "Run output" : "Source evidence"}
-          close={() => setSheet(null)}
+          close={() => history.back()}
         >
           {sheet === "json" ? (
             <Output run={run} />

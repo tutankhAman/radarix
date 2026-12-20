@@ -1,4 +1,9 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { MergeTrace } from "../features/motion/MergeTrace";
+import {
+  revealSheet,
+  useBriefingMotion,
+} from "../features/motion/useBriefingMotion";
 import type { Item, Run } from "./api";
 import { action as buttonStyle, headingClass, label, warning } from "./styles";
 
@@ -105,24 +110,66 @@ export function Sheet({
   close: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  const exit = useRef<Animation | null>(null);
+  function dismiss() {
     const element = ref.current;
-    element?.showModal();
-    return () => element?.close();
+    if (!element || exit.current) return;
+    if (
+      matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !element.animate
+    ) {
+      close();
+      return;
+    }
+    const leave = element.animate(
+      [
+        { opacity: 1, transform: "none" },
+        { opacity: 0, transform: "translateY(12px)" },
+      ],
+      { id: "radar-dismiss", duration: 140, easing: "ease-in" },
+    );
+    exit.current = leave;
+    leave.onfinish = close;
+    leave.oncancel = close;
+  }
+
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const trigger = document.activeElement;
+    const cancelExit = () => exit.current?.cancel();
+    window.addEventListener("resize", cancelExit);
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    reduced.addEventListener("change", cancelExit);
+    element.showModal();
+    const cancel = revealSheet(element);
+    return () => {
+      cancel();
+      window.removeEventListener("resize", cancelExit);
+      reduced.removeEventListener("change", cancelExit);
+      if (exit.current) {
+        exit.current.onfinish = null;
+        exit.current.oncancel = null;
+        exit.current.cancel();
+      }
+      element.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected)
+        trigger.focus({ preventScroll: true });
+    };
   }, []);
   return (
     <dialog
-      className="m-auto h-dvh max-h-dvh w-full max-w-full overflow-y-auto bg-white px-4 pb-5 text-[#172724] backdrop:bg-[#0e26237a] motion-safe:transition-[opacity,translate] motion-safe:duration-180 motion-safe:starting:translate-y-3 motion-safe:starting:opacity-0 sm:h-auto sm:max-h-[90dvh] sm:w-[94vw] sm:max-w-[820px] sm:rounded-xl sm:px-6 sm:pb-6"
+      className="m-auto h-dvh max-h-dvh w-full max-w-full overflow-y-auto bg-white px-4 pb-5 text-[#172724] backdrop:bg-[#0e26237a] sm:h-auto sm:max-h-[90dvh] sm:w-[94vw] sm:max-w-[820px] sm:rounded-xl sm:px-6 sm:pb-6"
       ref={ref}
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault();
-        close();
+        dismiss();
       }}
     >
       <div className="sticky top-0 flex flex-wrap items-center justify-between gap-4 border-b border-[#d7ded8] bg-white py-3">
         <h2 className="text-[19px] font-semibold tracking-tight">{title}</h2>
-        <button className={buttonStyle} type="button" onClick={close}>
+        <button className={buttonStyle} type="button" onClick={dismiss}>
           Close ×
         </button>
       </div>
@@ -170,6 +217,7 @@ export function Evidence({ run, item }: { run: Run; item: Item }) {
 }
 const groups = ["shortlisted", "held", "excluded", "merged"] as const;
 export function Briefing({
+  animate = false,
   run,
   inspect,
   review,
@@ -177,7 +225,9 @@ export function Briefing({
   run: Run;
   inspect: (item: Item) => void;
   review: () => void;
+  animate?: boolean;
 }) {
+  const { list, decisions } = useBriefingMotion(run, animate);
   const [filter, setFilter] = useState<Item["action"] | null>(null);
   return (
     <>
@@ -192,13 +242,16 @@ export function Briefing({
         {run.status === "partial" ? (
           <p className={warning}>Partial results · 1 of 2 feeds available</p>
         ) : null}
-        <ol>
+        <ol ref={list}>
           {run.shortlist.map((item, i) => {
-            const count = run.records.filter(
+            const members = run.records.filter(
               (m) => m.canonicalId === item.canonicalId,
-            ).length;
+            );
+            const count = members.length;
+            const mirror = members.find((m) => m.action === "merged");
             return (
               <li
+                data-key={item.key}
                 className="grid grid-cols-1 border-t border-[#d7ded8] py-4 sm:grid-cols-[34px_minmax(0,1fr)] sm:gap-2.5"
                 key={item.key}
               >
@@ -218,6 +271,7 @@ export function Briefing({
                     {item.deadline ? local(item.deadline) : "Unknown"}
                   </p>
                   <p className="mt-4">{item.whyItFits}</p>
+                  {mirror && <MergeTrace winner={item} mirror={mirror} />}
                   <div className="mt-2 flex flex-wrap items-center gap-x-2 [&_button:first-child]:pl-0 [&_strong]:text-sm [&_strong]:text-[#006556] sm:[&_strong]:ml-auto">
                     <button
                       className={buttonStyle}
@@ -262,7 +316,10 @@ export function Briefing({
         )}
       </div>
       {run.status !== "unavailable" && (
-        <aside className="min-w-0 rounded-xl border border-[#d7ded8] bg-white p-6 [&_p]:mt-2 [&_p]:mb-4 [&_p]:text-[#50625c]">
+        <aside
+          ref={decisions}
+          className="min-w-0 rounded-xl border border-[#d7ded8] bg-white p-6 [&_p]:mt-2 [&_p]:mb-4 [&_p]:text-[#50625c]"
+        >
           <h2 className="text-[19px] font-semibold tracking-tight">
             Decisions
           </h2>
@@ -273,7 +330,7 @@ export function Briefing({
             const rows = run.records.filter((r) => r.action === action);
             const open = filter === action;
             return (
-              <div key={action}>
+              <div key={action} data-outcome={action}>
                 <button
                   type="button"
                   className="flex w-full cursor-pointer items-center gap-3 border-t border-[#d7ded8] px-1 py-3.5 text-left text-[15px] font-semibold text-[#006556] enabled:hover:bg-[#e1f2ec] disabled:cursor-default disabled:text-[#50625c] [&_strong]:text-lg [&_span]:ml-auto"

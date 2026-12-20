@@ -3,6 +3,7 @@ import { z } from "zod";
 import { scenarios } from "../../../contracts/feed";
 import { type Review, type Snapshot, Store } from "../../../db/store";
 import type { Bindings } from "../runs";
+import { liveResponse } from "./live";
 import { type Pending, seal, unseal } from "./retry";
 import { schedule } from "./schedule";
 import { validateRun } from "./validate";
@@ -71,7 +72,7 @@ async function save(
     );
   }
 }
-async function invoke(key: string, caseId: string) {
+async function invoke(key: string, caseId: string, stream: boolean) {
   const response = await fetch("https://cloud.xpectrum.dev/v1/runs", {
     method: "POST",
     redirect: "error",
@@ -83,11 +84,11 @@ async function invoke(key: string, caseId: string) {
     body: JSON.stringify({
       user: "sprout-radar",
       variables: { caseId },
-      stream: false,
+      stream,
     }),
   });
   if (!response.ok) throw Error("Workflow unavailable");
-  return validateRun(await response.json(), caseId);
+  return response;
 }
 async function handle(req: Request, env: RadarEnv, path: string) {
   const { PROBE_TOKEN, RADAR_API_KEY, DB, ARCHIVE_SECRET, LIMIT } = env;
@@ -195,7 +196,25 @@ async function handle(req: Request, env: RadarEnv, path: string) {
       await store.release(owner, requestId);
       return fail(429);
     }
-    const result = await invoke(RADAR_API_KEY, caseId);
+    const stream =
+      path === "/api/runs" &&
+      req.headers.get("accept")?.toLowerCase() === "application/x-ndjson";
+    const response = await invoke(RADAR_API_KEY, caseId, stream);
+    if (stream) {
+      if (
+        !response.body ||
+        response.headers
+          .get("content-type")
+          ?.split(";")[0]
+          ?.trim()
+          .toLowerCase() !== "text/event-stream"
+      )
+        throw Error("Expected event stream");
+      return liveResponse(response.body, requestId, caseId, (snapshot) =>
+        save(store, ARCHIVE_SECRET, owner, { snapshot, fingerprint }),
+      );
+    }
+    const result = validateRun(await response.json(), caseId);
     if (review) {
       const amendment = review;
       const row = result.records.find(

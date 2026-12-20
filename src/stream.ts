@@ -25,7 +25,10 @@ const event = z.discriminatedUnion("object", [
     }),
   }),
 ]);
-async function* frames(body: ReadableStream<Uint8Array>, signal?: AbortSignal) {
+export async function* frames(
+  body: ReadableStream<Uint8Array>,
+  signal?: AbortSignal,
+) {
   const reader = body.getReader();
   const cancel = () => {
     void reader.cancel().catch(() => undefined);
