@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { names, studentRows } from "./extract/entities";
 import { compare, pending, segments } from "./extract/numeric";
 import type { Extracted, RecordInfo } from "./types";
 
@@ -147,10 +148,12 @@ function candidates(input: Extracted) {
         for (const key of target.allowed) needed.add(key);
       }
     }
+  const { student } = names(input.packet);
   for (const r of records)
     if (r.kind === "official" || r.kind === "correction") {
       const target = candidate(r, needed);
-      if (target) targets.push(target);
+      if (target && studentRows(r.quote, student) === r.quote)
+        targets.push(target);
     }
   return targets;
 }

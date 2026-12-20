@@ -99,3 +99,31 @@ check(
   "Official Class 10 marksheet, Riya: 70%.",
   "Official Class 12 marksheet, Riya: 71%.",
 );
+check(
+  "twopeople",
+  "eligible",
+  "12",
+  "Orion drive policy (final): Minimum CGPA 7.5.",
+  "Official transcript register: Priya has CGPA 6.1 and Riya has CGPA 7.8.",
+);
+check(
+  "twopeoplerev",
+  "ineligible",
+  "12",
+  "Orion drive policy (final): Minimum CGPA 7.5.",
+  "Official transcript register: Priya has CGPA 7.8 and Riya has CGPA 6.1.",
+);
+check(
+  "register preserves dependent clauses",
+  "eligible",
+  "12",
+  "Orion final policy: minimum CGPA 7.5 and zero active backlogs.",
+  "Official register: Riya has CGPA 8 and no active backlogs; Dev has CGPA 6 and one active backlog.",
+);
+check(
+  "another student's grade cannot fill a gap",
+  "insufficient_info",
+  "1",
+  "Orion final policy: minimum CGPA 7.5.",
+  "Official register: Priya: CGPA 8; Riya: branch ECE.",
+);

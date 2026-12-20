@@ -2,7 +2,7 @@ import type { Extracted, Packet, RecordInfo } from "../types";
 
 import { parse } from "./attributes";
 
-import { names } from "./entities";
+import { names, studentRows } from "./entities";
 import { identify, references } from "./scope";
 
 const reasons = {
@@ -47,7 +47,11 @@ export function extract(packet: Packet): Extracted {
     const data =
       kind === "other"
         ? { clauses: [], facts: [] }
-        : parse(body, isRule, kind === "amendment");
+        : parse(
+            isRule ? body : studentRows(body, target.student),
+            isRule,
+            kind === "amendment",
+          );
     if (
       kind === "correction" &&
       linked === "student" &&
