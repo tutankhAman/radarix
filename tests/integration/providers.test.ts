@@ -327,3 +327,29 @@ test("a throttled second page preserves both first pages and stops further reque
   });
   expect(request).toHaveBeenCalledTimes(3);
 });
+test("Jobicy description supplies an explicit cohort and skills without retaining the entire listing", async () => {
+  pages({
+    jobs: [
+      {
+        ...job,
+        jobDescription:
+          "<p>Expected graduation in 2026 or 2027.</p><p>Python is preferred.</p><p>Discard this unrelated boilerplate.</p>",
+      },
+    ],
+  });
+  const result = await fetchSource("jobicy", "india", signal);
+  expect(result.listings[0]?.cohorts).toEqual([2026, 2027]);
+  expect(result.listings[0]?.skills).toEqual(["sql", "python"]);
+  expect(JSON.stringify(result)).not.toContain("boilerplate");
+});
+test("Himalayas supplies date-only evidence independently of its board expiry", async () => {
+  pages({
+    jobs: [{ ...post, description: "<h2>Deadline: 1 October 2016</h2>" }],
+  });
+  expect(
+    (await fetchSource("himalayas", "india", signal)).listings[0],
+  ).toMatchObject({
+    deadline: null,
+    details: { closing: "date", date: "2016-10-01" },
+  });
+});

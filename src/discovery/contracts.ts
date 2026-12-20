@@ -1,9 +1,11 @@
+import type { DescriptionEvidence } from "./evidence";
 export const sources = ["jobicy", "himalayas"] as const;
 export type Source = (typeof sources)[number];
 export type Scope = "india" | "worldwide";
 export type Profile = "class-2027" | "class-2028";
 export type Evidence = "yes" | "no" | "unknown";
 export type Listing = {
+  details?: DescriptionEvidence | undefined;
   source: Source;
   id: string;
   title: string;
@@ -25,6 +27,7 @@ export type Coverage = {
   truncated: boolean;
   pagesRead?: number | undefined;
   omitted?: number;
+  refreshFailure?: "failed" | "throttled" | undefined;
   pageFailure?: "throttled" | "failed" | "rejected" | undefined;
   rejected: number;
   expired?: number;
@@ -35,7 +38,7 @@ export type Coverage = {
 };
 export type Batch = Coverage & { listings: Listing[] };
 export type Action =
-  "confirmed" | "review" | "expired" | "excluded" | "duplicate";
+  "confirmed" | "likely" | "review" | "expired" | "excluded" | "duplicate";
 export type Lead = Listing & {
   action: Action;
   reasons: string[];
@@ -60,6 +63,7 @@ export function completeCoverage(c: Coverage) {
   return (
     !c.internshipFailure &&
     !c.pageFailure &&
+    !c.refreshFailure &&
     (c.status === "ok" || c.status === "empty")
   );
 }

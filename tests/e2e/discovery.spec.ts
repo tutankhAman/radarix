@@ -40,7 +40,7 @@ function response(requestId: string, leads: Lead[]): Discovery {
     scope: "india",
     observedAt: stamp,
     validUntil: new Date(Date.now() + 1800000).toISOString(),
-    policyVersion: "test-v1",
+    policyVersion: "discovery-v1",
     status: "complete",
     coverage: (["jobicy", "himalayas"] as const).map((source) => ({
       source,
@@ -420,4 +420,254 @@ test("expiring an older view keeps recovery for a new search", async ({
     page.getByText("Software intern previous", { exact: true }),
   ).toHaveCount(0);
   await expect(retry).toBeVisible({ timeout: 800 });
+});
+
+const evidence = {
+  state: "read",
+  closing: "rolling",
+  date: null,
+  open: false,
+  conflict: false,
+  findings: [
+    {
+      field: "cohort",
+      value: "2027",
+      strength: "explicit",
+      quote: "Graduating class of 2027.",
+    },
+    {
+      field: "deadline",
+      value: "Rolling",
+      strength: "explicit",
+      quote: "Applications accepted on a rolling basis.",
+    },
+  ],
+} satisfies NonNullable<Lead["details"]>;
+
+test("description evidence distinguishes likely leads, conflicting requirements and stale employer dates", async ({
+  page,
+}, info) => {
+  const quote = "Required experience: <b>one year</b> & SQL.";
+  const items: Lead[] = [
+    {
+      ...lead("rolling"),
+      action: "likely",
+      cohorts: [2027],
+      details: {
+        ...evidence,
+        findings: [...evidence.findings, ...evidence.findings],
+      },
+      reasons: ["The cohort matches. Confirm the closing date."],
+    },
+    {
+      ...lead("uncertain"),
+      details: {
+        ...evidence,
+        state: "truncated",
+        closing: "conflict",
+        conflict: true,
+        findings: [
+          {
+            field: "degree",
+            value: "BTech",
+            strength: "required",
+            quote: "BTech candidates only.",
+          },
+          {
+            field: "branch",
+            value: "Computer science",
+            strength: "preferred",
+            quote: "Computer Science students preferred.",
+          },
+          { field: "skills", value: "SQL", strength: "required", quote },
+          { field: "experience", value: "1 year", strength: "required", quote },
+          {
+            field: "authorization",
+            value: "Sponsorship",
+            strength: "unclear",
+            quote: "Ask about sponsorship.",
+          },
+          {
+            field: "enrollment",
+            value: "Enrolled",
+            strength: "required",
+            quote: "Must be currently enrolled.",
+          },
+        ],
+      },
+    },
+    {
+      ...lead("missing"),
+      details: {
+        ...evidence,
+        state: "missing",
+        closing: "unknown",
+        findings: [],
+      },
+    },
+    {
+      ...lead("old"),
+      action: "expired",
+      reasons: ["The 2016 application deadline has passed."],
+      details: {
+        ...evidence,
+        closing: "date",
+        date: "2016-12-31",
+        findings: [
+          {
+            field: "deadline",
+            value: "2016-12-31",
+            strength: "explicit",
+            quote: "Apply by 31 December 2016.",
+          },
+        ],
+      },
+    },
+  ];
+  await page.route(path, (route) =>
+    route.fulfill({
+      json: {
+        result: {
+          ...response(route.request().postDataJSON().requestId, items),
+          policyVersion: "discovery-v2",
+        },
+      },
+    }),
+  );
+  await visit(page);
+  await discover(page);
+  await expect(
+    page.getByRole("heading", { name: "Likely matches · 1" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Rolling applications", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(/^Fit /)).toHaveCount(0);
+  const row = (id: string) =>
+    page.getByRole("listitem").filter({ hasText: `Software intern ${id}` });
+  const open = (id: string) => row(id).locator("summary").press("Enter");
+  await expect(row("rolling").locator("summary")).toContainText(
+    "Source evidence · 2",
+  );
+  await expect(
+    row("rolling").getByText("Graduation years listed · 2027"),
+  ).toBeVisible();
+  await open("rolling");
+  await expect(
+    row("rolling").getByText("Graduating class of 2027.", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    row("rolling").getByText("Explicit", { exact: true }).first(),
+  ).toBeVisible();
+  await open("uncertain");
+  await expect(
+    row("uncertain").getByText("Computer science", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    row("uncertain").getByText("Preferred", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    row("uncertain").getByText("Unclear", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    row("uncertain").getByText(quote, { exact: true }).first(),
+  ).toBeVisible();
+  await expect(row("uncertain").locator("blockquote b")).toHaveCount(0);
+  await expect(
+    row("uncertain").getByText(/Description incomplete/),
+  ).toBeVisible();
+  await expect(
+    row("uncertain").getByText(/Conflicting evidence/),
+  ).toBeVisible();
+  await expect(
+    row("missing").getByText(/Description unavailable/),
+  ).toBeVisible();
+  await page.locator("summary").filter({ hasText: "Expired" }).click();
+  await expect(
+    page.getByText("The 2016 application deadline has passed."),
+  ).toBeVisible();
+  await expect(page.getByText(/2016-12-31 · Time unknown/)).toBeVisible();
+  await page
+    .locator("li")
+    .filter({ hasText: "jobicy:old" })
+    .locator("summary")
+    .press("Enter");
+  await expect(page.getByText("Apply by 31 December 2016.")).toBeVisible();
+  await expect(page.locator('a[href*="100-old"]')).toHaveCount(0);
+  await accessible(page);
+  await page.screenshot({
+    path: info.outputPath("evidence.png"),
+    fullPage: true,
+  });
+});
+test("reject invalid evidence instead of exposing unsupported decisions", async ({
+  page,
+}) => {
+  const invalid = [
+    { findings: Array(13).fill(evidence.findings[0]) },
+    { findings: [{ ...evidence.findings[0], value: "x".repeat(121) }] },
+    { findings: [{ ...evidence.findings[0], quote: "x".repeat(201) }] },
+    { findings: [{ ...evidence.findings[0], strength: "assumed" }] },
+    { closing: "date", date: "2026-02-30" },
+    { closing: "instant", date: null },
+  ].map((change) => ({ ...lead("bad"), details: { ...evidence, ...change } }));
+  const invalidRows = [
+    ...invalid,
+    lead("bad"),
+    { ...lead("bad"), action: "likely", score: 55, details: evidence },
+    {
+      ...lead("bad"),
+      deadline: "2030-01-01T00:00:00Z",
+      details: { ...evidence, closing: "date", date: "2030-01-01" },
+    },
+  ];
+  let index = 0;
+  await page.route(path, (route) => {
+    const result = response(route.request().postDataJSON().requestId, [
+      lead("bad"),
+    ]);
+    return route.fulfill({
+      json: {
+        result: {
+          ...result,
+          policyVersion: "discovery-v2",
+          leads: [invalidRows[index++]],
+        },
+      },
+    });
+  });
+  await visit(page);
+  for (const _ of invalidRows) {
+    const requested = page.waitForResponse(path);
+    await discover(page);
+    await requested;
+    await expect(page.getByRole("alert")).toContainText(/verify/);
+    await expect(page.getByText("Software intern bad")).toHaveCount(0);
+  }
+  expect(index).toBe(invalidRows.length);
+});
+test("a failed refresh identifies cached listings separately from pagination", async ({
+  page,
+}) => {
+  await page.route(path, (route) => {
+    const result = response(route.request().postDataJSON().requestId, [
+      lead("cached"),
+    ]);
+    result.status = "partial";
+    result.coverage = result.coverage.map((c) =>
+      c.source === "jobicy"
+        ? { ...c, refreshFailure: "failed", pagesRead: 0 }
+        : c,
+    );
+    return route.fulfill({ json: { result } });
+  });
+  await visit(page);
+  await discover(page);
+  await expect(
+    page.getByText("Cached listings", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Refresh failed. Showing earlier listings/),
+  ).toBeVisible();
+  await expect(page.getByText(/Second page failed/)).toHaveCount(0);
 });

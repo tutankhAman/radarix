@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 import { afterAll, beforeAll, expect, test } from "vitest";
+import { expires } from "../../src/discovery/ui/client";
 
 const runtime = new Miniflare(
   convertV4MiniflareOptions({
@@ -97,6 +98,14 @@ function batch(): Batch {
         source: "jobicy",
         id: "jobicy:1",
         company: "Secret Company",
+        details: {
+          state: "read",
+          closing: "unknown",
+          date: null,
+          conflict: false,
+          open: false,
+          findings: [],
+        },
         title: "Example",
         location: "India",
         role: "junior",
@@ -356,5 +365,174 @@ test("share the 80 decision budget across boards, retaining overflow counts", as
   };
   expect(result.leads).toHaveLength(80);
   expect(result.coverage.map((c) => c.omitted)).toEqual([20, 20]);
+  expect(invoke).toHaveBeenCalledOnce();
+});
+test("80 private descriptions become anonymous bounded Xpectrum facts", async () => {
+  const [row] = batch().listings;
+  if (!row) throw Error("missing fixture");
+  source.mockResolvedValueOnce({
+    ...batch(),
+    listings: Array.from({ length: 80 }, (_, i) => ({
+      ...row,
+      id: `jobicy:${i}`,
+      url: `https://jobicy.com/jobs/${i}-example`,
+      cohorts: [2027],
+      details: {
+        state: "read",
+        closing: "date",
+        date: "2016-10-01",
+        open: false,
+        conflict: false,
+        findings: [
+          {
+            field: "degree",
+            strength: "required",
+            value: "PRIVATE",
+            quote: "CONFIDENTIAL",
+          },
+        ],
+      },
+    })),
+  });
+  const { result } = (await (await call(query())).json()) as {
+    result: Discovery;
+  };
+  expect(result.policyVersion).toBe("discovery-v2");
+  expect(result.leads.every((l) => l.action === "expired")).toBe(true);
+  expect(result.leads).toHaveLength(80);
+  const payload = JSON.parse(String(invoke.mock.calls[0]?.[1].body)).variables
+    .facts;
+  expect(payload.length).toBeLessThanOrEqual(24000);
+  expect(payload).not.toMatch(
+    /PRIVATE|CONFIDENTIAL|https:|India|Secret Company|jobicy|sql|class-2027/,
+  );
+  expect(JSON.parse(payload).rows[0].checks).toBe(1);
+});
+test("cohort evidence supports likely, but authorization requirements require review", async () => {
+  const [row] = batch().listings;
+  if (!row) throw Error("missing fixture");
+  const details = {
+    state: "read",
+    closing: "rolling",
+    date: null,
+    open: false,
+    conflict: false,
+    findings: [],
+  } as const;
+  source.mockResolvedValueOnce({
+    ...batch(),
+    listings: [
+      { ...row, cohorts: [2027], details: { ...details, findings: [] } },
+      {
+        ...row,
+        id: "jobicy:2",
+        url: "https://jobicy.com/jobs/2-example",
+        cohorts: [2027],
+        details: {
+          ...details,
+          findings: [
+            {
+              field: "authorization",
+              strength: "required",
+              value: "visa",
+              quote: "visa required",
+            },
+          ],
+        },
+      },
+    ],
+  });
+  const { result } = (await (await call(query())).json()) as {
+    result: Discovery;
+  };
+  expect(result.leads.map((l) => l.action)).toEqual(["likely", "review"]);
+  expect(result.leads[1]?.reasons.join(" ")).toContain("work authorization");
+});
+test.each([null, 120, 0])(
+  "handle legacy cached rows without bypassing provider backoff %s",
+  async (retryAfter) => {
+    const old = batch();
+    old.retryAfter = retryAfter || null;
+    if (retryAfter === 0) old.pageFailure = "failed";
+    for (const row of old.listings) {
+      if (retryAfter === null) delete row.details;
+      else row.cohorts = [2027];
+    }
+    await db
+      .prepare(
+        "INSERT INTO discovery_sources(source,scope,lease,until_ms,batch) VALUES('jobicy','india','v1',?,?)",
+      )
+      .bind(Date.now() + 100000, JSON.stringify(old))
+      .run();
+    const { result } = (await (await call(query())).json()) as {
+      result: Discovery;
+    };
+    expect(result.leads[0]?.details?.state).toBe(
+      retryAfter !== null ? "missing" : "read",
+    );
+    expect(source).toHaveBeenCalledTimes(retryAfter !== null ? 1 : 2);
+  },
+);
+
+test("an unavailable upgrade retains usable legacy rows without trusting their evidence", async () => {
+  const old = batch();
+  await db
+    .prepare(
+      "INSERT INTO discovery_sources(source,scope,lease,until_ms,batch) VALUES('jobicy','india','old',?,?)",
+    )
+    .bind(Date.now() + 90000, JSON.stringify(old))
+    .run();
+  source.mockRejectedValueOnce(new Error("unavailable"));
+  const { result } = (await (await call(query())).json()) as {
+    result: Discovery;
+  };
+  expect(result.leads[0]?.details?.state).toBe("missing");
+  expect(result.coverage[0]).toMatchObject({
+    refreshFailure: "failed",
+    pagesRead: 0,
+  });
+  expect(result.coverage[0]?.pageFailure).toBeUndefined();
+  expect(result.status).toBe("partial");
+});
+test("skip paid dispatch if the employer cutoff will expire during the call", async () => {
+  const data = batch();
+  for (const row of data.listings)
+    row.deadline = new Date(Date.now() + 5000).toISOString();
+  source.mockResolvedValueOnce(data);
+  expect((await call(query())).status).toBe(410);
+  expect(invoke).not.toHaveBeenCalled();
+});
+test("an uncertain past date does not expire the entire response", async () => {
+  const data = batch();
+  for (const row of data.listings) {
+    row.deadline = new Date(Date.now() - 5000).toISOString();
+    if (row.details) {
+      row.details.closing = "instant";
+      row.details.conflict = true;
+    }
+  }
+  source.mockResolvedValueOnce(data);
+  const { result } = (await (await call(query())).json()) as {
+    result: Discovery;
+  };
+  expect(result.leads[0]?.action).toBe("review");
+  expect(expires(result)).toBe(Date.parse(result.validUntil));
+});
+
+test("defer only imminent cutoffs when another lead can be screened", async () => {
+  const data = batch();
+  const row = data.listings[0];
+  if (!row) throw Error("missing fixture");
+  data.listings.push({
+    ...row,
+    id: "jobicy:2",
+    deadline: new Date(Date.now() + 5000).toISOString(),
+  });
+  source.mockResolvedValueOnce(data);
+  const { result } = (await (await call(query())).json()) as {
+    result: Discovery;
+  };
+  expect(result.leads.map((row) => row.id)).toEqual(["jobicy:1"]);
+  expect(result.coverage[0]?.expiring).toBe(1);
   expect(invoke).toHaveBeenCalledOnce();
 });

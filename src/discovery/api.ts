@@ -10,6 +10,11 @@ import {
 import { evaluate } from "./graph";
 import { freshness, load, Runs } from "./store";
 
+function cutoff(row: Listing) {
+  if (row.details?.closing === "date" && row.details.date)
+    return Date.parse(row.details.date) + 36 * 3600000;
+  return row.deadline ? Date.parse(row.deadline) : 0;
+}
 const launch = z.strictObject({
   requestId: z.uuid(),
   profileId: z.enum(["class-2027", "class-2028"]),
@@ -99,6 +104,21 @@ export async function discovery(req: Request, env: Env, path: string) {
           if (outcome.status === "rejected") throw outcome.reason;
           return outcome.value;
         });
+        now = Date.now();
+        let deferred = 0;
+        for (const batch of batches) {
+          batch.listings = batch.listings.filter((row) => {
+            const left = cutoff(row) - now;
+            if (left <= 0 || left > 40000) return true;
+            batch.expiring = (batch.expiring ?? 0) + 1;
+            deferred++;
+            return false;
+          });
+        }
+        if (deferred && !batches.some((batch) => batch.listings.length)) {
+          await runs.finish(requestId);
+          return reply(410);
+        }
         rows = [];
         coverage = batches.map(({ listings, ...meta }, index) => {
           // Reserve 40 places per board and lend any unused places to the other board.
@@ -107,18 +127,16 @@ export async function discovery(req: Request, env: Env, path: string) {
           rows.push(...listings.slice(0, take));
           return { ...meta, omitted: Math.max(0, listings.length - take) };
         });
-        now = Date.now();
         until = Math.min(
           ...batches.map((b) =>
             completeCoverage(b)
               ? freshness(b)
               : Math.min(freshness(b), now + 60000),
           ),
-          ...rows.flatMap((row) =>
-            row.deadline && Date.parse(row.deadline) > now
-              ? [Date.parse(row.deadline)]
-              : [],
-          ),
+          ...rows.flatMap((row) => {
+            const end = cutoff(row);
+            return end > now ? [end] : [];
+          }),
         );
       }
       if (until <= Date.now()) throw Error("Expired");
@@ -129,6 +147,7 @@ export async function discovery(req: Request, env: Env, path: string) {
         coverage,
         profileId,
         now,
+        snapshot?.policyVersion === "discovery-v1",
       );
       if (until <= Date.now()) throw Error("Expired");
       const result = {

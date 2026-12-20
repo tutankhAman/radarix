@@ -6,7 +6,7 @@ Five listings arrive for the class of 2027. Only one is ready to recommend. Spro
 
 **Evaluation** opens by default. The public Xpectrum import and daily Morning run use the fixed synthetic cases.
 
-**[Live discovery](https://sprout-radar-probe.tutankhaman.workers.dev/discover)** is a separate manual search for operators. Choose India or worldwide remote and select **Discover**. Jobicy and Himalayas supply real postings. A lead stays unverified when the employer has not confirmed graduation eligibility or an application deadline. See [sources, limits and private workflow setup](docs/discovery.md).
+**[Live discovery](https://sprout-radar-probe.tutankhaman.workers.dev/discover)** is a separate manual search for operators. Choose India or worldwide remote and select **Discover**. Jobicy and Himalayas supply real postings. Open **Source evidence** to inspect graduation years, requirements and application dates from the board description. Xpectrum ranks confirmed matches and lists what you still need to check for other leads. See [sources, limits and private workflow setup](docs/discovery.md).
 
 ## Run it in Xpectrum
 
