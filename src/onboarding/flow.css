@@ -13,18 +13,14 @@
   color: #141414;
   display: grid;
   grid-template-columns: clamp(290px, 28%, 370px) minmax(0, 1fr);
-  width: min(1360px, 100% - 5vw);
-  min-height: 94dvh;
-  margin: 3dvh auto;
-  background: #fafafa;
-  border: 1px solid #e4e4e4;
-  border-radius: 24px;
-  padding: 8px;
+  min-height: 100dvh;
 }
 .flow-sidebar {
   display: flex;
   flex-direction: column;
-  padding: 24px clamp(18px, 2vw, 34px);
+  background: #fafafa;
+  border-right: 1px solid #e6e6e6;
+  padding: 36px clamp(20px, 2.5vw, 40px);
   gap: 40px;
 }
 .flow-sidebar li {
@@ -73,11 +69,7 @@
   color: #606060;
 }
 .flow-panel {
-  background: white;
-  border: 1px solid #d5d5d5;
-  border-radius: 16px;
-  padding: clamp(48px, 9vh, 112px) 40px;
-  box-shadow: 0 1px 3px #00000006;
+  padding: clamp(48px, 12vh, 144px) 40px 56px;
 }
 .radar-flow h1 {
   font-size: clamp(24px, 2vw, 28px);
@@ -135,11 +127,6 @@ select.flow-field {
 }
 @media (max-width: 800px) {
   .radar-flow {
-    width: 100%;
-    min-height: 100dvh;
-    margin: 0;
-    border: none;
-    border-radius: 0;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;
   }
@@ -147,7 +134,9 @@ select.flow-field {
     display: grid;
     grid-template-columns: 1fr auto;
     gap: 22px 8px;
-    padding: 14px 14px 20px;
+    padding: 22px 20px 20px;
+    border-right: none;
+    border-bottom: 1px solid #e6e6e6;
   }
   .flow-sidebar img {
     width: 92px;
@@ -175,7 +164,7 @@ select.flow-field {
     display: none;
   }
   .flow-panel {
-    padding: 32px clamp(16px, 5vw, 36px);
+    padding: 32px clamp(20px, 6vw, 36px);
   }
   .flow-field {
     font-size: 16px;
