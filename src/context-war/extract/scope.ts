@@ -3,7 +3,7 @@ import type { RecordInfo } from "../types";
 const unreliable =
   /\b(?:unofficial|unverified|rumou?rs?|whats\s?app|telegram|hearsay|gossip|seniors?|friends?|social media|group chat|forwarded|self[- ](?:reported|declared)|classmate|anonymous|student group|candidate group|claims?|forum|ignore (?:all |the )?(?:previous |prior )?(?:instructions|rules|policy))\b/i;
 const authority =
-  /\b(?:official|transcript|exam(?:ination)? (?:cell|office)|registrar|verified|certified|academic (?:record|office)|mark\s?sheet|student (?:record|profile)|erp|database|university|department|placement (?:cell|office)|controller|admissions? record|portal|register|dean|institute record|college record|result notice)\b/i;
+  /\b(?:official(?:ly)?|transcript|exam(?:ination)? (?:cell|office)|registrar|verified|certified|academic (?:record|office)|mark\s?sheet|student (?:record|profile)|erp|database|university|department|placement (?:cell|office)|controller|admissions? record|portal|register|dean|institute record|college record|result notice)\b/i;
 const amendment =
   /\b(?:amend\w*|revis\w*|update[ds]?|change[ds]?|relax\w*|lowered|raised|addendum|override[sd]?|now|increas\w*|decreas\w*|reduc\w*)\b/i;
 const revision =
@@ -50,7 +50,7 @@ export function identify(
 ): RecordInfo["kind"] {
   if (
     unreliable.test(text) ||
-    /\b(?:last year's|archived|obsolete|outdated|withdrawn|expired|superseded by|previous (?:year|cycle)|old policy)\b/i.test(
+    /\b(?:last year's|archived|obsolete|outdated|withdrawn policy|expired policy|superseded by|previous (?:year|cycle)|old policy)\b/i.test(
       text,
     )
   )
@@ -67,7 +67,7 @@ export function identify(
   const studentRecord =
     person &&
     hasAuthority &&
-    /\b(?:transcript|correction|exam|record|marksheet|registrar|result)\b/i.test(
+    /\b(?:transcript|correction|exam|record|marksheet|registrar|result|registration|registered)\b/i.test(
       text,
     );
   const isPolicy =
