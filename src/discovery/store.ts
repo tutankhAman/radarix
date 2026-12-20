@@ -43,7 +43,7 @@ export async function load(
 ON CONFLICT(source,scope) DO UPDATE SET lease=excluded.lease,until_ms=excluded.until_ms,batch=NULL
 WHERE discovery_sources.until_ms<=? OR (
   json_type(discovery_sources.batch,'$.listings[0]')='object'
-  AND json_type(discovery_sources.batch,'$.listings[0].details') IS NULL
+  AND json_extract(discovery_sources.batch,'$.extractor') IS NOT 2
   AND json_extract(discovery_sources.batch,'$.retryAfter') IS NULL
   AND json_extract(discovery_sources.batch,'$.internshipFailure') IS NULL
 )`)
@@ -59,14 +59,21 @@ WHERE discovery_sources.until_ms<=? OR (
         .bind(source, scope)
         .first<{ batch: string | null; until_ms: number }>();
       if (stored?.batch) {
-        const batch: Batch = JSON.parse(stored.batch);
+        const { extractor, ...batch }: Batch & { extractor?: number } =
+          JSON.parse(stored.batch);
         if (
           stored.until_ms <= Date.now() ||
           freshness(batch) <= Date.now() + refreshMargin
         )
           return unavailable(source, "stale");
         // A legacy batch under backoff cannot be refreshed yet.
-        for (const row of batch.listings) row.details ??= extract(null).details;
+        if (extractor !== 2) {
+          for (const row of batch.listings) {
+            row.details = extract(null).details;
+            row.cohorts = null;
+            row.deadline = null;
+          }
+        }
         return batch;
       }
       await new Promise((resolve) => setTimeout(resolve, 500));
@@ -103,7 +110,13 @@ WHERE discovery_sources.until_ms<=? OR (
     .prepare(
       "UPDATE discovery_sources SET batch=?,until_ms=? WHERE source=? AND scope=? AND lease=?",
     )
-    .bind(JSON.stringify(batch), until, source, scope, lease)
+    .bind(
+      JSON.stringify({ ...batch, extractor: 2 }),
+      until,
+      source,
+      scope,
+      lease,
+    )
     .run();
   return batch;
 }

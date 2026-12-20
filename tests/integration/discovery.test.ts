@@ -452,7 +452,10 @@ test.each([null, 120])(
   async (retryAfter) => {
     const old = batch();
     old.retryAfter = retryAfter;
-    for (const row of old.listings) delete row.details;
+    for (const row of old.listings) {
+      if (retryAfter === null) delete row.details;
+      else row.cohorts = [2027];
+    }
     await db
       .prepare(
         "INSERT INTO discovery_sources(source,scope,lease,until_ms,batch) VALUES('jobicy','india','v1',?,?)",
