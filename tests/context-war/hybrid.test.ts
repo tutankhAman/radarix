@@ -4,10 +4,10 @@ import worker from "../../src/context-war/worker";
 const records = [
   {
     id: "P",
-    text: "Nexa policy (final): minimum CGPA 7.0 and no unresolved courses.",
+    text: "Nexa policy (final): minimum CGPA 7.0 and no outstanding papers.",
   },
   { id: "T", text: "Official transcript, Asha: CGPA 7.6." },
-  { id: "E", text: "Exam cell record, Asha: one uncleared course." },
+  { id: "E", text: "Exam cell record, Asha: one outstanding paper." },
 ];
 const request = () =>
   new Request("https://local/api/context-war?explain=1", {
@@ -34,14 +34,14 @@ test("a single validated model response supports all removal trials", async () =
                   key: "backlogs",
                   value: 0,
                   op: "<=",
-                  quote: "no unresolved courses",
+                  quote: "no outstanding papers",
                 },
                 {
                   id: "E",
                   key: "backlogs",
                   value: 1,
                   op: "fact",
-                  quote: "one uncleared course",
+                  quote: "one outstanding paper",
                 },
               ],
             }),
@@ -71,5 +71,21 @@ test("model outage cannot silently erase the unresolved course requirement", asy
     guidance: [
       expect.objectContaining({ text: expect.stringMatching(/policy/i) }),
     ],
+  });
+});
+
+test("unambiguous uncleared course counts need no external interpretation", async () => {
+  const res = await worker.fetch(
+    new Request("https://local/api/context-war?explain=1", {
+      method: "POST",
+      body: (await request().text())
+        .replace("no outstanding papers", "no unresolved courses")
+        .replace("one outstanding paper", "one uncleared course"),
+    }),
+  );
+  expect(await res.json()).toMatchObject({
+    engine: "local",
+    decision: "ineligible",
+    evidence: ["P", "E"],
   });
 });

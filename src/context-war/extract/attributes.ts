@@ -13,7 +13,8 @@ const fields = [
   {
     key: "backlogs",
     label: "Active backlogs",
-    pattern: /\b(?:backlogs?|back[- ]papers?|arrears?|atkt|backs?)\b/i,
+    pattern:
+      /\b(?:backlogs?|back[- ]papers?|arrears?|atkt|backs?|(?:uncleared|unresolved) (?:courses?|papers?|subjects?))\b/i,
     op: "<=",
   },
 

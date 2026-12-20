@@ -104,3 +104,7 @@ The user requested PDF ingestion and the original live Radarix progress screen. 
 ## Document workflow
 
 Confirmed extraction and preview of a real policy PDF plus Word transcript in Chromium and WebKit. Added cancellation and retry coverage. The first Chromium run encountered a Vite dependency reload. Pre-bundled the new parser dependencies for development and reran successfully with 258 tests and 30 browser journeys. Added the same documents to the uploader as downloadable examples. The local parsers extract selectable text only. They do not perform OCR.
+
+## Live semantics check
+
+The deployed Meta path correctly interpreted a weighted grade average. On a second packet, a partial model extraction left “one uncleared course” unresolved and produced insufficient information. Added a regression and promoted explicit counts of uncleared or unresolved courses, papers and subjects to the deterministic parser. The hybrid test continues to exercise less certain “outstanding papers” wording and provider outages. All 259 local tests passed.
