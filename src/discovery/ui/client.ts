@@ -67,7 +67,12 @@ export async function request(
       response.status,
       errors[response.status] ?? "Discovery is temporarily unavailable.",
     );
-  const result = parseDiscovery(await response.json().catch(() => null));
+  const result = parseDiscovery(
+    await response.json().catch((error: unknown) => {
+      if (error instanceof SyntaxError) return null;
+      throw error;
+    }),
+  );
   if (
     !result ||
     result.requestId !== id ||
