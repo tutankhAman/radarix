@@ -1,10 +1,10 @@
-export const textLimit = 3 * 1024 * 1024;
+export const textLimit = 100 * 1024 * 1024;
 
 export class ImportError extends Error {}
 export function checkTotal(bytes: number) {
   if (bytes > textLimit)
     throw new ImportError(
-      "Extracted text exceeds 3 MB. Split it into smaller batches.",
+      "The document expands beyond 100 MB of text. Split this file.",
     );
 }
 
@@ -18,10 +18,8 @@ export function textBuffer(remaining: number) {
       if (!text) return;
       bytes += encoder.encode(text).length;
       checkTotal(bytes);
-      if (chunks.length >= 300000)
-        throw new ImportError(
-          "Too many text fragments. Export a simpler document or a text file.",
-        );
+      if (chunks.length >= 50000)
+        chunks.splice(0, chunks.length, chunks.join(""));
       chunks.push(text);
     },
     result() {

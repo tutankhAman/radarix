@@ -88,7 +88,7 @@ it("gives practical errors for damaged, password-protected and empty documents",
   );
   await expect(readFiles([docx("<doc:p/>")])).rejects.toThrow(/no text|empty/i);
 });
-it("separately limits source bytes and expanded UTF-8 text", async () => {
+it("accepts multiple large Word sources and combined extracted text beyond 3 MB", async () => {
   const src = fixture("transcript.docx");
   const mocked = {
     name: "b.docx",
@@ -97,9 +97,9 @@ it("separately limits source bytes and expanded UTF-8 text", async () => {
     arrayBuffer: () => src.arrayBuffer(),
   };
   await expect(readFiles([mocked])).resolves.toHaveLength(1);
-  await expect(readFiles([mocked, mocked])).rejects.toThrow(/15 MB/);
+  await expect(readFiles([mocked, mocked])).resolves.toHaveLength(1);
   const paragraph = `<doc:p><doc:r><doc:t>${"€".repeat(550000)}</doc:t></doc:r></doc:p>`;
-  await expect(readFiles([docx(paragraph), docx(paragraph)])).rejects.toThrow(
-    /3 MB/,
-  );
+  await expect(
+    readFiles([docx(paragraph), docx(paragraph)]),
+  ).resolves.toHaveLength(1);
 });

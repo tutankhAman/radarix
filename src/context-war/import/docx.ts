@@ -1,6 +1,6 @@
 import { unzipSync } from "fflate";
 import { SaxesParser } from "saxes";
-import { ImportError, textBuffer } from "./text-buffer";
+import { ImportError, textBuffer, textLimit } from "./text-buffer";
 
 const documentName = "word/document.xml";
 const namespaces = new Set([
@@ -32,9 +32,9 @@ function documentXML(data: Uint8Array) {
           "Ambiguous Word document. Save a new .docx copy.",
         );
       found = true;
-      if (Math.max(entry.originalSize, entry.size) > 12 * 1024 * 1024)
+      if (Math.max(entry.originalSize, entry.size) > textLimit)
         throw new ImportError(
-          "This Word file expands beyond 12 MB of markup. Export it as plain text.",
+          "This Word file expands beyond 100 MB of markup. Export it as plain text.",
         );
       return true;
     },

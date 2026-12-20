@@ -80,32 +80,32 @@ it("uses the first free record ID", () => {
     ]),
   ).toBe("D2");
 });
-it("enforces the 30 case, 512 KB case and 3 MB batch limits in bytes", async () => {
-  const cases = Array.from({ length: 30 }, (_, i) => ({
+it("allows large cases, large batches and 100 MB per file", async () => {
+  const cases = Array.from({ length: 65 }, (_, i) => ({
     ...sample,
     case_id: String(i),
   }));
-  expect(validateCases(cases)).toHaveLength(30);
-  expect(() => validateCases([...cases, sample])).toThrow(/30 cases/);
-  expect(() =>
+  expect(validateCases(cases)).toHaveLength(65);
+  expect(
     validateCases([{ ...sample, question: "€".repeat(180000) }]),
-  ).toThrow(/512 KB/);
-  expect(() =>
-    validateCases(cases.map((p) => ({ ...p, question: "a".repeat(110000) }))),
-  ).toThrow(/3 MB/);
+  ).toHaveLength(1);
+  const large = { ...file("large.txt", "ok"), size: 100 * 1024 * 1024 };
   await expect(
-    readFiles([{ ...file("too-big.txt", "one"), size: 3 * 1024 * 1024 + 1 }]),
-  ).rejects.toThrow(/3 MB/);
-});
-it("rejects more than 100 labelled records before opening the editor", async () => {
-  await expect(
-    readFiles([
-      file(
-        "all.md",
-        Array.from({ length: 101 }, (_, i) => `[D${i}] Text`).join("\n"),
-      ),
-    ]),
-  ).rejects.toThrow(/100 text records/);
+    readFiles([large, { ...large, name: "another.md" }]),
+  ).resolves.toHaveLength(1);
+  await expect(readFiles([{ ...large, size: large.size + 1 }])).rejects.toThrow(
+    /large.txt.*100 MB/,
+  );
+  const result = await readFiles([
+    file(
+      "many.txt",
+      Array.from({ length: 150 }, (_, i) => `[D${i}] Text`).join("\n"),
+    ),
+  ]);
+  expect(
+    validateCases([{ ...result[0], question: "Does Mira qualify?" }])[0]
+      ?.documents,
+  ).toHaveLength(150);
 });
 it("points to the missing field in the editable preview", () => {
   expect(() => validateCases([{ ...sample, question: " " }])).toThrow(

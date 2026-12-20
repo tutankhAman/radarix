@@ -431,7 +431,7 @@ export function ReviewPane({
   const step =
     lower?.id ?? threshold?.id ?? official?.id ?? result.evidence[0] ?? "";
   const gap = result.decision === "insufficient_info" && decisive;
-  const canResolve = gap && docs.length < 100;
+  const canResolve = gap;
   const eligible = result.decision === "eligible";
   const guidanceCard = guidance.length > 0 && (
     <section className="rp-card rp-advice">
@@ -627,7 +627,7 @@ export function ReviewPane({
                 <button
                   type="button"
                   className="secondary"
-                  disabled={busy || docs.length >= 100}
+                  disabled={busy}
                   onClick={add}
                 >
                   <FilePlus2 size={17} />

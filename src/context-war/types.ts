@@ -8,10 +8,7 @@ export const packetSchema = z
   .object({
     case_id: nonempty,
     question: nonempty,
-    documents: z
-      .array(z.object({ id: nonempty, text: nonempty }))
-      .min(1)
-      .max(100),
+    documents: z.array(z.object({ id: nonempty, text: nonempty })).min(1),
   })
   .superRefine(({ documents }, ctx) => {
     const seen = new Set<string>();

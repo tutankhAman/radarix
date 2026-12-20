@@ -179,8 +179,7 @@ export function ImportCases({
           throw Error("To import a JSON case, start a new review.");
         const existing = docs.filter((d) => d.text.trim() || docs.length > 1);
         const next = [...existing, ...values.flatMap((p) => p.documents)];
-        if (next.length > 100)
-          throw Error("A case can have up to 100 records.");
+
         update({ documents: next });
       } else preview(values.map(prepare));
     });
@@ -350,7 +349,7 @@ export function ImportCases({
                 <span>
                   Drop files here or <u>choose files</u>
                 </span>
-                <small>PDF, DOCX, JSON, TXT or MD · 15 MB total</small>
+                <small>PDF, DOCX, JSON, TXT, MD · 100 MB per file</small>
               </button>
               <div className="ri-guide">
                 {resume.length > 0 && (
@@ -548,11 +547,7 @@ export function ImportCases({
                     e.target.value = "";
                   }}
                 />
-                <button
-                  type="button"
-                  disabled={docs.length >= 100}
-                  onClick={() => extra.current?.click()}
-                >
+                <button type="button" onClick={() => extra.current?.click()}>
                   + Add files
                 </button>
               </div>
@@ -589,7 +584,6 @@ export function ImportCases({
               ))}
               <button
                 type="button"
-                disabled={docs.length >= 100}
                 onClick={() =>
                   update({
                     documents: [...docs, { id: nextId(docs), text: "" }],
@@ -603,47 +597,44 @@ export function ImportCases({
         </fieldset>
       </div>
       {issue && <div role="alert">{issue}</div>}
-      <p className="ri-notice">
-        Use fictional records only. Ambiguous cases may be sent to Meta.
-      </p>
-      <div className="ri-bottom ri-line">
-        {cases.length > 0 ? (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              if (initialPacket) {
-                onClose();
-                return;
+      {(reviewing || method === "Paste JSON") && (
+        <div className="ri-bottom ri-line">
+          {cases.length > 0 ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                if (initialPacket) {
+                  onClose();
+                  return;
+                }
+                if (method === "Upload files") setResume(cases);
+                if (method === "Paste JSON")
+                  setRaw(
+                    JSON.stringify(
+                      cases.length === 1 ? cases[0] : cases,
+                      ["case_id", "question", "documents", "id", "text"],
+                      2,
+                    ),
+                  );
+                preview([]);
+              }}
+            >
+              Back
+            </button>
+          ) : !reviewing && method === "Paste JSON" ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                attempt(async () => preview(parseJSON(raw).map(prepare)))
               }
-              if (method === "Upload files") setResume(cases);
-              if (method === "Paste JSON")
-                setRaw(
-                  JSON.stringify(
-                    cases.length === 1 ? cases[0] : cases,
-                    ["case_id", "question", "documents", "id", "text"],
-                    2,
-                  ),
-                );
-              preview([]);
-            }}
-          >
-            Back
-          </button>
-        ) : !reviewing && method === "Paste JSON" ? (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() =>
-              attempt(async () => preview(parseJSON(raw).map(prepare)))
-            }
-          >
-            Preview
-          </button>
-        ) : (
-          <p>Up to 30 cases · 512 KB each</p>
-        )}
-        {reviewing || method === "Paste JSON" ? (
+            >
+              Preview
+            </button>
+          ) : (
+            <span />
+          )}
           <button
             className="ri-submit"
             type="button"
@@ -652,12 +643,8 @@ export function ImportCases({
           >
             {busy ? "Evaluating…" : action}
           </button>
-        ) : (
-          <span role="status">
-            {busy ? "Reading files…" : "3 MB extracted text"}
-          </span>
-        )}
-      </div>
+        </div>
+      )}
     </dialog>
   );
 }

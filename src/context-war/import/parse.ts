@@ -8,7 +8,6 @@ function size(text: string) {
 }
 function count(n: number) {
   if (n === 0) throw Error("Include at least one case.");
-  if (n > 30) throw Error("Use up to 30 cases at a time.");
 }
 export class CaseIssue extends Error {
   constructor(
@@ -22,7 +21,7 @@ export class CaseIssue extends Error {
 export function validateCases(values: unknown[]): Packet[] {
   count(values.length);
   const ids = new Set<string>();
-  let bytes = 0;
+
   return values.map((value, i) => {
     const parsed = packetSchema.safeParse(value);
     if (!parsed.success) {
@@ -39,7 +38,7 @@ export function validateCases(values: unknown[]): Packet[] {
             message = `${label} · Duplicate record ID. Choose a unique ID.`;
           else
             message = `${label} needs ${prop === "text" ? "text" : prop === "id" ? "an ID" : "an ID and text"}.`;
-        } else message = "Include 1 to 100 records in a documents array.";
+        } else message = "Include at least one record in the documents array.";
       }
       throw new CaseIssue(
         `Case ${i + 1} · ${issue?.path.join(".") || "packet"}: ${message}`,
@@ -55,11 +54,6 @@ export function validateCases(values: unknown[]): Packet[] {
         "case_id",
       );
     ids.add(packet.case_id);
-    const length = size(JSON.stringify(packet));
-    if (length > 512 * 1024)
-      throw Error(`Case ${i + 1} exceeds 512 KB. Shorten the records.`);
-    bytes += length;
-    checkTotal(bytes);
     return packet;
   });
 }
@@ -130,8 +124,6 @@ function textRecords(name: string, raw: string) {
   for (const line of lines) {
     const match = marker.exec(line);
     if (match) {
-      if (docs.length >= 100)
-        throw Error("Use up to 100 text records in one case.");
       docs.push({
         id: (match[1] ?? match[2] ?? "").trim(),
         text: match[3] ?? "",
@@ -162,28 +154,22 @@ export async function readFiles(
   files: Upload[],
   onProgress?: (completed: number, total: number) => void,
 ) {
-  if (files.reduce((sum, f) => sum + f.size, 0) > 15 * 1024 * 1024)
-    throw Error("Files exceed 15 MB. Split them into smaller batches.");
-  checkTotal(
-    files
-      .filter((f) => /\.(json|md|txt)$/i.test(f.name))
-      .reduce((sum, f) => sum + f.size, 0),
-  );
-  let bytes = 0,
-    completed = 0;
+  for (const file of files)
+    if (file.size > textLimit)
+      throw Error(`${file.name} exceeds 100 MB. Choose a smaller file.`);
+  let completed = 0;
   const packets: Packet[] = [];
   const documents: Documents = [];
   for (const file of files) {
     try {
-      const raw = await readText(file, textLimit - bytes);
-      bytes += size(raw);
-      checkTotal(bytes);
+      const raw = await readText(file, textLimit);
+      checkTotal(size(raw));
       if (!raw.trim()) throw Error("The file is empty. Add a record first.");
       if (raw.includes("\0")) throw Error("Save the file as UTF-8 text.");
-      if (/\.json$/i.test(file.name)) packets.push(...parseJSON(raw));
-      else documents.push(...textRecords(file.name, raw));
-      if (documents.length > 100)
-        throw Error("Use up to 100 text records in one case.");
+      if (/\.json$/i.test(file.name)) {
+        for (const packet of parseJSON(raw)) packets.push(packet);
+      } else for (const doc of textRecords(file.name, raw)) documents.push(doc);
+
       count(packets.length + Number(documents.length > 0));
       completed++;
       onProgress?.(completed, files.length);
