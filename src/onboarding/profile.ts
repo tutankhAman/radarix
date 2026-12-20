@@ -49,7 +49,7 @@ export const skills = [
   "Writing",
   "Research",
 ];
-const schema = z.strictObject({
+export const schema = z.strictObject({
   name: z.string().trim().max(40),
   year: z.enum(years),
   field: z.enum(["", ...fields]),
