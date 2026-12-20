@@ -2,15 +2,15 @@
 
 **Problem** — Context War
 
-**Public source** — [Context War branch](https://github.com/tutankhAman/sprout/tree/codex/context-war)
+**Public source** — [Context War branch](https://github.com/tutankhAman/sprout/tree/radarix/context-war)
 
 **Live URL** — [Radarix](https://radarix-context-war.tutankhaman.workers.dev/)
 
-**AI usage log** — [PROMPTS.md](https://github.com/tutankhAman/sprout/blob/codex/context-war/PROMPTS.md)
+**AI usage log** — [PROMPTS.md](https://github.com/tutankhAman/sprout/blob/radarix/context-war/PROMPTS.md)
 
 ## Notes to paste into the entry
 
-Deployed commit 807a52efac7c9b28e217fa9dd714bbc6ea127261 on codex/context-war. The default branch is a different project. We reused our Radarix Opportunity Radar repository, branding, design assets, React/Vite setup, Cloudflare tooling and test infrastructure. We built the Context War parser, evidence selection, API, review interface, replay, audit and test packets for this entry. The old Xpectrum workflow is separate. AI tools helped us write and test the code. The deployed engine uses deterministic rules. Try lowering Asha’s CGPA to 6.9, then open Test evidence to see why each citation matters.
+Deployed commit 807a52efac7c9b28e217fa9dd714bbc6ea127261 on radarix/context-war. The default branch is a different project. We reused our Radarix Opportunity Radar repository, branding, design assets, React/Vite setup, Cloudflare tooling and test infrastructure. We built the Context War parser, evidence selection, API, review interface, replay, audit and test packets for this entry. The old Xpectrum workflow is separate. AI tools helped us write and test the code. The deployed engine uses deterministic rules. Try lowering Asha’s CGPA to 6.9, then open Test evidence to see why each citation matters.
 
 ## Release checks
 

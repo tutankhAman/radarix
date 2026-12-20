@@ -58,3 +58,7 @@ Ran the full local release check, then replayed the 60 evaluation requests again
 ## 18:42 IST · final release verification
 
 Reproduce the documented setup from an anonymous clone. The frozen install and full check passed. Deployed 807a52efac7c9b28e217fa9dd714bbc6ea127261 and compared the live version endpoint with Git. The final run passed 60/60 scoring requests and 12/12 browser tests. Repeated each example three times to check stability and inspected the mobile replay. The release notes and this final log entry are documentation-only updates.
+
+## Branch naming
+
+The team requested a project-based branch name. Updated the submission links and clean-clone command to radarix/context-war. The deployed source and live URL remain unchanged.

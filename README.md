@@ -57,7 +57,7 @@ For a rejection, Radarix picks one proven disqualifier. For a gap it cites the r
 Use Bun 1.4.4 and a current Node installation.
 
 ```sh
-git clone --branch codex/context-war --single-branch https://github.com/tutankhAman/sprout.git
+git clone --branch radarix/context-war --single-branch https://github.com/tutankhAman/sprout.git
 cd sprout
 bun install --frozen-lockfile
 bunx playwright install chromium webkit
