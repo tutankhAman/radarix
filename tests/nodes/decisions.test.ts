@@ -19,6 +19,7 @@ type NodeName =
   | "score"
   | "rank"
   | "digest"
+  | "outageResult"
   | "output";
 function invoke(name: NodeName, input: unknown) {
   const node = manifest[name];
@@ -34,6 +35,7 @@ function invoke(name: NodeName, input: unknown) {
 }
 async function request(url: string) {
   const response = await worker.fetch(new Request(url), {});
+  if (!response.ok) return { status: 0, body: "sprout-request-exhausted" };
   return { status: response.status, body: await response.text() };
 }
 test.each(cases)("compiled decision path · $caseId", async (expected) => {
@@ -82,5 +84,21 @@ test.each(cases)("compiled decision path · $caseId", async (expected) => {
     invoke("digest", { shortlist, status, reply }).digest,
   );
   const local = await evaluateCase(caseId);
-  expect(result).toEqual({ ...local.result, feedErrors });
+  expect(result).toEqual({
+    ...local.result,
+    feedErrors: expected.errors.map((feed) => ({
+      feed,
+      kind: "transport",
+      retries: 1,
+      message: "Source unavailable after one retry",
+    })),
+  });
+  if (status === "unavailable") {
+    expect(invoke("outageResult", { caseId, status, feedErrors })).toEqual({
+      result,
+    });
+    expect(() =>
+      invoke("outageResult", { caseId, status: "complete", feedErrors: [] }),
+    ).toThrow("Expected full outage");
+  }
 });

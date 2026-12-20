@@ -87,8 +87,18 @@
       "score",
       "rank",
       "nonempty",
-      "output",
-      "end"
+      "emptyOutput",
+      "emptyEnd"
+    ],
+    "decisionOutage": [
+      "form",
+      "context",
+      "fetch-a",
+      "fetch-b",
+      "health",
+      "availability",
+      "outageResult",
+      "outageEnd"
     ]
   },
   "scheduled": {
@@ -298,6 +308,37 @@
   },
   "end": {
     "title": "Radar result",
+    "type": "end",
+    "input": "result",
+    "output": ["result"],
+    "fallback": "never publish failed decisions"
+  },
+  "outageResult": {
+    "title": "Outage digest",
+    "type": "Custom Function",
+    "input": "caseId status feedErrors",
+    "output": ["result"],
+    "fallback": "skip digest and scoring when both feeds fail",
+    "sha256": "fc913094b68ef0cf0edc1640f3c842a75e94526f82063355558ac930a802e1ec"
+  },
+  "outageEnd": {
+    "title": "Outage result",
+    "type": "end",
+    "input": "result",
+    "output": ["result"],
+    "fallback": "never publish failed decisions"
+  },
+  "emptyOutput": {
+    "title": "Empty digest",
+    "type": "Custom Function",
+    "input": "caseId status feedErrors inputCount decisions merged shortlist",
+    "output": ["result"],
+    "fallback": "stop on reconciliation failure",
+    "sha256": "9f47534f78c6ca4938044e2032bbb2dc5501f40efedee40d8bdf38ca7a427440",
+    "bundle": "output"
+  },
+  "emptyEnd": {
+    "title": "Empty result",
     "type": "end",
     "input": "result",
     "output": ["result"],

@@ -18,6 +18,7 @@ for (const name of [
   "rank",
   "digest",
   "output",
+  "outageResult",
 ]) {
   const result = await build({
     entryPoints: [`workflows/nodes/${name}.ts`],
