@@ -48,7 +48,7 @@ export function main({
         reasonCode: "DEADLINE_UNCLEAR",
         question: "What is the confirmed closing date, time and time zone?",
       };
-    if (conflicts.includes("eligibility")) {
+    if (!chosen.eligibility || conflicts.includes("eligibility")) {
       if (!chosen.eligibility)
         return {
           ...base,
@@ -63,7 +63,7 @@ export function main({
         question: "Which graduation years does the organizer confirm?",
       };
     }
-    const match = chosen.eligibility ? allowed(chosen.eligibility, year) : null;
+    const match = allowed(chosen.eligibility, year);
     if (match === null)
       return {
         ...base,

@@ -45,3 +45,9 @@ test("timeout, malformed JSON or unsupported claims use deterministic wording", 
     expect(result.digest).toContain("Platform Engineering Intern");
   }
 });
+test("oversized or missing replies cannot alter a digest", () => {
+  for (const reply of [null, "a".repeat(161)])
+    expect(
+      main({ shortlist: shortlistFor(), reply, status: "complete" }).digestMode,
+    ).toBe("template");
+});

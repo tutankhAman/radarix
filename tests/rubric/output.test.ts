@@ -1,4 +1,7 @@
 import { expect, test } from "vitest";
+import { main as date } from "../../workflows/nodes/deadline";
+import { main as check } from "../../workflows/nodes/eligibility";
+import { main as merge } from "../../workflows/nodes/merge";
 import { main } from "../../workflows/nodes/output";
 import { main as rank } from "../../workflows/nodes/rank";
 import { main as score } from "../../workflows/nodes/score";
@@ -78,4 +81,45 @@ test("even a consistently reranked expired row cannot publish", () => {
   );
   input.shortlist = rank(score(input)).shortlist;
   expect(() => main(input)).toThrow();
+});
+test("duplicate · URL and field matches preserve evidence", () => {
+  for (const reason of ["url", "fields"] as const) {
+    const input = sample();
+    const winner = input.decisions.find((d) => d.state === "eligible");
+    if (!winner) throw Error("missing fixture");
+    const { chosen, members } = winner.group;
+    for (const member of members) {
+      member.roleId = null;
+      member.title = chosen.title;
+      member.location = "Pune";
+      if (reason === "url") member.canonicalUrl = chosen.canonicalUrl;
+    }
+    const joined = merge({
+      rows: input.decisions.flatMap((d) => d.group.members),
+    });
+    const { decisions } = check({
+      ...date({ ...joined, referenceTime: input.referenceTime }),
+      profileId: input.profileId,
+    });
+    const records = main({
+      ...input,
+      merged: joined.merged,
+      decisions,
+      shortlist: rank(score({ decisions })).shortlist,
+    }).result.records;
+    expect(records.find((r) => r.action === "merged")?.evidence[0]?.field).toBe(
+      reason,
+    );
+  }
+});
+test("rank · equal source IDs use a stable feed-qualified key", () => {
+  const [winner] = sample().shortlist;
+  if (!winner) throw Error("Missing winner");
+  const other = { ...winner, key: "B:A-101" };
+  expect(rank({ scored: [other, winner] }).shortlist).toEqual([winner, other]);
+});
+test("rank · incomplete eligible input fails before scoring", () => {
+  const { decisions } = sample();
+  for (const d of decisions) d.group.chosen.sourceUrl = null;
+  expect(() => score({ decisions })).toThrow();
 });

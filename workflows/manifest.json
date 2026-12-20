@@ -239,7 +239,7 @@
     "input": "dated profileId",
     "output": ["decisions"],
     "fallback": "hold unconfirmed eligibility",
-    "sha256": "224881d29dda3c32335f81d67c88bfe7f5017569eeb203fc7f3adcbe6135936a"
+    "sha256": "d259818ee115c404b38ceb3f64738050c0af8ab5a7a37e999f29abafbd252cba"
   },
   "review": {
     "title": "Review",
@@ -294,7 +294,7 @@
     "input": "caseId status feedErrors inputCount decisions merged shortlist reply",
     "output": ["result"],
     "fallback": "stop on reconciliation failure",
-    "sha256": "3ac6d836e8ab724eb8726182fb6ef6bb618371ff972216921ff0e3345bcf4422"
+    "sha256": "9f47534f78c6ca4938044e2032bbb2dc5501f40efedee40d8bdf38ca7a427440"
   },
   "end": {
     "title": "Radar result",

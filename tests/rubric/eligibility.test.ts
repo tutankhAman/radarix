@@ -46,3 +46,16 @@ test("expired before missing eligibility", () =>
     state: "excluded",
     reasonCode: "EXPIRED",
   }));
+test("review · ambiguous identity, deadline and incomplete record", () => {
+  expect(evaluate([A.jobs[0], A.jobs[0]])).toMatchObject({
+    state: "held",
+    reasonCode: "SOURCE_CONFLICT",
+  });
+  expect(evaluate([{ ...A.jobs[0], closes: "2026-12-22" }])).toMatchObject({
+    state: "held",
+    reasonCode: "DEADLINE_UNCLEAR",
+  });
+  expect(
+    evaluate([{ ...A.jobs[0], url: "javascript:alert(1)" }]),
+  ).toMatchObject({ state: "held", reasonCode: "INCOMPLETE" });
+});
