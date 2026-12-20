@@ -1,15 +1,45 @@
 import { z } from "zod";
-import { type Facts, main } from "../../workflows/discovery";
+import { type Facts, main, requirements } from "../../workflows/discovery";
 import type { Coverage, Discovery, Lead, Listing, Profile } from "./contracts";
 
+function cohortMask(row: Listing) {
+  if (row.details?.open) return 3;
+  if (!row.cohorts?.length) return "unknown" as const;
+  return (
+    (row.cohorts.includes(2027) ? 1 : 0) | (row.cohorts.includes(2028) ? 2 : 0)
+  );
+}
+function evidence(row: Listing) {
+  const data = row.details;
+  const checks = requirements.reduce(
+    (mask, field, i) =>
+      data?.findings.some(
+        (f) =>
+          f.field === field &&
+          (f.strength === "required" || f.strength === "unclear"),
+      )
+        ? mask | (1 << i)
+        : mask,
+    0,
+  );
+  return {
+    state: data?.state ?? "missing",
+    checks,
+    conflict: data?.conflict ?? false,
+    closing: data?.closing ?? "unknown",
+    day: data?.closing === "date" && data.date ? Date.parse(data.date) : null,
+  };
+}
 function encode(
   rows: Listing[],
   coverage: Coverage[],
   profile: Profile,
   now: number,
+  legacy: boolean,
 ) {
   const year = Number(profile.slice(-4));
   const facts: Facts = {
+    ...(legacy ? {} : { v: 2, profileBit: year === 2027 ? 1 : 2 }),
     now,
     health: coverage.flatMap((c) =>
       c.internshipFailure || c.pageFailure
@@ -21,8 +51,10 @@ function encode(
         (other) => other.id === row.id || other.url === row.url,
       ),
       region: row.region,
-      cohort:
-        row.cohorts === null
+      ...(legacy ? {} : evidence(row)),
+      cohort: !legacy
+        ? cohortMask(row)
+        : row.cohorts === null
           ? "unknown"
           : row.cohorts.includes(year)
             ? "yes"
@@ -30,7 +62,9 @@ function encode(
       deadline: row.deadline ? Date.parse(row.deadline) : null,
       expiry: row.expiresAt ? Date.parse(row.expiresAt) : null,
       published: Date.parse(row.publishedAt),
-      skills: row.skills.length,
+      skills: ["typescript", "sql", "python"].filter((s) =>
+        row.skills.includes(s),
+      ).length,
     })),
   };
   return JSON.stringify(facts);
@@ -41,7 +75,7 @@ const terminal = z.object({
   error: z.literal("").nullish(),
   outputs: z.object({
     result: z.strictObject({
-      policyVersion: z.literal("discovery-v1"),
+      policyVersion: z.enum(["discovery-v1", "discovery-v2"]),
       status: z.enum(["complete", "partial", "unavailable"]),
       digest: z.string(),
       decisions: z
@@ -50,6 +84,7 @@ const terminal = z.object({
             index: z.int(),
             action: z.enum([
               "confirmed",
+              "likely",
               "review",
               "expired",
               "excluded",
@@ -70,8 +105,11 @@ export async function evaluate(
   coverage: Coverage[],
   profile: Profile,
   now: number,
+  legacy = false,
 ) {
-  const variables = { facts: encode(rows, coverage, profile, now) };
+  const variables = { facts: encode(rows, coverage, profile, now, legacy) };
+  if (variables.facts.length > 24000 || rows.length > 80)
+    throw Error("Discovery input exceeds workflow limits");
   const response = await fetch("https://cloud.xpectrum.dev/v1/runs", {
     method: "POST",
     redirect: "error",

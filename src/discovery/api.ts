@@ -114,11 +114,15 @@ export async function discovery(req: Request, env: Env, path: string) {
               ? freshness(b)
               : Math.min(freshness(b), now + 60000),
           ),
-          ...rows.flatMap((row) =>
-            row.deadline && Date.parse(row.deadline) > now
-              ? [Date.parse(row.deadline)]
-              : [],
-          ),
+          ...rows.flatMap((row) => {
+            const end =
+              row.details?.closing === "date" && row.details.date
+                ? Date.parse(row.details.date) + 36 * 3600000
+                : row.deadline
+                  ? Date.parse(row.deadline)
+                  : 0;
+            return end > now ? [end] : [];
+          }),
         );
       }
       if (until <= Date.now()) throw Error("Expired");
@@ -129,6 +133,7 @@ export async function discovery(req: Request, env: Env, path: string) {
         coverage,
         profileId,
         now,
+        snapshot?.policyVersion === "discovery-v1",
       );
       if (until <= Date.now()) throw Error("Expired");
       const result = {
