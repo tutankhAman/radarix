@@ -26,7 +26,19 @@ export default defineConfig(({ command, mode }) => {
           "**/{.git,.wrangler,private,context}/**",
         ],
       },
-      proxy: { "^/api/": { target, changeOrigin: true } },
+      proxy: {
+        "/api/profile": {
+          target,
+          changeOrigin: true,
+          configure(proxy) {
+            proxy.on("proxyReq", (upstream, req) => {
+              if (req.headers.origin === `http://${req.headers.host}`)
+                upstream.setHeader("origin", target);
+            });
+          },
+        },
+        "^/api/": { target, changeOrigin: true },
+      },
     },
   };
 });

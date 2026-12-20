@@ -62,7 +62,7 @@ export function Shortlist({
       </div>
       {forget && (
         <div className={warning}>
-          Remove your profile and shortlist from this device?
+          Delete your saved profile and clear this shortlist?
           <button type="button" className={action} onClick={reset}>
             Forget profile
           </button>

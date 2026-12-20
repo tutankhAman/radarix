@@ -59,11 +59,13 @@ function focusStep(title: HTMLHeadingElement | null) {
 const steps = ["About you", "Preferences", "Review"];
 export function Setup({
   initial,
+  sample,
   editing,
   cancel,
   finish,
 }: {
   initial: Profile;
+  sample: boolean;
   editing: boolean;
   cancel: () => void;
   finish: (profile: Profile) => void;
@@ -317,9 +319,12 @@ export function Setup({
               ))}
             </div>
             <p className="text-sm text-[#50625c]">
+              {sample
+                ? "This sample stays in this tab."
+                : "Sprout saves your profile on the server for 30 days after each save. This browser cookie gives access. Reset profile deletes it."}{" "}
               {editing
                 ? "Changes reorder your saved opportunities without a new workflow run."
-                : "Xpectrum checks a fictional campus feed as of 18 Dec 2026. Your browser personalizes the results and includes 72 practice opportunities. Your profile stays here."}
+                : "Xpectrum checks a fictional campus feed as of 18 Dec 2026. Your browser personalizes the results and includes 72 practice opportunities."}
             </p>
           </>
         )}
