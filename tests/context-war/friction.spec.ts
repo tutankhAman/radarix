@@ -100,3 +100,34 @@ test("try the bundled PDF and DOCX without downloading either", async ({
   await page.getByRole("button", { name: "Evaluate case" }).click();
   await expect(page.getByTestId("verdict")).toHaveText("Eligible");
 });
+
+test("supply a missing file from a decision and keep the original review", async ({
+  page,
+}) => {
+  await page
+    .getByLabel("Review files")
+    .setInputFiles([
+      file(
+        "D1.txt",
+        "Nexa drive policy (final): minimum CGPA 7.0 and zero active backlogs.",
+      ),
+      record,
+    ]);
+  await page.getByRole("button", { name: "Evaluate case" }).click();
+  await expect(page.getByTestId("verdict")).toHaveText(
+    "Insufficient information",
+  );
+  await page.getByRole("button", { name: "Add missing record" }).click();
+  await page
+    .getByLabel("Upload supporting files")
+    .setInputFiles(
+      file("Exam.txt", "Exam cell record, Asha: no active backlogs."),
+    );
+  await expect(page.getByLabel("Record ID 3")).toHaveValue("Exam");
+  await page.getByRole("button", { name: "Evaluate case" }).click();
+  await expect(page.getByTestId("verdict")).toHaveText("Eligible");
+  await page.goBack();
+  await expect(page.getByTestId("verdict")).toHaveText(
+    "Insufficient information",
+  );
+});

@@ -18,13 +18,11 @@ async function upload(page: Page, prefix: string, count: number) {
     ],
   }));
   await button(page, "New review").click();
-  await page
-    .getByLabel("Review files")
-    .setInputFiles({
-      name: "reviews.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(cases)),
-    });
+  await page.getByLabel("Review files").setInputFiles({
+    name: "reviews.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(cases)),
+  });
   await button(page, `Evaluate ${count} cases`).click();
   await expect(
     page.getByRole("heading", { name: "Batch results" }),

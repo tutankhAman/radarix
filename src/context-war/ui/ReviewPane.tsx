@@ -204,6 +204,7 @@ type Props = {
   onEvaluate: (packet: Packet, signal: AbortSignal) => Promise<Review>;
   onPaste: (packet: Packet) => void;
   onShare: (packet: Packet) => void;
+  onRevise: (packet: Packet, files: File[]) => void;
 };
 const views = ["Review", "Evidence", "Scenario lab"] as const;
 function decisionReason(result: Review) {
@@ -271,13 +272,20 @@ function report({ packet, result }: Snapshot) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
-export function ReviewPane({ initial, onEvaluate, onPaste, onShare }: Props) {
+export function ReviewPane({
+  initial,
+  onEvaluate,
+  onPaste,
+  onShare,
+  onRevise,
+}: Props) {
   const [original] = useState(initial);
   const [snapshot, setSnapshot] = useState(original);
   const [history, store] = useState<
     Array<{ snapshot: Snapshot; label: string; key: number }>
   >([]);
   const [view, setView] = useState<(typeof views)[number]>("Review");
+  const attachments = useRef<HTMLInputElement>(null);
   const [resolving, setResolving] = useState(false);
   const [newId, setNewId] = useState("");
   const [retry, setRetry] = useState<{ packet: Packet; label: string }>();
@@ -789,9 +797,30 @@ export function ReviewPane({ initial, onEvaluate, onPaste, onShare }: Props) {
               {resolving ? (
                 <>
                   <p>{nextStep?.text ?? result.summary}</p>
+                  <input
+                    ref={attachments}
+                    type="file"
+                    multiple
+                    hidden
+                    aria-label="Upload supporting files"
+                    accept=".pdf,.docx,.txt,.md"
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files ?? []);
+                      if (!files.length) return;
+                      close();
+                      onRevise(packet, files);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => attachments.current?.click()}
+                  >
+                    Upload supporting files
+                  </button>
                   <p>
-                    Paste the official record below. The new result is a
-                    simulation. Your original review stays unchanged.
+                    Upload files to create a new review, or paste a record below
+                    to simulate the change. The original stays unchanged.
                   </p>
                 </>
               ) : (

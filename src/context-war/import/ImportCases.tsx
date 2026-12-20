@@ -19,6 +19,7 @@ import "./import.css";
 type Props = {
   onImport: (packets: Packet[], flow: Workflow) => Promise<void>;
   onClose: () => void;
+  initialPacket?: Packet;
   initialJSON?: string;
   initialFiles?: File[];
 };
@@ -39,6 +40,7 @@ const download = (raw: string) =>
 export function ImportCases({
   onImport,
   onClose,
+  initialPacket,
   initialJSON,
   initialFiles,
 }: Props) {
@@ -50,7 +52,9 @@ export function ImportCases({
   const [method, setMethod] = useState<Method>(
     initialJSON === undefined ? "Upload files" : "Paste JSON",
   );
-  const [cases, setCases] = useState<Draft[]>([]);
+  const [cases, setCases] = useState<Draft[]>(() =>
+    initialPacket ? [{ ...initialPacket, case_id: newId() }] : [],
+  );
   const [resume, setResume] = useState<Draft[]>([]);
   const [index, setIndex] = useState(0);
   const [manual, setManual] = useState(blank);
@@ -74,7 +78,7 @@ export function ImportCases({
   useLayoutEffect(() => {
     const element = dialog.current;
     element?.showModal();
-    if (initialFiles?.length) files(initialFiles);
+    if (initialFiles?.length) files(initialFiles, !!initialPacket);
     return () => {
       job.current?.abort();
       element?.close();
@@ -469,6 +473,12 @@ export function ImportCases({
                   </button>
                 </div>
               )}
+              {initialPacket && (
+                <p>
+                  Editing a copy of {initialPacket.case_id}. Evaluating it saves
+                  a separate review.
+                </p>
+              )}
               {names && (
                 <div className="ri-suggestions">
                   {(["students", "drives"] as const).map((key) => {
@@ -602,6 +612,10 @@ export function ImportCases({
             type="button"
             disabled={busy}
             onClick={() => {
+              if (initialPacket) {
+                onClose();
+                return;
+              }
               if (method === "Upload files") setResume(cases);
               if (method === "Paste JSON")
                 setRaw(

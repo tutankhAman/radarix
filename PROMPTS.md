@@ -118,3 +118,9 @@ Deployed the isolated Worker. The version endpoint matched the source commit. Th
 The user asked to infer the student, company and eligibility question and audit the whole journey. The starting browser check expected “Does Asha qualify for the Nexa drive?” and received an empty string. Uploading another record previously required starting again. A single uploaded review returned to sample data, and batches mixed with older reviews. Mobile results buried important actions.
 
 Added local inference and explicit name choices when there is ambiguity. Preserve hand-edited questions, generate unique case IDs, allow additional files in preview and return the user to their personal workspace. Verified these three journeys across Chromium and WebKit. Parallel work isolated batch results and tailored the next action to each verdict.
+
+## Recovery and decisions
+
+An incomplete metadata test initially reported “Case 1 · case_id: Enter a case ID.” Bare JSON record lists and packets missing metadata now open an editable preview. Submission still requires valid IDs, records and a question. A second test reproduced a batch remaining on case 1 when case 2 needed correction. The form now selects and focuses the error. Added a one-click sample that runs the real PDF and DOCX readers.
+
+Review actions now follow the cited reason. An early conflict test exposed an action targeting a different problem, which was corrected. The first file-resolution test timed out on “Upload supporting files”. Added that path to unresolved reviews. Attaching the missing exam record now creates a separate eligible review and leaves the original intact.

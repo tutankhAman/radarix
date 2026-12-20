@@ -52,7 +52,11 @@ type Route = {
   back?: boolean;
   batchKeys?: string[] | undefined;
 };
-type Import = { initialFiles?: File[]; initialJSON?: string };
+type Import = {
+  initialPacket?: Packet;
+  initialFiles?: File[];
+  initialJSON?: string;
+};
 const nav = [
   ["dashboard", "Dashboard", LayoutDashboard],
   ["cases", "Cases", BriefcaseBusiness],
@@ -423,20 +427,33 @@ function App() {
             </div>
           )}
           {view === "review" && (
-            <button
-              type="button"
-              className="text-btn mb-4"
-              onClick={() =>
-                route.back ? history.back() : move({ view: "dashboard", mine })
-              }
-            >
-              <ArrowLeft size={17} />
-              {!route.back
-                ? "My workspace"
-                : previousList
-                  ? "Back to cases"
-                  : "Back"}
-            </button>
+            <div className="mb-4 flex justify-between items-center gap-2">
+              <button
+                type="button"
+                className="text-btn"
+                onClick={() =>
+                  route.back
+                    ? history.back()
+                    : move({ view: "dashboard", mine })
+                }
+              >
+                <ArrowLeft size={17} />
+                {!route.back
+                  ? "My workspace"
+                  : previousList
+                    ? "Back to cases"
+                    : "Back"}
+              </button>
+              {active && (
+                <button
+                  type="button"
+                  className="text-btn"
+                  onClick={() => show({ initialPacket: active.packet })}
+                >
+                  Edit original as copy
+                </button>
+              )}
+            </div>
           )}
           {failure && (
             <div role="alert" className="app-message">
@@ -498,6 +515,9 @@ function App() {
               onEvaluate={evaluate}
               onPaste={(packet) =>
                 show({ initialJSON: JSON.stringify(packet, null, 2) })
+              }
+              onRevise={(initialPacket, initialFiles) =>
+                show({ initialPacket, initialFiles })
               }
               onShare={setSharing}
             />
