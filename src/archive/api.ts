@@ -64,7 +64,7 @@ export type Reply = z.infer<typeof envelope>;
 
 export class Problem extends Error {}
 export class AccessDenied extends Problem {}
-function session() {
+export function session() {
   const key = "sprout.session";
   const saved = z.uuid().safeParse(sessionStorage.getItem(key));
   if (saved.success) return saved.data;
