@@ -73,10 +73,17 @@ test("one click sample launches only the fixed case and reopens locally", async 
   await page.reload();
   await expect(page.getByRole("heading", { name: /Mira/ })).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Judge evaluation" }),
+    page.getByRole("link", { name: "Skip setup for judges" }),
   ).toHaveAttribute("href", "/judge");
   await button(page, "Edit profile").click();
-  await button(page, "Cancel").click();
+  await page.getByLabel("First name").fill("Draft");
+  await button(page, "Log in").click();
+  await expect(
+    page.getByRole("heading", { name: "Welcome back" }),
+  ).toBeVisible();
+  await button(page, "Back").click();
+  await expect(page.getByLabel("First name")).toHaveValue("Draft");
+  await button(page, "Back").click();
   await button(page, "Exit sample").click();
   await expect(button(page, "Set up my radar")).toBeVisible();
   await page.reload();
