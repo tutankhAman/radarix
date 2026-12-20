@@ -329,3 +329,34 @@ test("judging view keeps Morning five first and filters the 48-row campus case w
   await expect(page.locator("li[data-key]")).toHaveCount(32);
   expect(calls).toBe(1);
 });
+
+test("the judge scenario wins over an unrelated saved campus run", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    sessionStorage.setItem(
+      "sprout.demo.runs",
+      JSON.stringify([
+        {
+          runId: crypto.randomUUID(),
+          parentRunId: null,
+          caseId: "multiple-match",
+          profileId: "class-2027",
+          count: 32,
+          status: "complete",
+          opened: Date.now(),
+        },
+      ]),
+    ),
+  );
+  await page.goto("/judge");
+  await expect(page.getByLabel("Next scenario")).toHaveValue("morning-five");
+  await expect(
+    page.getByRole("heading", { name: "See what qualifies for your class" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Open saved run" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "History" }).click();
+  await expect(page.getByText(/32 shortlisted/)).toBeVisible();
+});

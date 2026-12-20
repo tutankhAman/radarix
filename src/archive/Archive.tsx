@@ -207,7 +207,7 @@ export function Archive() {
   const [error, setError] = useState("");
   const pending = useRef(new Map<string, string>());
   const run = reply?.result ?? null;
-  const newest = entries[0];
+  const newest = judging ? undefined : entries[0];
   const child = entries.find((e) => e.parentRunId === run?.runId);
   const navigation = useNavigation((destination) => {
     setAnimate(false);
