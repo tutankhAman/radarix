@@ -42,3 +42,32 @@ The standalone three-step run succeeded in History on 20 December 2026. Xpectrum
 ## Observed limits
 
 The form allows 64 characters for caseId. The runtime accepted a 757-byte JavaScript bundle, an object argument and an array of strings. The tool’s json output is an array of objects. The editor also offers object, number and numeric array types. The code schema did not specify hard CPU, memory or payload ceilings. These tests do not establish those ceilings. The Worker enforces its own request, stream and duration limits.
+
+## Morning archive verification on 20 December 2026
+
+The earlier three-step version is historical. The five-step Morning version uses a native daily trigger, Morning slot, Call Radar, Read result and Morning result. The current variable picker omitted trigger fields, so Morning slot computes the latest 09:00 Asia/Kolkata boundary at execution. A delay of a full day would map to a different slot. Evaluation time stays fixed at 18 December 2026 09:00 IST.
+
+Set Call Radar to PUT the raw JSON from Morning slot.payload to the protected Worker at `/api/archive/morning`. Use the custom Authorization header with the dedicated Bearer credential. The built-in Bearer selection returned 401 in the editor. Keep the credential private. The Worker checks the case, profile, reference time and policy and calls the published Radar workflow using its own secret. The scheduled workflow returns the complete saved result. If storage fails, inspect Call Radar privately. Send the returned result.requestId and retryToken as a JSON object with keys requestId and retryToken to the same authenticated endpoint within one hour. A 503 fails the receipt. Avoid sharing raw request traces.
+
+The editor invocation saved morning-five in 4.885 seconds. The native trigger scheduled for 06:15 UTC fired at 06:15:18.293 UTC and completed all five steps in 0.97 seconds. It returned the saved result. D1 contained one morning request and one run for the 03:30 UTC slot. The records matched both direct browser runs. The test time was restored to 09:00 Asia/Kolkata, exactly on time with catch-up off.
+
+After a temporary suspension, the owner requested recurring execution. We restored and published **Daily 09:00 IST** and verified the next occurrences on 21 and 22 December after reloading. To suspend again, restore the 20 December 11:51 IST form version and publish it. The schedule has no automatic workspace balance cutoff.
+
+## Reviewing a correction
+
+Apply the two D1 migrations in order. The Worker requires DB, LIMIT, PROBE_TOKEN, ARCHIVE_SECRET, RADAR_API_KEY and SCHEDULE_TOKEN. The original probe also uses XPECTRUM_API_KEY. Keep all credentials in Worker secrets and out of client bundles.
+
+Open `/archive`, enter the operator token and run morning-five. The five input rows produce one recommendation, one merge, two exclusions and one held item. Select Review, confirm B-202 with synthetic evidence for 2027 and recheck. Two records now qualify. Refresh in the same tab, authenticate and reopen the original. It retains the held decision. This correction applies only to the synthetic B-202 case. The multiple-match fixture demonstrates three ranked results.
+
+Both live desktop Chromium and mobile WebKit completed two POSTs and three GETs apiece. The separate Playwright suite simulates workflow responses to exercise conflicts and connection failures.
+
+## Archive timing
+
+The protected preview received a sealed synthetic five-row save, an identical retry and a GET per iteration. Each of two passes used one warm-up and 20 measured iterations. Each response preserved the run ID and decision records. D1 counted 42 benchmark runs across the two passes, including warm-ups. The second pass used Worker ff838589. Its p95 values in milliseconds were as follows.
+
+| Operation | Round trip | Worker time in D1 store | Remaining network and processing |
+| --------- | ---------: | ----------------------: | -------------------------------: |
+| Save      |        317 |                     162 |                              157 |
+| Read      |        303 |                     162 |                              152 |
+
+Each column is an independent percentile. Server-Timing measures the store call including D1 transport. Remaining time includes request handling and network overhead. These timings exclude Xpectrum execution.

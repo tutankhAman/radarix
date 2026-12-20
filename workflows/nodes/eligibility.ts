@@ -18,8 +18,21 @@ export function main({
 }) {
   const { year } = profile(profileId);
   const decisions = dated.map(({ state, group }): Decision => {
+    const fields: (
+      | "deadline"
+      | "eligibility"
+      | "type"
+      | "title"
+      | "roleId"
+      | "sourceUrl"
+    )[] = ["deadline", "eligibility"];
+    if (group.conflicts.includes("type")) fields.push("type");
+    if (group.conflicts.includes("title")) fields.push("title");
+    if (group.conflicts.includes("identity"))
+      fields.push("roleId", "sourceUrl");
     const evidence = group.members.flatMap((m) =>
-      (["deadline", "eligibility"] as const).map((field) => ({
+      fields.map((field) => ({
+        key: m.key,
         sourceId: m.sourceId,
         field,
         observed: m[field],

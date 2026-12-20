@@ -32,7 +32,7 @@
   },
   "paths": {
     "callable": ["form", "echo", "probeOutput"],
-    "morning": ["schedule", "scheduled", "scheduledOutput"],
+    "morning": ["schedule", "slot", "callRadar", "receipt", "morningResult"],
     "decisions": [
       "form",
       "context",
@@ -94,7 +94,7 @@
     "feeds": true,
     "outage": true,
     "decisions": true,
-    "radarApi": false,
+    "radarApi": true,
     "model": false
   },
   "context": {
@@ -111,7 +111,7 @@
       "urlB"
     ],
     "fallback": "stop before requests for unknown scenario",
-    "sha256": "eac4e9f4ab63bf14ec4986e350fec8e2f31f1a3feaa2d76a8a51392153a456c6"
+    "sha256": "073400ecfb5764bf2cbb2e725dff487a7d95e2d4d2f931b5cdbcc8267f342896"
   },
   "fetch-a": {
     "title": "Feed A",
@@ -139,7 +139,7 @@
     "input": "statusA bodyA statusB bodyB",
     "output": ["status", "batches", "feedErrors", "sources"],
     "fallback": "isolate malformed envelopes and failed requests",
-    "sha256": "295740497986862bafd9f240ce8e8adf3993a5b8af4a8acbdc5c7f16c28e12c0"
+    "sha256": "d37b1c261c642bdfdfc9fe7b51984e72ebf0f3bec984aa4f0ae91110d9f974eb"
   },
   "availability": {
     "title": "Any source",
@@ -154,7 +154,7 @@
     "input": "batches",
     "output": ["rows"],
     "fallback": "isolate invalid rows with field evidence",
-    "sha256": "75a0ceef8a86bf6668effc6f5557d1729d5ca4467020fedf5e71acfbf1f377e3"
+    "sha256": "9ffb4c75e1f47edc994ac625555900a3b301297e3960f800fcdc375ade758e20"
   },
   "merge": {
     "title": "Merge",
@@ -208,7 +208,7 @@
     "input": "dated profileId",
     "output": ["decisions"],
     "fallback": "hold unconfirmed eligibility",
-    "sha256": "d259818ee115c404b38ceb3f64738050c0af8ab5a7a37e999f29abafbd252cba"
+    "sha256": "ff7b6b2a317fd808a4e18ec9591ecc9c286eda855bba2ee8013090424a127003"
   },
   "review": {
     "title": "Review",
@@ -224,7 +224,7 @@
     "input": "eligible as decisions",
     "output": ["scored"],
     "fallback": "never score held or excluded records",
-    "sha256": "6b189c6d656927a6b413f8ce4b40777dd44a0de65fddff08149be72e11371c7c"
+    "sha256": "c1e1eca2cc6409a8152c44f93ac6d7699fcd14e8baab55a5c06e648ab304d66f"
   },
   "rank": {
     "title": "Rank",
@@ -256,7 +256,7 @@
     "output": ["digest", "digestMode"],
     "fallback": "template on invalid wording",
     "scope": "assembled inside output and tested separately",
-    "sha256": "60bee0bbdca4ac9d6f6ac2d757f2ee78412370465e0a297634d813322233ce4f"
+    "sha256": "cb74c1c6ba1e2807aff6b9416dbf84ec3c73a055ee677d1438a2c35ff025b2d8"
   },
   "output": {
     "title": "Assemble",
@@ -264,7 +264,7 @@
     "input": "caseId status feedErrors inputCount decisions shortlist merged rows",
     "output": ["result"],
     "fallback": "stop on reconciliation failure",
-    "sha256": "7c9264f59b5651b980f61749d72a304a75b7742c7ffd636677bdf2e2a0e17ca4"
+    "sha256": "2decc45ff767f4341da721730e62a32a9faf9429258e1de4d54e1a1d401128f6"
   },
   "end": {
     "title": "Radar result",
@@ -279,7 +279,7 @@
     "input": "caseId status feedErrors",
     "output": ["result"],
     "fallback": "skip digest and scoring when both feeds fail",
-    "sha256": "b8e845bde035f9b1896b5e7a0b9f7cb5375fff0a99aca1bf641e3094ca6d6b99"
+    "sha256": "4e801934c1e3853c15bcc9488efa72950c1460f550d138fdd22dc3c33fbeac9c"
   },
   "outageEnd": {
     "title": "Outage result",
@@ -294,7 +294,7 @@
     "input": "caseId status feedErrors inputCount decisions shortlist merged rows",
     "output": ["result"],
     "fallback": "stop on reconciliation failure",
-    "sha256": "7c9264f59b5651b980f61749d72a304a75b7742c7ffd636677bdf2e2a0e17ca4",
+    "sha256": "2decc45ff767f4341da721730e62a32a9faf9429258e1de4d54e1a1d401128f6",
     "bundle": "output"
   },
   "emptyEnd": {
@@ -303,5 +303,35 @@
     "input": "result",
     "output": ["result"],
     "fallback": "never publish failed decisions"
+  },
+  "slot": {
+    "title": "Morning slot",
+    "type": "Custom Function",
+    "input": "none",
+    "output": ["payload"],
+    "fallback": "use most recent 09:00 IST slot",
+    "sha256": "8f8a335ed92e511639876bad26faa0de51e84b58110736a5a5ba7b02ae80bec2"
+  },
+  "callRadar": {
+    "title": "Call Radar",
+    "type": "Web request",
+    "input": "PUT Morning slot.payload as JSON with custom Authorization header",
+    "output": ["body", "status_code"],
+    "fallback": "two retries at 500 ms"
+  },
+  "receipt": {
+    "title": "Read result",
+    "type": "Custom Function",
+    "input": "body status_code",
+    "output": ["result"],
+    "fallback": "stop on non-200 or missing IDs",
+    "sha256": "a4a33f7f8a540d141d230b5cc2b92c2f77387ac83d9560ee36f61b4fe7283157"
+  },
+  "morningResult": {
+    "title": "Morning result",
+    "type": "end",
+    "input": "result",
+    "output": ["result"],
+    "fallback": "preserve archiveStatus"
   }
 }

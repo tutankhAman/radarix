@@ -31,6 +31,12 @@ export function feedResponse(path: string, method: string) {
       : id === "missing-eligibility"
         ? B.listings.filter((row) => row.key === "B-202")
         : B.listings;
-  const data = feed === "A" ? { jobs } : { listings };
+  const corrected =
+    id === "review-2027" || id === "review-2028"
+      ? listings.map((row) =>
+          row.key === "B-202" ? { ...row, eligible: id.slice(-4) } : row,
+        )
+      : listings;
+  const data = feed === "A" ? { jobs } : { listings: corrected };
   return Response.json(data, { headers });
 }

@@ -1,0 +1,197 @@
+import { z } from "zod";
+
+const row = z.looseObject({
+  key: z.string(),
+  canonicalId: z.string(),
+  sourceId: z.string().nullable(),
+  title: z.string().nullable(),
+  organizer: z.string().nullable(),
+  sourceUrl: z.string().nullable(),
+  deadline: z.string().nullable(),
+  eligibility: z.string().nullable(),
+  action: z.enum(["shortlisted", "held", "excluded", "merged"]),
+  fitScore: z.number().nullable(),
+  whyItFits: z.string().nullable(),
+  reason: z.string().optional(),
+  question: z.string().optional(),
+  contributions: z
+    .array(
+      z.object({ reason: z.string(), points: z.number(), rule: z.string() }),
+    )
+    .optional(),
+  evidence: z.array(
+    z.object({
+      key: z.string(),
+      sourceId: z.string().nullable(),
+      field: z.string(),
+      observed: z.string().nullable(),
+    }),
+  ),
+});
+const snapshot = z.looseObject({
+  runId: z.uuid(),
+  requestId: z.uuid(),
+  parentRunId: z.uuid().nullable(),
+  caseId: z.string(),
+  profileId: z.string(),
+  referenceTime: z.iso.datetime({ offset: true }),
+  archiveStatus: z.enum(["saved", "unsaved"]),
+  status: z.enum(["complete", "partial", "unavailable"]),
+  inputCount: z.int().nonnegative(),
+  distinctCount: z.int().nonnegative(),
+  shortlist: z.array(row),
+  reviewQueue: z.array(row),
+  omissions: z.array(row),
+  records: z.array(row),
+  digest: z.string().nullable(),
+  feedErrors: z.array(
+    z.object({
+      feed: z.enum(["A", "B"]),
+      kind: z.string(),
+      retries: z.number(),
+      message: z.string(),
+    }),
+  ),
+});
+const envelope = z.object({
+  result: snapshot,
+  retryToken: z.string().optional(),
+});
+export type Run = z.infer<typeof snapshot>;
+export type Item = z.infer<typeof row>;
+export type Reply = z.infer<typeof envelope>;
+
+export class Problem extends Error {}
+export class AccessDenied extends Problem {}
+function session() {
+  const key = "sprout.session";
+  const saved = z.uuid().safeParse(sessionStorage.getItem(key));
+  if (saved.success) return saved.data;
+  const id = crypto.randomUUID();
+  sessionStorage.setItem(key, id);
+  return id;
+}
+
+type Task =
+  | { kind: "start"; caseId: string; requestId: string }
+  | { kind: "load"; runId: string }
+  | { kind: "retry"; requestId: string; retryToken: string }
+  | {
+      kind: "review";
+      key: string;
+      parentRunId: string;
+      requestId: string;
+      value: string;
+      evidence: string;
+    };
+
+function endpoint(task: Task) {
+  switch (task.kind) {
+    case "load":
+      return { path: `runs/${task.runId}`, method: "GET", body: null };
+    case "retry":
+      return {
+        path: `archive/${task.requestId}`,
+        method: "PUT",
+        body: { retryToken: task.retryToken },
+      };
+    case "start":
+      return {
+        path: "runs",
+        method: "POST",
+        body: { caseId: task.caseId, requestId: task.requestId },
+      };
+    case "review":
+      return {
+        path: `reviews/${encodeURIComponent(task.key)}`,
+        method: "POST",
+        body: {
+          requestId: task.requestId,
+          parentRunId: task.parentRunId,
+          revision: 0,
+          field: "eligibility",
+          value: task.value,
+          evidence: task.evidence,
+        },
+      };
+  }
+}
+export async function call(token: string, task: Task) {
+  const { path, method, body } = endpoint(task);
+  const response = await fetch(`/api/${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "X-Sprout-Session": session(),
+      "Content-Type": "application/json",
+    },
+    body: body ? JSON.stringify(body) : null,
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(45000),
+  });
+  if (response.status === 401 || response.status === 403)
+    throw new AccessDenied(
+      "Access denied. Check your operator token and session.",
+    );
+  if (response.status === 409 && task.kind === "review")
+    throw new Problem(
+      "This record changed while you were reviewing it. Check History for the latest revision.",
+    );
+  if (response.status === 429)
+    throw new Problem("Too many requests. Wait a minute before trying again.");
+  if (!response.ok)
+    throw new Problem(
+      task.kind === "retry"
+        ? "Save failed. Retry the save without starting a new run."
+        : task.kind === "load"
+          ? "This run is unavailable in this session."
+          : "The workflow couldn’t confirm this request. Check History before starting another run.",
+    );
+  const parsed = envelope.safeParse(await response.json());
+  if (!parsed.success) throw new Problem("We couldn’t verify this result.");
+  const run = parsed.data.result;
+  if (
+    (task.kind === "load"
+      ? run.runId !== task.runId
+      : run.requestId !== task.requestId) ||
+    (task.kind === "start" && run.caseId !== task.caseId) ||
+    (task.kind === "review" && run.parentRunId !== task.parentRunId)
+  )
+    throw new Problem("The response belongs to a different request.");
+  return parsed.data;
+}
+
+const entry = snapshot
+  .pick({
+    runId: true,
+    parentRunId: true,
+    caseId: true,
+    status: true,
+    profileId: true,
+  })
+  .strip()
+  .extend({ count: z.number(), opened: z.number() });
+export type Entry = z.infer<typeof entry>;
+export function list() {
+  try {
+    return z
+      .array(entry)
+      .parse(JSON.parse(sessionStorage.getItem("sprout.runs") ?? "[]"));
+  } catch {
+    return [];
+  }
+}
+export function remember(run: Run, previous: Entry[]) {
+  const note = entry.parse({
+    ...run,
+    count: run.shortlist.length,
+    opened: Date.now(),
+  });
+  const saved = [note, ...previous.filter((e) => e.runId !== run.runId)].slice(
+    0,
+    40,
+  );
+  sessionStorage.setItem("sprout.runs", JSON.stringify(saved));
+  return saved;
+}

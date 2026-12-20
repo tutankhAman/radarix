@@ -3,12 +3,25 @@
   "main": "src/worker.ts",
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["fetch_redirect_error"],
-  "assets": { "directory": "dist" },
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS"
+  },
   "ratelimits": [
     {
       "name": "LIMIT",
       "namespace_id": "1001",
-      "simple": { "limit": 6, "period": 60 }
+      "simple": {
+        "limit": 6,
+        "period": 60
+      }
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "sprout-radar-archive",
+      "database_id": "68b04349-b3dc-434a-a0d8-40d94e8babca"
     }
   ]
 }

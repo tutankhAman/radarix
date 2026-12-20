@@ -22,3 +22,16 @@ test.each([
 });
 test("invalid reference time fails closed", () =>
   expect(() => main({ records: [], referenceTime: "now" })).toThrow());
+
+test("deadline · moving the clock only changes records that cross the cutoff", () => {
+  const { records } = merge(
+    normalize({ batches: [{ feed: "A", rows: A.jobs }] }),
+  );
+  const early = main({ records, referenceTime }).dated;
+  const late = main({
+    records,
+    referenceTime: "2026-12-22T18:00:01+05:30",
+  }).dated;
+  expect(early.map((r) => r.state)).toEqual(["open", "expired", "open"]);
+  expect(late).toEqual([{ ...early[0], state: "expired" }, ...early.slice(1)]);
+});

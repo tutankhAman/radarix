@@ -27,7 +27,7 @@ Switch to `class-2028` and A-103 becomes the sole match. In `multiple-match`, A-
 
 The [manifest](../workflows/manifest.json) records the current routes. Use the same output bundle for Assemble and Empty digest. Outage digest supplies empty collections and exits before scoring. All three branches return a single result object.
 
-The workspace model selector was empty. The published workflow uses template wording. The [optional prompt](../workflows/prompts/digest.md) receives only the match count. Its local tests simulate invalid output, timeout and failure. No model tokens were used. The separate Radar API and model checks remain open.
+The workspace model selector was empty. The published workflow uses template wording. The [optional prompt](../workflows/prompts/digest.md) receives only the match count. Its local tests simulate invalid output, timeout and failure. No model tokens were used. A live model test remains open.
 
 ## Review identity
 
@@ -54,4 +54,4 @@ On 20 December 2026 IST, Xpectrum confirmed that the live Sprout Radar version m
 
 For the last three cases Xpectrum reported “Completed with exceptions” and returned the structured result. Check the output and the status together. A downstream consumer must retain the warning and distinguish a total outage from a valid empty digest.
 
-Ten hosted desktop and mobile checks passed. The hosted health and denial tests hit the real Worker. The browser stream cases use simulated responses. These results cover the editor and hosted probe only. The published Radar endpoint still needs its own authenticated test.
+Ten hosted desktop and mobile checks passed. The hosted health and denial tests hit the real Worker. The browser stream cases use simulated responses. On 20 December 2026, authenticated calls to the published Radar API matched the local decision results for all eight cases above. Five succeeded and three reported partial-succeeded for the simulated feed failures. All used zero model tokens.

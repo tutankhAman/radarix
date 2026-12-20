@@ -70,9 +70,19 @@ function read(input: Inputs, feed: Feed): Batch | FeedError {
     const data: unknown = JSON.parse(body);
     if (!object(data)) return invalid;
     const rows = data[feed === "A" ? "jobs" : "listings"];
-    return Array.isArray(rows) && rows.length <= 5000 && withinDepth(rows)
-      ? { feed, rows }
-      : invalid;
+    if (!Array.isArray(rows) || rows.length > 5000) return invalid;
+    let rejected = 0;
+    const id = feed === "A" ? "id" : "key";
+    const safe = rows.map((row: unknown) => {
+      if (withinDepth(row, 31)) return row;
+      rejected++;
+      return {
+        [id]: object(row) && typeof row[id] === "string" ? row[id] : null,
+        invalidEvidence: true,
+      };
+    });
+    if (rejected > 0 && rejected === rows.length) return invalid;
+    return { feed, rows: safe };
   } catch {
     return invalid;
   }
