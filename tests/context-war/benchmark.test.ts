@@ -43,3 +43,34 @@ it("changes exactly one record in each of 500 pairs, with different expected out
     );
   }
 });
+
+import {
+  measure,
+  stable,
+  stats,
+} from "../../src/context-war/evaluation/measure";
+
+it("separates evidence from the decision and treats malformed output as invalid", async () => {
+  const [a, b] = generate();
+  if (!a || !b) throw Error("Expected generated pair");
+  const send = async () =>
+    Response.json({
+      case_id: a.packet.case_id,
+      evidence: a.alternatives[0],
+      decision: b.decision,
+    });
+  const wrong = await measure(a, send);
+  const invalid = await measure(b, send);
+  expect(wrong).toMatchObject({ correct: false, evidence: 60, total: 60 });
+  expect(invalid).toMatchObject({ correct: false, evidence: 0, total: 0 });
+  expect(stats([wrong, invalid])).toMatchObject({
+    n: 2,
+    correct: 0,
+    invalid: 1,
+    pairs: 1,
+    flips: 0,
+    total: 30,
+  });
+  expect(stable(invalid, invalid)).toBe(false);
+  expect(stable(wrong, wrong)).toBe(true);
+});
