@@ -22,7 +22,7 @@ export async function step<T>(
   flow.update(index);
   const [result] = await Promise.all([
     work(),
-    new Promise<void>((resolve) => setTimeout(resolve, 420)),
+    new Promise<void>((resolve) => setTimeout(resolve, 280)),
   ]);
   flow.signal.throwIfAborted();
   return result;

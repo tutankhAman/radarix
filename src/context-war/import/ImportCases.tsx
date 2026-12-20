@@ -51,6 +51,7 @@ export function ImportCases({
     initialJSON === undefined ? "Upload files" : "Paste JSON",
   );
   const [cases, setCases] = useState<Draft[]>([]);
+  const [resume, setResume] = useState<Draft[]>([]);
   const [index, setIndex] = useState(0);
   const [manual, setManual] = useState(blank);
   const job = useRef<AbortController>(undefined);
@@ -134,21 +135,36 @@ export function ImportCases({
       }
     }
   }
-  function files(list: FileList | File[], append = false) {
+  function files(list: FileList | File[] | "sample", append = false) {
     if (!list.length) return;
-    const chosen = Array.from(list);
+    const chosen = list === "sample" ? [] : Array.from(list);
+    const total = list === "sample" ? 2 : chosen.length;
     void attempt(async () => {
       const signal = job.current?.signal;
       if (!signal) return;
       const show = (stage: number, done = 0, records = 0) =>
-        setRun({ stage, done, total: chosen.length, records, reading: true });
+        setRun({ stage, done, total, records, reading: true });
       const flow = { signal, update: show };
-      const values = await step(flow, 0, () =>
-        readFiles(chosen, (done) => {
+      const values = await step(flow, 0, async () => {
+        if (list === "sample") {
+          const load = async (url: string, name: string) => {
+            const response = await fetch(url, { signal });
+            if (!response.ok)
+              throw Error("Could not open the sample files. Try again.");
+            return new File([await response.blob()], name);
+          };
+          chosen.push(
+            ...(await Promise.all([
+              load(policy, "policy.pdf"),
+              load(transcript, "transcript.docx"),
+            ])),
+          );
+        }
+        return readFiles(chosen, (done) => {
           signal.throwIfAborted();
           show(0, done);
-        }),
-      );
+        });
+      });
       const records = values.reduce((sum, p) => sum + p.documents.length, 0);
       await step(flow, 1, async () => {
         show(1, chosen.length, records);
@@ -242,7 +258,13 @@ export function ImportCases({
         />
       )}
       <div className="ri-line ri-title">
-        <h2>New review</h2>
+        <h2>
+          {cases.length > 1
+            ? `Review ${cases.length} cases`
+            : cases.length
+              ? "Check your case"
+              : "New review"}
+        </h2>
         <button
           type="button"
           aria-label="Close"
@@ -327,34 +349,64 @@ export function ImportCases({
                 <small>PDF, DOCX, JSON, TXT or MD · 15 MB total</small>
               </button>
               <div className="ri-guide">
+                {resume.length > 0 && (
+                  <button
+                    type="button"
+                    className="ri-resume"
+                    onClick={() => preview(resume)}
+                  >
+                    Resume previous preview
+                  </button>
+                )}
                 <p>
-                  <strong>JSON</strong> · Upload one case or an array of cases.
+                  Add the policy and student records together. Check the
+                  suggested question before sending.
                 </p>
-                <p>
-                  <strong>PDF, DOCX, TXT or MD</strong> · Build one case from
-                  several files. Each filename becomes a record ID. For multiple
-                  records in one file, start each with a label like [D1] or D2:
-                  on a new line. Use selectable text. Scanned images need OCR
-                  first.
-                </p>
-                <div className="ri-line">
-                  <span>Sample pair</span>
-                  <a download="policy.pdf" href={policy}>
-                    Policy PDF ↓
-                  </a>
-                  <a download="transcript.docx" href={transcript}>
-                    Transcript DOCX ↓
-                  </a>
+                <div className="ri-line ri-demo">
+                  <div>
+                    <strong>Try Asha’s case</strong>
+                    <p>One PDF policy and one Word transcript</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="ri-submit"
+                    onClick={() => files("sample")}
+                  >
+                    Try sample files
+                  </button>
                 </div>
-                <div className="ri-line">
-                  <span>Full example</span>
-                  <a download="asha.json" href={download(sampleJSON)}>
-                    JSON ↓
-                  </a>
-                  <a download="asha.txt" href={download(sampleText)}>
-                    TXT ↓
-                  </a>
-                </div>
+                <details>
+                  <summary>File formats and sample downloads</summary>
+                  <p>
+                    <strong>JSON</strong> · Upload a case, a batch of cases or a
+                    list of records with id and text.
+                  </p>
+                  <p>
+                    <strong>PDF, DOCX, TXT or MD</strong> · Build one case from
+                    several files. Each filename becomes a record ID. For
+                    multiple records in one file, start each with a label like
+                    [D1] or D2: on a new line. Use selectable text. Scanned
+                    images need OCR first.
+                  </p>
+                  <div className="ri-line">
+                    <span>Sample pair</span>
+                    <a download="policy.pdf" href={policy}>
+                      Policy PDF ↓
+                    </a>
+                    <a download="transcript.docx" href={transcript}>
+                      Transcript DOCX ↓
+                    </a>
+                  </div>
+                  <div className="ri-line">
+                    <span>Full example</span>
+                    <a download="asha.json" href={download(sampleJSON)}>
+                      JSON ↓
+                    </a>
+                    <a download="asha.txt" href={download(sampleText)}>
+                      TXT ↓
+                    </a>
+                  </div>
+                </details>
               </div>
             </>
           )}
@@ -391,38 +443,30 @@ export function ImportCases({
           )}
           {current && (
             <>
-              {!manualMode && (
+              {!manualMode && cases.length > 1 && (
                 <div className="ri-line">
-                  {cases.length > 1 ? (
-                    <>
-                      <select
-                        aria-label="Preview case"
-                        value={index}
-                        onChange={(e) => {
-                          setIndex(Number(e.target.value));
-                          warn("");
-                        }}
-                      >
-                        {cases.map((p, i) => (
-                          // biome-ignore lint/suspicious/noArrayIndexKey: Labels are editable and may temporarily have identical IDs.
-                          <option key={i} value={i}>
-                            {i + 1} of {cases.length} · {p.case_id}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        className="ri-remove"
-                        onClick={() =>
-                          preview(cases.filter((_, i) => i !== index))
-                        }
-                      >
-                        Remove case
-                      </button>
-                    </>
-                  ) : (
-                    <h3>Check your case</h3>
-                  )}
+                  <select
+                    aria-label="Preview case"
+                    value={index}
+                    onChange={(e) => {
+                      setIndex(Number(e.target.value));
+                      warn("");
+                    }}
+                  >
+                    {cases.map((p, i) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: Labels are editable and may temporarily have identical IDs.
+                      <option key={i} value={i}>
+                        {i + 1} of {cases.length} · {p.case_id}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="ri-remove"
+                    onClick={() => preview(cases.filter((_, i) => i !== index))}
+                  >
+                    Remove case
+                  </button>
                 </div>
               )}
               {names && (
@@ -558,11 +602,12 @@ export function ImportCases({
             type="button"
             disabled={busy}
             onClick={() => {
+              if (method === "Upload files") setResume(cases);
               if (method === "Paste JSON")
                 setRaw(
                   JSON.stringify(
                     cases.length === 1 ? cases[0] : cases,
-                    null,
+                    ["case_id", "question", "documents", "id", "text"],
                     2,
                   ),
                 );

@@ -267,3 +267,37 @@ dialog.ri::backdrop {
   background: #006556;
   color: white;
 }
+.ri .ri-guide .ri-demo {
+  justify-content: space-between;
+  padding: 16px;
+  background: #eef7f3;
+  color: #153b33;
+  border-radius: 15px;
+  gap: 10px;
+}
+.ri .ri-demo strong {
+  font-size: 16px;
+}
+.ri .ri-guide summary {
+  cursor: pointer;
+  color: #006556;
+  font-weight: 600;
+  padding: 8px 0;
+}
+.ri .ri-guide details p {
+  margin: 6px 0;
+}
+.ri .ri-resume {
+  background: #eef7f3;
+}
+@media (max-width: 560px) {
+  .ri .ri-fields {
+    margin: 10px 0;
+  }
+  .ri .ri-guide .ri-demo {
+    padding: 12px;
+  }
+  .ri .ri-demo button {
+    width: 100%;
+  }
+}

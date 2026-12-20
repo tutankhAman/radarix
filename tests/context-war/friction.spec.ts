@@ -64,3 +64,39 @@ test("ambiguous students need a choice and never silently select a person", asyn
   await page.getByRole("button", { name: "Evaluate case" }).click();
   await expect(page.getByTestId("verdict")).toHaveText("Ineligible");
 });
+test("a missing question routes to the correct case and field without losing edits", async ({
+  page,
+}) => {
+  const packets = ["FIRST", "SECOND"].map((case_id) => ({
+    case_id,
+    question,
+    documents: [{ id: "P", text: "Nexa final policy: minimum CGPA 7.0." }],
+  }));
+  await page
+    .getByLabel("Review files")
+    .setInputFiles(file("pair.json", JSON.stringify(packets)));
+  const select = page.getByLabel("Preview case");
+  await select.selectOption("1");
+  const input = page.getByLabel("Question", { exact: true });
+  await input.fill("");
+  await select.selectOption("0");
+  await page.getByRole("button", { name: "Evaluate 2 cases" }).click();
+  await expect(select).toHaveValue("1");
+  await expect(input).toBeFocused();
+  await input.fill(question);
+  await page.getByRole("button", { name: "Evaluate 2 cases" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Batch results" }),
+  ).toBeVisible();
+});
+test("try the bundled PDF and DOCX without downloading either", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Try sample files" }).click();
+  await expect(page.getByLabel("Question", { exact: true })).toHaveValue(
+    question,
+  );
+  await expect(page.getByLabel("Record ID 2")).toHaveValue("T1");
+  await page.getByRole("button", { name: "Evaluate case" }).click();
+  await expect(page.getByTestId("verdict")).toHaveText("Eligible");
+});
