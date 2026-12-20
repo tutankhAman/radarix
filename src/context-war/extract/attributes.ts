@@ -71,6 +71,39 @@ function branchNames(text: string) {
   ];
 }
 
+// Bind the year (or a list of years) to its graduation phrase. A date
+// elsewhere in the same record must not become a graduation year.
+const cohort =
+  /\b(?:batch(?:es)?|cohorts?|graduat(?:es?|ed|ing|ion)|class of|pass(?:ing)?[- ]?outs?|year of passing|yop)\b/i;
+const followsLabel =
+  /\b(?:batch(?:es)?|cohorts?|graduat(?:es?|ed|ing|ion)|class of|pass(?:ing)?[- ]?outs?|year of passing|yop)\b(?:[\s:=-]+(?:class|year|date|of|in|is|are|must be|should be|corrected to|changed to|revised to|now|expected)){0,4}[\s:=-]*$/i;
+const precedesLabel =
+  /^[\s-]+(?:batch(?:es)?|cohorts?|graduating (?:class|batch)|graduates?|pass(?:ing)?[- ]?outs?)\b/i;
+function cohorts(text: string) {
+  const normalized = text
+    .replace(
+      /\b(corrected|changed|revised)\s+from\s+20\d\d\s+to\s+(?=20\d\d\b)/gi,
+      "$1 to ",
+    )
+    .replace(
+      /\b(?:\d{1,2}\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(?:\d{1,2},?\s+)?(?=20\d\d\b)/gi,
+      "",
+    )
+    .replace(/\b\d\d?[-/]\d\d?[-/](?=20\d\d\b)/g, "");
+  for (const group of normalized.matchAll(
+    /\b20\d\d\b(?:\s*(?:,|\/|&|or|and)\s*20\d\d\b)*/gi,
+  )) {
+    const before = normalized.slice(
+      Math.max(0, group.index - 120),
+      group.index,
+    );
+    const after = normalized.slice(group.index + group[0].length);
+    if (followsLabel.test(before) || precedesLabel.test(after))
+      return group[0].match(/20\d\d/g) ?? [];
+  }
+  return [];
+}
+
 function categories(
   text: string,
   isRule: boolean,
@@ -104,34 +137,17 @@ function categories(
   ) {
     facts.push({ key: "branch", value: null });
   }
-  const years = text.match(/\b20\d{2}\b/g) ?? [];
-  if (
-    /\b(?:batch(?:es)?|cohort|graduat(?:es?|ing|ion)|class of|pass(?:ing)?[- ]?out|yop)\b/i.test(
-      text,
-    )
-  ) {
-    const year = years?.at(-1);
-    if (!isRule)
-      facts.push({ key: "batch", value: year ? Number(year) : null });
-    else if (year) {
-      if (
-        years.length > 1 &&
-        /\b20\d\d\s*(?:,|or|and|\/)\s*20\d\d\b/i.test(text)
-      )
-        clauses.push({
-          key: "batch",
-          label: "Graduating class",
-          op: "in",
-          value: years,
-        });
-      else
-        clauses.push({
-          key: "batch",
-          label: "Graduating class",
-          op: "=",
-          value: Number(year),
-        });
-    }
+  if (!cohort.test(text)) return;
+  const years = cohorts(text);
+  const year = years[0];
+  if (!isRule) facts.push({ key: "batch", value: year ? Number(year) : null });
+  else if (year) {
+    clauses.push({
+      key: "batch",
+      label: "Graduating class",
+      op: years.length > 1 ? "in" : "=",
+      value: years.length > 1 ? years : Number(year),
+    });
   }
 }
 
