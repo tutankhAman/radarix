@@ -341,3 +341,12 @@ test("fetches the requested tenant and rejects a different configured employer",
     listings: [{ id: "greenhouse:groww:42", company: "Groww" }],
   });
 });
+
+test("one malformed record does not hide a healthy board with unrelated jobs", async () => {
+  respond({ jobs: [{ ...greenhouse, title: "Senior Developer" }, null] });
+  expect(await fetchSource("greenhouse", "india", signal)).toMatchObject({
+    status: "empty",
+    rejected: 1,
+    listings: [],
+  });
+});

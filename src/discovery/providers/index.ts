@@ -87,7 +87,8 @@ export async function fetchSource(
   const limit = AbortSignal.any([signal, AbortSignal.timeout(7000)]);
   const employer = source !== "jobicy" && source !== "himalayas";
   const unique = new Map<string, Listing | null>();
-  let laterPage = false,
+  let filtered = false,
+    laterPage = false,
     completed = 0,
     truncated = false,
     overlaps = 0,
@@ -112,7 +113,8 @@ export async function fetchSource(
     ) {
       truncated ||= status !== "ok";
       status = listings.length ? "ok" : "empty";
-    } else if (status === "ok") status = rejected ? "rejected" : "empty";
+    } else if (status === "ok")
+      status = rejected && !filtered ? "rejected" : "empty";
     return {
       source,
       ...missing,
@@ -166,7 +168,10 @@ export async function fetchSource(
               ),
           );
       for (const row of rows) {
-        if (row === undefined) continue;
+        if (row === undefined) {
+          filtered = true;
+          continue;
+        }
         if (!row) {
           rejected++;
           continue;
