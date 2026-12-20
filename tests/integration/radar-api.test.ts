@@ -103,6 +103,15 @@ test("run, replay, refresh and review are isolated, immutable and idempotent", a
   };
   expect((await send(path, { ...review, evidence: " " })).status).toBe(400);
   expect((await send(path, review, crypto.randomUUID())).status).toBe(404);
+  const { result: partial } = await evaluateCase("feed-b-down");
+  fn.mockResolvedValueOnce(
+    Response.json({
+      id: crypto.randomUUID(),
+      status: "partial-succeeded",
+      outputs: { result: { ...partial, caseId: "review-2027" } },
+    }),
+  );
+  expect((await send(path, review)).status).toBe(502);
   const child = await (await send(path, review)).json();
   expect(child.result).toMatchObject({
     parentRunId,
@@ -115,7 +124,7 @@ test("run, replay, refresh and review are isolated, immutable and idempotent", a
     (await send(path, { ...review, requestId: crypto.randomUUID() })).status,
   ).toBe(409);
   expect(await (await send(`runs/${parentRunId}`)).json()).toEqual(original);
-  expect(fn).toHaveBeenCalledTimes(2);
+  expect(fn).toHaveBeenCalledTimes(3);
 });
 test("an unsaved result can be stored once without another upstream call", async () => {
   const fn = mock(),
@@ -153,7 +162,15 @@ test("scheduled calls bind the same clock, deduplicate a slot, and reject a diff
   expect((await schedule({ ...input, policyVersion: "other" })).status).toBe(
     400,
   );
-  const reply = await (await schedule(input)).json();
+  vi.spyOn(Store.prototype, "save").mockRejectedValueOnce(Error("outage"));
+  const failed = await schedule(input);
+  expect(failed.status).toBe(503);
+  const { result, retryToken } = await failed.json();
+  expect(result.archiveStatus).toBe("unsaved");
+  const recovery = { requestId: result.requestId, retryToken };
+  expect((await send(path, recovery)).status).toBe(401);
+  const reply = await (await schedule(recovery)).json();
+  expect(reply.result.runId).toBe(result.runId);
   expect(reply.result).toMatchObject({
     caseId: "morning-five",
     archiveStatus: "saved",

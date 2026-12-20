@@ -62,10 +62,13 @@ async function save(
   } catch (error) {
     if (error instanceof Error && error.message === "conflict")
       return fail(409);
-    return json({
-      result: { ...snapshot, archiveStatus: "unsaved" },
-      retryToken: await seal(secret, owner, pending),
-    });
+    return json(
+      {
+        result: { ...snapshot, archiveStatus: "unsaved" },
+        retryToken: await seal(secret, owner, pending),
+      },
+      owner === "morning" ? 503 : 200,
+    );
   }
 }
 async function invoke(key: string, caseId: string) {
@@ -136,22 +139,23 @@ async function handle(req: Request, env: RadarEnv, path: string) {
   )
     return fail(400);
   const body: unknown = await req.json().catch(() => null);
-  if (
-    resource === "archive" &&
-    req.method === "PUT" &&
-    item &&
-    uuid.safeParse(item).success
-  ) {
-    const input = retry.safeParse(body);
-    if (!input.success) return fail(400);
-    const pending = await unseal(
-      ARCHIVE_SECRET,
-      owner,
-      item,
-      input.data.retryToken,
-    ).catch(() => null);
-    if (!pending) return fail(400);
-    return save(store, ARCHIVE_SECRET, owner, pending);
+  if (resource === "archive" && req.method === "PUT" && item) {
+    const recovery = morning
+      ? retry.extend({ requestId: uuid }).safeParse(body)
+      : null;
+    const id = recovery?.success ? recovery.data.requestId : item;
+    if (uuid.safeParse(id).success) {
+      const input = recovery?.success ? recovery : retry.safeParse(body);
+      if (!input.success) return fail(400);
+      const pending = await unseal(
+        ARCHIVE_SECRET,
+        owner,
+        id,
+        input.data.retryToken,
+      ).catch(() => null);
+      if (!pending) return fail(400);
+      return save(store, ARCHIVE_SECRET, owner, pending);
+    }
   }
   if (req.method !== (morning ? "PUT" : "POST")) return fail(405);
   let review: Review | undefined;
@@ -192,6 +196,18 @@ async function handle(req: Request, env: RadarEnv, path: string) {
       return fail(429);
     }
     const result = await invoke(RADAR_API_KEY, caseId);
+    if (review) {
+      const amendment = review;
+      const row = result.records.find(
+        (record) => record.key === amendment.itemId,
+      );
+      if (
+        !row ||
+        row.eligibility !== amendment.value ||
+        (row.action !== "shortlisted" && row.action !== "excluded")
+      )
+        throw Error("Amendment not evaluated");
+    }
     snapshot = {
       ...result,
       ...(slot ? { scheduledFor: slot.scheduledFor } : {}),
