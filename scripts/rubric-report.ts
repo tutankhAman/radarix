@@ -1,14 +1,12 @@
-const checks = {
-  fields: /^source fields ·/,
-  duplicates: /^duplicate ·/,
-  deadlines: /^deadline ·|^invalid reference|^expired before/,
-  eligibility: /^year ·|^profile changes/,
-  review:
-    /^review ·|^conflicting evidence|^synthetic reconciliation · missing-eligibility/,
-  ranking:
-    /^rank ·|^rounded contributions|^held and ineligible|^instructions in titles|^synthetic reconciliation · multiple-match/,
-  availability: /^source status ·/,
-};
+const checks = [
+  "fields",
+  "duplicates",
+  "deadlines",
+  "eligibility",
+  "review",
+  "ranking",
+  "availability",
+] as const;
 const requiredAvailability = [
   "empty",
   "timeout",
@@ -24,8 +22,11 @@ export function report(tests: { title: string; status: string }[]) {
   > = {};
   const untested: string[] = [];
   let total = 0;
-  for (const [name, pattern] of Object.entries(checks)) {
-    const cases = tests.filter((t) => pattern.test(t.title));
+  for (const name of checks) {
+    const cases = tests.filter(
+      (t) =>
+        t.title.startsWith(`[${name}] `) || t.title.startsWith(`[${name}:`),
+    );
     const passed = cases
       .filter((t) => t.status === "passed")
       .map((t) => t.title);
@@ -37,7 +38,8 @@ export function report(tests: { title: string; status: string }[]) {
       !cases.length ||
       (name === "availability" &&
         requiredAvailability.some(
-          (id) => !cases.some((t) => t.title === `source status · ${id}`),
+          (id) =>
+            !cases.some((t) => t.title.startsWith(`[availability:${id}] `)),
         ))
     )
       untested.push(name);

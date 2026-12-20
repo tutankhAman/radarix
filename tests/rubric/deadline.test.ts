@@ -14,16 +14,16 @@ test.each([
   ["2026-12-18T09:00:00", "held"],
   ["2026-02-30T00:00:00Z", "held"],
   [null, "held"],
-] as const)("deadline · %s → %s", (closes, state) => {
+] as const)("[deadlines] deadline · %s → %s", (closes, state) => {
   const { records } = merge(
     normalize({ batches: [{ feed: "A", rows: [{ ...A.jobs[0], closes }] }] }),
   );
   expect(main({ records, referenceTime }).dated[0]?.state).toBe(state);
 });
-test("invalid reference time fails closed", () =>
+test("[deadlines] invalid reference time fails closed", () =>
   expect(() => main({ records: [], referenceTime: "now" })).toThrow());
 
-test("deadline · moving the clock only changes records that cross the cutoff", () => {
+test("[deadlines] deadline · moving the clock only changes records that cross the cutoff", () => {
   const { records } = merge(
     normalize({ batches: [{ feed: "A", rows: A.jobs }] }),
   );

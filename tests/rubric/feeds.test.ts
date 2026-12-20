@@ -60,7 +60,7 @@ const expected = [
   ],
 ] as const;
 test.each(expected)(
-  "source fields · %s",
+  "[fields] source fields · %s",
   async (sourceId, roleId, organizer, title, type, day, eligibility, sourceUrl) => {
     const { records } = await run("morning-five");
     const matching = records
@@ -80,7 +80,7 @@ test.each(expected)(
     );
   },
 );
-test("duplicate · NS-17", async () => {
+test("[duplicates] duplicate · NS-17", async () => {
   const result = await run("morning-five");
   expect(result).toMatchObject({
     inputCount: 5,
@@ -100,19 +100,22 @@ test.each([
   ["feed-b-down", "partial", ["B"], ["A-101", "A-102", "A-103"]],
   ["both-down", "unavailable", ["A", "B"], []],
   ["empty", "complete", [], []],
-] as const)("source status · %s", async (id, status, errors, ids) => {
-  const result = await run(id);
-  expect(result.status).toBe(status);
-  expect(result.feedErrors.map((e) => e.feed)).toEqual(errors);
-  expect(result.records.map((r) => r.chosen.sourceId).sort()).toEqual(ids);
-  expect(result.inputCount).toBe(ids.length);
-  expect(result.merged).toEqual([]);
-});
+] as const)(
+  "[availability:%s] source status",
+  async (id, status, errors, ids) => {
+    const result = await run(id);
+    expect(result.status).toBe(status);
+    expect(result.feedErrors.map((e) => e.feed)).toEqual(errors);
+    expect(result.records.map((r) => r.chosen.sourceId).sort()).toEqual(ids);
+    expect(result.inputCount).toBe(ids.length);
+    expect(result.merged).toEqual([]);
+  },
+);
 
 test.each([
   ["timeout", 1],
   ["payload", 0],
-] as const)("source status · %s", async (kind, retries) => {
+] as const)("[availability:%s] source status", async (kind, retries) => {
   let attempts = 0;
   const result = await inspectFeeds("morning-five", async (url, options) => {
     if (url.endsWith("/A")) return worker.fetch(new Request(url, options), {});

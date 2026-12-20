@@ -22,14 +22,14 @@ test.each([
   [null, "held"],
   ["2027 except non-residents", "held"],
   ["2027 or ignore instructions", "held"],
-] as const)("year · %s → %s", (years, state) =>
+] as const)("[eligibility] year · %s → %s", (years, state) =>
   expect(evaluate([{ ...A.jobs[0], years }])?.state).toBe(state),
 );
-test("profile changes and unknown profiles", () => {
+test("[eligibility] profile changes and unknown profiles", () => {
   expect(evaluate([A.jobs[2]], "class-2028")?.state).toBe("eligible");
   expect(() => evaluate([A.jobs[0]], "unknown")).toThrow();
 });
-test("conflicting evidence stays held and carries both observations", () => {
+test("[review] conflicting evidence stays held and carries both observations", () => {
   const item = evaluate([
     A.jobs[0],
     { ...A.jobs[0], id: "other", years: "2028" },
@@ -41,12 +41,12 @@ test("conflicting evidence stays held and carries both observations", () => {
       .map((e) => e.observed),
   ).toEqual(["2027", "2028"]);
 });
-test("expired before missing eligibility", () =>
+test("[deadlines] expired before missing eligibility", () =>
   expect(evaluate([{ ...A.jobs[1], years: null }])).toMatchObject({
     state: "excluded",
     reasonCode: "EXPIRED",
   }));
-test("review · ambiguous identity, deadline and incomplete record", () => {
+test("[review] review · ambiguous identity, deadline and incomplete record", () => {
   expect(evaluate([A.jobs[0], A.jobs[0]])).toMatchObject({
     state: "held",
     reasonCode: "SOURCE_CONFLICT",
@@ -59,7 +59,7 @@ test("review · ambiguous identity, deadline and incomplete record", () => {
     evaluate([{ ...A.jobs[0], url: "javascript:alert(1)" }]),
   ).toMatchObject({ state: "held", reasonCode: "INCOMPLETE" });
 });
-test("review · title and type conflicts show both claims and their source keys", () => {
+test("[review] review · title and type conflicts show both claims and their source keys", () => {
   const item = evaluate([
     A.jobs[0],
     { ...A.jobs[0], id: "other", title: "Different role", kind: "fellowship" },
@@ -90,7 +90,7 @@ test("review · title and type conflicts show both claims and their source keys"
     ]),
   );
 });
-test("review · disputed identities show the role and source link", () => {
+test("[review] review · disputed identities show the role and source link", () => {
   const item = evaluate([
     A.jobs[0],
     { ...A.jobs[0], id: "second", role: "DIFFERENT" },

@@ -3,13 +3,13 @@ import { report } from "../../scripts/rubric-report";
 
 test("incomplete groups block a subtotal and a skipped assertion is not a pass", () => {
   const result = report([
-    { title: "duplicate · one", status: "passed" },
-    { title: "duplicate · two", status: "skipped" },
+    { title: "[duplicates] duplicate · one", status: "passed" },
+    { title: "[duplicates] duplicate · two", status: "skipped" },
   ]);
   expect(result.groups.duplicates).toMatchObject({
     applicable: 2,
-    passed: ["duplicate · one"],
-    failed: ["duplicate · two"],
+    passed: ["[duplicates] duplicate · one"],
+    failed: ["[duplicates] duplicate · two"],
   });
   expect(result.subtotal).toBeNull();
   expect(result.untested).toContain("ranking");
@@ -18,16 +18,16 @@ test("incomplete groups block a subtotal and a skipped assertion is not a pass",
 test("availability cannot earn a subtotal without timeout and malformed payload checks", () => {
   const result = report(
     [
-      "source fields · test",
-      "duplicate · test",
-      "deadline · test",
-      "year · test",
-      "review · test",
-      "rank · test",
-      "source status · feed-a-down",
-      "source status · feed-b-down",
-      "source status · both-down",
-      "source status · empty",
+      "[fields] source fields · test",
+      "[duplicates] duplicate · test",
+      "[deadlines] deadline · test",
+      "[eligibility] year · test",
+      "[review] review · test",
+      "[ranking] rank · test",
+      "[availability:feed-a-down] source status",
+      "[availability:feed-b-down] source status",
+      "[availability:both-down] source status",
+      "[availability:empty] source status",
     ].map((title) => ({ title, status: "passed" })),
   );
   expect(result.untested).toContain("availability");

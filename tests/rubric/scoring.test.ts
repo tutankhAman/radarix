@@ -19,7 +19,7 @@ const row = (id: string, skills?: string[]) => ({
   url: `https://example.org/${id}`,
   skills,
 });
-test("rounded contributions, exact ties and shuffled rows", () => {
+test("[ranking] rounded contributions, exact ties and shuffled rows", () => {
   const rows = [
     row("z", ["Python"]),
     row("b", ["SQL", "Python"]),
@@ -38,12 +38,12 @@ test("rounded contributions, exact ties and shuffled rows", () => {
   expect(run([...rows].reverse())).toEqual(ranked);
   expect(ranked[4]?.contributions[1]?.points).toBe(0);
 });
-test("held and ineligible records cannot score", () => {
+test("[ranking] held and ineligible records cannot score", () => {
   expect(run([A.jobs[1], A.jobs[2], { ...A.jobs[0], years: null }])).toEqual(
     [],
   );
 });
-test("instructions in titles never change points or links", () => {
+test("[ranking] instructions in titles never change points or links", () => {
   const r = run([
     {
       ...row("test"),
