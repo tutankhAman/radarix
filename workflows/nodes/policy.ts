@@ -1,5 +1,9 @@
 export const policy = {
   version: "synthetic-v1",
+  preferredType: "internship",
+  typeWeight: 50,
+  skills: ["typescript", "sql", "python"],
+  skillWeight: 50,
   referenceTime: "2026-12-18T09:00:00+05:30",
 };
 export function profile(id: string) {

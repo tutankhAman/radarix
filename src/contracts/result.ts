@@ -28,3 +28,23 @@ export type Excluded = DecisionBase & {
 };
 export type Eligible = DecisionBase & { state: "eligible"; year: number };
 export type Decision = Eligible | Held | Excluded;
+
+export type Contribution = { rule: string; points: number; reason: string };
+export type Ranked = {
+  key: string;
+  sourceId: string;
+  canonicalId: string;
+  title: string;
+  organizer: string;
+  type: string;
+  sourceUrl: string;
+  deadline: string;
+  eligibility: string;
+  year: number;
+  fitScore: number;
+  contributions: Contribution[];
+  whyItFits: string;
+  reviewStatus: "clear";
+  action: "shortlisted";
+  evidence: Evidence[];
+};
