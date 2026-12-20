@@ -235,6 +235,23 @@ export function Setup({
               selected={draft.modes}
               change={(modes) => set({ ...draft, modes })}
             />
+            <label className={label}>
+              Live discovery region
+              <select
+                className={field}
+                value={draft.scope ?? "india"}
+                onChange={(e) =>
+                  set({
+                    ...draft,
+                    scope:
+                      e.target.value === "worldwide" ? "worldwide" : "india",
+                  })
+                }
+              >
+                <option value="india">India</option>
+                <option value="worldwide">Worldwide remote</option>
+              </select>
+            </label>
             <div>
               <Choices
                 title="Skills"
@@ -290,6 +307,9 @@ export function Setup({
                   draft.roles.join(", ") || "All roles",
                   draft.modes.join(", ") || "Any work mode",
                   draft.skills.join(", ") || "All skills",
+                  draft.scope === "worldwide"
+                    ? "Live discovery · Worldwide remote"
+                    : "Live discovery · India",
                 ],
               ].map((lines, i) => (
                 <div

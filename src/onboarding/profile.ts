@@ -52,6 +52,7 @@ export const skills = [
 export const schema = z.strictObject({
   name: z.string().trim().max(40),
   year: z.enum(years),
+  scope: z.enum(["india", "worldwide"]).optional(),
   field: z.enum(["", ...fields]),
   city: z.string().trim().max(60),
   roles: z.array(z.enum(roles)).max(roles.length),
