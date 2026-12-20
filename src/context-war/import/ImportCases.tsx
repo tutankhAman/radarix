@@ -349,6 +349,9 @@ export function ImportCases({
         </fieldset>
       </div>
       {issue && <div role="alert">{issue}</div>}
+      <p className="ri-notice">
+        Use fictional records only. Ambiguous cases may be sent to Meta.
+      </p>
       <div className="ri-bottom ri-line">
         {cases.length > 0 ? (
           <button
@@ -389,9 +392,7 @@ export function ImportCases({
             {busy ? "Evaluating…" : action}
           </button>
         ) : (
-          <span role="status">
-            {busy ? "Reading files…" : "Fictional data only"}
-          </span>
+          <span role="status">{busy ? "Reading files…" : "3 MB total"}</span>
         )}
       </div>
     </dialog>
