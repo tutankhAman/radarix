@@ -297,7 +297,16 @@ dialog.ri::backdrop {
   .ri .ri-guide .ri-demo {
     padding: 12px;
   }
-  .ri .ri-demo button {
+  .ri .ri-demo-controls {
     width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
   }
+}
+
+.ri .ri-demo-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
 }

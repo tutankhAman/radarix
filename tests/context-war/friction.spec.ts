@@ -100,9 +100,9 @@ test("try the bundled PDF and DOCX without downloading either", async ({
 }) => {
   await page.getByRole("button", { name: "Try sample files" }).click();
   await expect(page.getByLabel("Question", { exact: true })).toHaveValue(
-    question,
+    "Does Nila Menon qualify for the Meridian Analytics drive?",
   );
-  await expect(page.getByLabel("Record ID 2")).toHaveValue("T1");
+  await expect(page.locator(".ri-doc")).toHaveCount(30);
   await page.getByRole("button", { name: "Evaluate case" }).click();
   await expect(page.getByTestId("verdict")).toHaveText("Eligible");
 });
@@ -136,4 +136,24 @@ test("supply a missing file from a decision and keep the original review", async
   await expect(page.getByTestId("verdict")).toHaveText(
     "Insufficient information",
   );
+});
+
+test("one click opens eight complete sample cases for evaluation", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Try 8 cases" }).click();
+  await expect(page.getByLabel("Preview case").locator("option")).toHaveCount(
+    8,
+  );
+  await page.getByRole("button", { name: "Evaluate 8 cases" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Batch results" }),
+  ).toBeVisible({ timeout: 30000 });
+  await expect(page.locator(".queue-row")).toHaveCount(8);
+  await expect(
+    page.locator(".queue-row .outcome").filter({ hasText: /^Eligible$/ }),
+  ).toHaveCount(3);
+  await expect(
+    page.locator(".queue-row .outcome").filter({ hasText: /^Ineligible$/ }),
+  ).toHaveCount(3);
 });

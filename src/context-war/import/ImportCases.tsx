@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { examples } from "../examples";
-import policy from "../samples/policy.pdf?url";
-import transcript from "../samples/transcript.docx?url";
+import intake from "../samples/commercial/meridian-batch.json";
+import batch from "../samples/commercial/meridian-batch.json?url";
+import policy from "../samples/commercial/meridian-policy.pdf?url";
+import transcript from "../samples/commercial/meridian-register.docx?url";
 import type { Packet } from "../types";
 import { ReviewProgress } from "../ui/ReviewProgress";
 import { type Draft, newId, prepare, suggest } from "./draft";
@@ -30,9 +31,9 @@ const blank = (): Draft => ({
   question: "",
   documents: [{ id: "D1", text: "" }],
 });
-const sampleJSON = JSON.stringify(examples[0], null, 2);
+const sampleJSON = JSON.stringify(intake[0], null, 2);
 const sampleText =
-  examples[0]?.documents.map((d) => `[${d.id}] ${d.text}`).join("\n\n") ?? "";
+  intake[0]?.documents.map((d) => `[${d.id}] ${d.text}`).join("\n\n") ?? "";
 const methods = ["Upload files", "Paste JSON", "Manual"] as const;
 type Method = (typeof methods)[number];
 const download = (raw: string) =>
@@ -141,10 +142,10 @@ export function ImportCases({
       }
     }
   }
-  function files(list: FileList | File[] | "sample", append = false) {
+  function files(list: FileList | File[] | "sample" | "batch", append = false) {
     if (!list.length) return;
-    const chosen = list === "sample" ? [] : Array.from(list);
-    const total = list === "sample" ? 2 : chosen.length;
+    const chosen = typeof list === "string" ? [] : Array.from(list);
+    const total = list === "sample" ? 2 : list === "batch" ? 1 : chosen.length;
     void attempt(async () => {
       const signal = job.current?.signal;
       if (!signal) return;
@@ -152,19 +153,22 @@ export function ImportCases({
         setRun({ stage, done, total, records, reading: true });
       const flow = { signal, update: show };
       const values = await step(flow, 0, async () => {
-        if (list === "sample") {
+        if (typeof list === "string") {
           const load = async (url: string, name: string) => {
             const response = await fetch(url, { signal });
             if (!response.ok)
               throw Error("Could not open the sample files. Try again.");
             return new File([await response.blob()], name);
           };
-          chosen.push(
-            ...(await Promise.all([
-              load(policy, "policy.pdf"),
-              load(transcript, "transcript.docx"),
-            ])),
-          );
+          if (list === "batch")
+            chosen.push(await load(batch, "meridian-batch.json"));
+          else
+            chosen.push(
+              ...(await Promise.all([
+                load(policy, "policy.pdf"),
+                load(transcript, "transcript.docx"),
+              ])),
+            );
         }
         return readFiles(
           chosen,
@@ -377,16 +381,21 @@ export function ImportCases({
                 )}
                 <div className="ri-line ri-demo">
                   <div>
-                    <strong>Try Asha’s case</strong>
-                    <p>One PDF policy and one Word transcript</p>
+                    <strong>Meridian Analytics</strong>
+                    <p>30 records · Policy PDF + Word register</p>
                   </div>
-                  <button
-                    type="button"
-                    className="ri-submit"
-                    onClick={() => files("sample")}
-                  >
-                    Try sample files
-                  </button>
+                  <div className="ri-demo-controls">
+                    <button type="button" onClick={() => files("batch")}>
+                      Try 8 cases
+                    </button>
+                    <button
+                      type="button"
+                      className="ri-submit"
+                      onClick={() => files("sample")}
+                    >
+                      Try sample files
+                    </button>
+                  </div>
                 </div>
                 <details>
                   <summary>File formats and sample downloads</summary>
@@ -403,19 +412,22 @@ export function ImportCases({
                   </p>
                   <div className="ri-line">
                     <span>Sample pair</span>
-                    <a download="policy.pdf" href={policy}>
+                    <a download="meridian-policy.pdf" href={policy}>
                       Policy PDF ↓
                     </a>
-                    <a download="transcript.docx" href={transcript}>
-                      Transcript DOCX ↓
+                    <a download="meridian-register.docx" href={transcript}>
+                      Register DOCX ↓
                     </a>
                   </div>
                   <div className="ri-line">
-                    <span>Full example</span>
-                    <a download="asha.json" href={download(sampleJSON)}>
+                    <span>Cases</span>
+                    <a download="meridian-batch.json" href={batch}>
+                      Batch JSON ↓
+                    </a>
+                    <a download="meridian.json" href={download(sampleJSON)}>
                       JSON ↓
                     </a>
-                    <a download="asha.txt" href={download(sampleText)}>
+                    <a download="meridian.txt" href={download(sampleText)}>
                       TXT ↓
                     </a>
                   </div>
