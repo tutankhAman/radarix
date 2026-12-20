@@ -9,8 +9,9 @@ export const scenarios = [
   "both-down",
   "empty",
 ] as const;
+const inputs = [...scenarios, "review-2027", "review-2028"] as const;
 export function scenario(value: unknown) {
-  return scenarios.find((id) => id === value);
+  return inputs.find((id) => id === value);
 }
 export type Batch = { feed: Feed; rows: unknown[] };
 export type FeedError = {

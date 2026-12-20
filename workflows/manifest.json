@@ -111,7 +111,7 @@
       "urlB"
     ],
     "fallback": "stop before requests for unknown scenario",
-    "sha256": "eac4e9f4ab63bf14ec4986e350fec8e2f31f1a3feaa2d76a8a51392153a456c6"
+    "sha256": "073400ecfb5764bf2cbb2e725dff487a7d95e2d4d2f931b5cdbcc8267f342896"
   },
   "fetch-a": {
     "title": "Feed A",
@@ -139,7 +139,7 @@
     "input": "statusA bodyA statusB bodyB",
     "output": ["status", "batches", "feedErrors", "sources"],
     "fallback": "isolate malformed envelopes and failed requests",
-    "sha256": "c01d8eaa740a8ea805beb29bc3f45b266775c8e7687503ce36ea3df9ec5a740f"
+    "sha256": "d37b1c261c642bdfdfc9fe7b51984e72ebf0f3bec984aa4f0ae91110d9f974eb"
   },
   "availability": {
     "title": "Any source",
@@ -154,7 +154,7 @@
     "input": "batches",
     "output": ["rows"],
     "fallback": "isolate invalid rows with field evidence",
-    "sha256": "75a0ceef8a86bf6668effc6f5557d1729d5ca4467020fedf5e71acfbf1f377e3"
+    "sha256": "9ffb4c75e1f47edc994ac625555900a3b301297e3960f800fcdc375ade758e20"
   },
   "merge": {
     "title": "Merge",
@@ -224,7 +224,7 @@
     "input": "eligible as decisions",
     "output": ["scored"],
     "fallback": "never score held or excluded records",
-    "sha256": "6b189c6d656927a6b413f8ce4b40777dd44a0de65fddff08149be72e11371c7c"
+    "sha256": "c1e1eca2cc6409a8152c44f93ac6d7699fcd14e8baab55a5c06e648ab304d66f"
   },
   "rank": {
     "title": "Rank",
@@ -256,7 +256,7 @@
     "output": ["digest", "digestMode"],
     "fallback": "template on invalid wording",
     "scope": "assembled inside output and tested separately",
-    "sha256": "60bee0bbdca4ac9d6f6ac2d757f2ee78412370465e0a297634d813322233ce4f"
+    "sha256": "cb74c1c6ba1e2807aff6b9416dbf84ec3c73a055ee677d1438a2c35ff025b2d8"
   },
   "output": {
     "title": "Assemble",
@@ -264,7 +264,7 @@
     "input": "caseId status feedErrors inputCount decisions shortlist merged rows",
     "output": ["result"],
     "fallback": "stop on reconciliation failure",
-    "sha256": "790fee5c5ac81b4cf5bb119d97a72387ab7bbc8db528d8e007bb8c2519396ec8"
+    "sha256": "2decc45ff767f4341da721730e62a32a9faf9429258e1de4d54e1a1d401128f6"
   },
   "end": {
     "title": "Radar result",
@@ -279,7 +279,7 @@
     "input": "caseId status feedErrors",
     "output": ["result"],
     "fallback": "skip digest and scoring when both feeds fail",
-    "sha256": "95e67de479faff9c6b51f997680ea5c1b026bdcbbb91943a843d4e32c18f7f43"
+    "sha256": "4e801934c1e3853c15bcc9488efa72950c1460f550d138fdd22dc3c33fbeac9c"
   },
   "outageEnd": {
     "title": "Outage result",
@@ -294,7 +294,7 @@
     "input": "caseId status feedErrors inputCount decisions shortlist merged rows",
     "output": ["result"],
     "fallback": "stop on reconciliation failure",
-    "sha256": "790fee5c5ac81b4cf5bb119d97a72387ab7bbc8db528d8e007bb8c2519396ec8",
+    "sha256": "2decc45ff767f4341da721730e62a32a9faf9429258e1de4d54e1a1d401128f6",
     "bundle": "output"
   },
   "emptyEnd": {
