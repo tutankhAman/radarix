@@ -1,5 +1,7 @@
 # Sprout · Opportunity Radar
 
+[Feed PR](https://github.com/tutankhAman/sprout/pull/2) · [Live feed evidence](docs/feeds.md) · [Verified probe PR](https://github.com/tutankhAman/sprout/pull/1)
+
 [Workflow probe](https://sprout-radar-probe.tutankhaman.workers.dev) · [Probe design](docs/probe.md) · [Canvas verification](docs/canvas.md)
 
 This development build checks whether a workflow can return five synthetic source IDs intact. The preview serves the check page publicly. The run endpoint is connected to the published Xpectrum form and requires a separate operator token. Never enter an Xpectrum key into the web page.
@@ -13,6 +15,8 @@ bun install --frozen-lockfile
 bun run lint
 bun run typecheck
 bun run test:unit
+bun run test:rubric
+bun run benchmark:feeds
 bun run build:nodes
 bun run test:nodes
 bun run test:integration

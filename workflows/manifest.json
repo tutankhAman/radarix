@@ -39,7 +39,27 @@
   },
   "paths": {
     "callable": ["form", "echo", "output"],
-    "morning": ["schedule", "scheduled", "scheduledOutput"]
+    "morning": ["schedule", "scheduled", "scheduledOutput"],
+    "feeds": [
+      "form",
+      "context",
+      "fetch-a",
+      "fetch-b",
+      "health",
+      "availability",
+      "normalize",
+      "merge",
+      "feedOutput"
+    ],
+    "outage": [
+      "form",
+      "context",
+      "fetch-a",
+      "fetch-b",
+      "health",
+      "availability",
+      "unavailable"
+    ]
   },
   "scheduled": {
     "title": "Verify IDs",
@@ -48,5 +68,123 @@
     "output": ["caseId", "ids"],
     "fallback": "fail closed on invalid case",
     "sha256": "9d2d7f5c625c3a0456c4116a1e9ba72e2a98a1331ec3be72969ca848df83a8fd"
+  },
+  "verification": {
+    "callable": true,
+    "morning": true,
+    "feeds": true,
+    "outage": true
+  },
+  "context": {
+    "title": "Bind case",
+    "type": "Custom Function",
+    "input": "caseId",
+    "output": [
+      "caseId",
+      "mode",
+      "policyVersion",
+      "profileId",
+      "referenceTime",
+      "urlA",
+      "urlB"
+    ],
+    "fallback": "stop before requests for unknown scenario",
+    "sha256": "da4210bbf567d59944d698f481e10fa28531df52fbe30a8cf69ebbdba35b505f"
+  },
+  "fetch-a": {
+    "title": "Feed A",
+    "type": "API Request",
+    "input": "GET urlA",
+    "output": ["status_code", "body", "headers", "files"],
+    "fallback": "status_code 0 and body sprout-request-exhausted",
+    "timeoutSeconds": 5,
+    "retries": 1,
+    "retryDelayMs": 500
+  },
+  "fetch-b": {
+    "title": "Feed B",
+    "type": "API Request",
+    "input": "GET urlB",
+    "output": ["status_code", "body", "headers", "files"],
+    "fallback": "status_code 0 and body sprout-request-exhausted",
+    "timeoutSeconds": 5,
+    "retries": 1,
+    "retryDelayMs": 500
+  },
+  "health": {
+    "title": "Check feeds",
+    "type": "Custom Function",
+    "input": "statusA bodyA statusB bodyB",
+    "output": ["status", "batches", "feedErrors", "sources"],
+    "fallback": "isolate malformed envelopes and failed requests",
+    "sha256": "f67081365566adaa7f75a09ec7e96a6c0f377c7135c260b35f3e5ac5de40027d"
+  },
+  "availability": {
+    "title": "Any source",
+    "type": "Switch",
+    "input": "Check feeds.status is unavailable",
+    "output": ["No sources", "Normalize"],
+    "fallback": "return errors and suppress publication"
+  },
+  "normalize": {
+    "title": "Normalize",
+    "type": "Custom Function",
+    "input": "batches",
+    "output": ["rows"],
+    "fallback": "isolate invalid rows with field evidence",
+    "sha256": "0ecf8163290bc0bf4d956f4914723b48d6774b878d10cb1abd02ab393b664c19"
+  },
+  "merge": {
+    "title": "Merge",
+    "type": "Custom Function",
+    "input": "rows",
+    "output": ["records", "merged", "inputCount", "distinctCount"],
+    "fallback": "hold unresolved material conflicts",
+    "sha256": "e07b3712a07a74fd1454cde99ae77ec49ae2c2fa8d2aeb4af88505306349a90c"
+  },
+  "feedOutput": {
+    "title": "Feed results",
+    "type": "end",
+    "input": "status sources feedErrors inputCount distinctCount merged records",
+    "output": [
+      "status",
+      "sources",
+      "feedErrors",
+      "inputCount",
+      "distinctCount",
+      "merged",
+      "records"
+    ],
+    "fallback": "no publication in feed tests"
+  },
+  "unavailable": {
+    "title": "No sources",
+    "type": "end",
+    "input": "status feedErrors",
+    "output": ["status", "feedErrors"],
+    "fallback": "stop before normalization"
+  },
+  "retry": {
+    "title": "Retry transient",
+    "type": "Custom Function",
+    "input": "status error",
+    "output": ["retry"],
+    "fallback": "zero for unknown errors",
+    "sha256": "33a8171e960636ca84bff059a6e8af36ba4da8304450613e255fdb75c3abc8f5",
+    "scope": "local HTTP rehearsal only"
+  },
+  "feedEvidence": {
+    "scope": "unpublished Xpectrum draft with synthetic inputs",
+    "date": "2026-12-20",
+    "workerVersion": "c740dcc1-6fcb-4b76-b291-3b2a448a2e3a",
+    "cases": [
+      "morning-five",
+      "feed-a-down",
+      "feed-b-down",
+      "both-down",
+      "empty"
+    ],
+    "reversedBatchesEqual": true,
+    "restoredBundlesEqual": true
   }
 }

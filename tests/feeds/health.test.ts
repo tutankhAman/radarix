@@ -1,0 +1,60 @@
+import { expect, test } from "vitest";
+import { main as context } from "../../workflows/nodes/context";
+import { main } from "../../workflows/nodes/health";
+
+test("case selection never accepts a user URL", () => {
+  expect(() => context({ caseId: "https://example.org" })).toThrow();
+  expect(context({ caseId: "feed-b-down" })).toMatchObject({
+    urlB: "https://sprout-radar-probe.tutankhaman.workers.dev/api/feeds/feed-b-down/B",
+  });
+});
+const empty = {
+  statusA: 200,
+  bodyA: '{"jobs":[]}',
+  statusB: 200,
+  bodyB: '{"listings":[]}',
+};
+test("empty envelopes succeed", () =>
+  expect(main(empty)).toMatchObject({
+    status: "complete",
+    feedErrors: [],
+    batches: [{ rows: [] }, { rows: [] }],
+  }));
+test("malformed envelopes are distinct from a timeout or a server failure", () => {
+  for (const bodyA of ["{", "null", '{"listings":[]}', '{"jobs":{}}']) {
+    const result = main({ ...empty, bodyA });
+    expect(result).toMatchObject({
+      status: "partial",
+      feedErrors: [{ feed: "A", kind: "payload", retries: 0 }],
+      batches: [{ feed: "B" }],
+    });
+  }
+  const result = main({
+    errorA: "TimeoutError",
+    retriesA: 1,
+    retriesB: 1,
+    statusB: 503,
+    bodyB: "private",
+  });
+  expect(result).toMatchObject({
+    status: "unavailable",
+    batches: [],
+    feedErrors: [
+      { kind: "timeout", retries: 1 },
+      { kind: "http", retries: 1 },
+    ],
+  });
+  expect(JSON.stringify(result)).not.toContain("private");
+});
+test("Xpectrum's exhausted-request fallback is a transport failure, never an empty feed", () => {
+  const result = main({
+    ...empty,
+    statusB: 0,
+    bodyB: "sprout-request-exhausted",
+  });
+  expect(result).toMatchObject({
+    status: "partial",
+    feedErrors: [{ feed: "B", kind: "transport", retries: 1 }],
+    batches: [{ feed: "A", rows: [] }],
+  });
+});

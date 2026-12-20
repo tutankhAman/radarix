@@ -54,6 +54,7 @@ jobs:
       - run: |
           case "${{ matrix.suite }}" in
             static) bun run lint && bun run typecheck ;;
+            unit) bun run test:unit && bun run test:rubric && bun run benchmark:feeds ;;
             nodes) bun run build:nodes && bun run test:nodes ;;
             browser)
               bunx playwright install --with-deps chromium webkit
