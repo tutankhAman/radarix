@@ -22,3 +22,9 @@ The first Worker integration test passed for 5 records but returned D1 and D5 fo
 Proof tests first exposed superseded facts and overlong citation sets. The proof agent switched from independent citations per requirement to bounded search for the smallest shared set. An overlapping transcript now replaces two separate citations.
 
 Browser prompt: “All 4 Playwright tests failed after closing Inspect D3, focus not restored.” Also reviewed 390px and 1440px screenshots and flagged a stacked logo and clipped sample choices for correction.
+
+## 18:33 IST · first deployment and evaluation
+
+Asked the proof agent to author “25-35 realistic distinct packets covering full published rules, varied common wording and names” without running the parser. It had seen earlier code, so this is a team evaluation, not a blind benchmark. We ran 30 labeled packets and 30 shuffled, padded versions in batches of five against the first live Worker. 60/60 earned full points. These are the same underlying 30 scenarios.
+
+The first dialog fix passed Chromium but failed WebKit. Explicit focus on the trigger repaired keyboard return. A separate simulated 503 revealed that Retry opened Asha instead of Mira. The UI now keeps the failed packet.
