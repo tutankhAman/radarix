@@ -231,3 +231,38 @@ check(
   "Official transcript, Riya: CGPA 8.",
   "Official record for Riya: placement test score 85 and zero active backlogs.",
 );
+check(
+  "another student's backlog cannot disqualify",
+  "insufficient_info",
+  "1",
+  "Orion final policy: minimum CGPA 7.5 and zero active backlogs.",
+  "Exam cell register: Riya has CGPA 7.5 and Priya has one active backlog.",
+);
+check(
+  "explicit current minimum supersedes last year's comparison",
+  "eligible",
+  "12",
+  "Orion drive policy (final): Last year CGPA minimum was 8.0. This year the minimum CGPA is 7.0.",
+  "Official transcript, Riya: CGPA 7.5.",
+);
+check(
+  "inline cutoff exception",
+  "eligible",
+  "12",
+  "Orion final policy: minimum CGPA 8.0 except for ECE students, who need 7.0.",
+  "Registrar record for Riya: CGPA 7.5 and branch ECE.",
+);
+check(
+  "reversed inclusive cutoff",
+  "eligible",
+  "12",
+  "Orion final policy: 7.50 ≤ CGPA.",
+  "Official transcript, Riya: CGPA 7.8.",
+);
+check(
+  "reversed strict cutoff",
+  "ineligible",
+  "12",
+  "Orion final policy: 7.50 < CGPA.",
+  "Official transcript, Riya: CGPA 7.5.",
+);

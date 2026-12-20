@@ -118,7 +118,7 @@ export function mentions(text: string, name: string) {
 export function studentRows(text: string, student?: string) {
   if (!student) return text;
   const rows = text.split(
-    /(?:[;|,\n]|[.](?=\s)|\b(?:and|while|whereas)\b)\s*(?=\p{Lu}[\p{L}'’-]*(?:\s+\p{Lu}[\p{L}'’-]*){0,3}(?:['’]s|\s+has\b|\s*[:,–-])\s*(?:CGPA|GPA|CPI|attendance|branch|batch|no\b|\d+\s+active|active backlogs?))/u,
+    /(?:[;|,\n]|[.](?=\s)|\b(?:and|while|whereas)\b)\s*(?=\p{Lu}[\p{L}'’-]*(?:\s+\p{Lu}[\p{L}'’-]*){0,3}(?:['’]s|\s+has\b|\s*[:,–-])\s*(?:CGPA|GPA|CPI|attendance|branch|batch|no\b|(?:(?:\d+|one|two|three|four|five|zero|an?)\s+)?(?:active\s+)?(?:backlogs?|arrears?)))/u,
   );
   if (rows.length < 2) return text;
   const selected = rows.filter((row) => mentions(row, student));

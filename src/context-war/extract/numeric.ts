@@ -30,6 +30,14 @@ export function compare(piece: string, otherwise: Bound): Clause["op"] {
 }
 
 function bound(piece: string): Bound | "=" | undefined {
+  const reversed = piece.match(
+    /\d\s*(<=|>=|<|>|≤|≥)\s*(?:cgpa|gpa|attendance|(?:active )?backlogs?)\b/i,
+  )?.[1];
+  if (reversed) {
+    if (reversed === "<") return ">";
+    if (reversed === ">") return "<";
+    return reversed === "<=" || reversed === "≤" ? ">=" : "<=";
+  }
   if (
     />=|≥|\b(?:at least|not? (?:be )?(?:less than|lower than|below)|minimum|or (?:above|higher|more)|(?:greater|more) than or equal)\b/i.test(
       piece,

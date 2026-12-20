@@ -172,16 +172,21 @@ export function parse(
       "$1: ",
     );
   else
-    text = text.replace(
-      /\b(?:last|previous) year\s+([^.;,\d]*\bcgpa\b[^.;,\d]*)\d+(?:\.\d+)?[.;,]\s*(?:this year|currently|now)\s+(?:it\s+)?(?:is\s+)?(?=\d)/gi,
-      "$1",
-    );
+    text = text
+      .replace(
+        /\b(?:last|previous) year\s+[^.;,\d]*\bcgpa\b[^.;,\d]*\d+(?:\.\d+)?[.;,]\s*(?=(?:this year|currently|now)\s+[^.;,\d]*\bcgpa\b)/gi,
+        "",
+      )
+      .replace(
+        /\b(?:last|previous) year\s+([^.;,\d]*\bcgpa\b[^.;,\d]*)\d+(?:\.\d+)?[.;,]\s*(?:this year|currently|now)\s+(?:it\s+)?(?:is\s+)?(?=\d)/gi,
+        "$1",
+      );
   // An exception changes a threshold, it does not restrict admission to
   // the named branches. Keep unrelated branch restrictions intact.
   let branchCutoff: Clause["branchCutoff"];
   if (isRule && /\bcgpa\b/i.test(text)) {
     text = text.replace(
-      /\bfor\s+([\p{L} &/]{2,42}?)\s+(?:students|candidates|applicants)\s*,?\s*(?:the\s+)?(?:minimum(?:\s+cgpa)?|cgpa\s+(?:minimum|cutoff))\s*(?:is|of|:|=)?\s*(\d+(?:\.\d+)?)\b(?:\s+instead)?/iu,
+      /\b(?:except\s+)?for\s+([\p{L} &/]{2,42}?)\s+(?:students|candidates|applicants)\s*,?\s*(?:(?:the\s+)?(?:minimum(?:\s+cgpa)?|cgpa\s+(?:minimum|cutoff))|who\s+(?:need|require)(?:\s+at least)?)\s*(?:is|of|:|=)?\s*(\d+(?:\.\d+)?)\b(?:\s+instead)?/iu,
       (match, subject: string, value: string) => {
         const names = branchNames(subject);
         if (!names.length) return match;
