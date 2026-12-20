@@ -1,8 +1,8 @@
-# Sprout · Opportunity Radar
+# Radarix · Opportunity Radar
 
-[Import Sprout Radar in Xpectrum](https://cloud.xpectrum.dev/import/JBw7X1CafH1JIjtneeam6Q) · [Open the synthetic demo](https://sprout-radar-probe.tutankhaman.workers.dev/judge) · [Inspect the workflow map](docs/workflow-map.md)
+[Import Radarix Radar in Xpectrum](https://cloud.xpectrum.dev/import/JBw7X1CafH1JIjtneeam6Q) · [Open the synthetic demo](https://sprout-radar-probe.tutankhaman.workers.dev/judge) · [Inspect the workflow map](docs/workflow-map.md)
 
-Five listings arrive for the class of 2027. Only one is ready to recommend. Sprout shows which one, accounts for every other listing and keeps the original decision when a reviewer supplies missing evidence.
+Five listings arrive for the class of 2027. Only one is ready to recommend. Radarix shows which one, accounts for every other listing and keeps the original decision when a reviewer supplies missing evidence.
 
 **Evaluation** opens at `/judge`. The public Xpectrum import and daily Morning run use the fixed synthetic cases.
 
@@ -12,7 +12,7 @@ For a larger example, choose **Campus roundup · 48 listings** in Next scenario 
 
 ## Run it in Xpectrum
 
-1. Sign in to Xpectrum and import **Sprout Radar** into your workspace. The link gives you a copy of the published callable workflow. The public synthetic feeds require no team credentials. Runs can consume workspace credits.
+1. Sign in to Xpectrum and import **Radarix Radar** into your workspace. The link gives you a copy of the published callable workflow. The public synthetic feeds require no team credentials. Runs can consume workspace credits.
 2. Open **Run**, enter `morning-five` in the `caseId` field and run once. Expand the final output's `result`. Check the [saved five-row output](docs/evidence/morning-five.json).
 3. Change only `caseId` to `feed-a-down`. The official feed returns HTTP 503. Check [the partial result](docs/evidence/feed-a-down.json) for the warning and the community listing that survives.
 
@@ -100,4 +100,4 @@ Use the [rehearsal guide](docs/demo.md) for live verification, failure recovery 
 
 The [competition brief](https://www.klymb.ai/hackathons/xpectrum-workflows#problems) describes two snapshots and a student profile. The official evaluation files were unavailable. These examples use synthetic records, sample URLs and provisional scoring. Evaluation uses no real listings or student data. Discovery uses public job boards and can personalize results with saved preferences. The digest uses a template to preserve facts and ordering. The synthetic Radar runs used zero model tokens. The separate, optional Fit workflow uses Meta model tokens. The local rubric is a development check, not an official score.
 
-[BRB](https://github.com/parazeeknova/brb) informed the adapter and URL normalization design. No BRB code, ranking logic or prebuilt workflow was imported. We built the fixtures, workflow functions, interface and tests for Sprout with Codex and Pstack. The project uses Xpectrum, Cloudflare Workers and D1, Bun, TypeScript, React, Tailwind, Vite, Drizzle, Zod, Biome, Vitest, Miniflare, Playwright, axe and GitHub Actions. See [package versions](package.json) and the [lockfile](bun.lock).
+[BRB](https://github.com/parazeeknova/brb) informed the adapter and URL normalization design. No BRB code, ranking logic or prebuilt workflow was imported. We built the fixtures, workflow functions, interface and tests for Radarix with Codex and Pstack. The project uses Xpectrum, Cloudflare Workers and D1, Bun, TypeScript, React, Tailwind, Vite, Drizzle, Zod, Biome, Vitest, Miniflare, Playwright, axe and GitHub Actions. See [package versions](package.json) and the [lockfile](bun.lock).
