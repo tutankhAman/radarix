@@ -536,3 +536,24 @@ test("defer only imminent cutoffs when another lead can be screened", async () =
   expect(result.coverage[0]?.expiring).toBe(1);
   expect(invoke).toHaveBeenCalledOnce();
 });
+
+test("only one caller wins the last pilot reservation, including when the result is lost", async () => {
+  const { limit, reserve, enabled } = await import(
+    "../../src/discovery/fit/ledger"
+  );
+  const now = Date.now();
+  expect(enabled(undefined)).toBe(false);
+  expect(enabled(`${now}/300`)).toBe(false);
+  expect(enabled(`${now}/984`, now + 12 * 3600000)).toBe(false);
+  expect(enabled(`${now}/984`)).toBe(true);
+  await db.prepare(readFileSync("migrations/0004_fit.sql", "utf8")).run();
+  const claims = await Promise.all(
+    Array.from({ length: limit + 4 }, (_, i) =>
+      reserve(db, String(i), "india", "stamp", "jobicy:1", now + 60000),
+    ),
+  );
+  expect(claims.filter(Boolean)).toHaveLength(limit);
+  expect(
+    await reserve(db, "0", "india", "stamp", "jobicy:1", now + 60000),
+  ).toBeNull();
+});
