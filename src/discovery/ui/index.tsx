@@ -12,6 +12,7 @@ import {
   action as secondary,
 } from "../../archive/styles";
 import type { Discovery, Profile, Scope } from "../contracts";
+import { emptyProfile } from "../fit/match";
 import {
   type Action,
   expires,
@@ -20,6 +21,7 @@ import {
   retain,
   SearchError,
 } from "./client";
+import { Fit } from "./Fit";
 import { Attribution, Results, summary } from "./Results";
 
 const select = `${field} cursor-pointer appearance-none bg-[url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%3E%3Cpath%20d='M3%206L8%2011L13%206'%20fill='none'%20stroke='%23006556'%20stroke-width='2'/%3E%3C/svg%3E")] bg-size-[16px] bg-position-[right_12px_center] bg-no-repeat pr-10 forced-colors:appearance-auto`;
@@ -91,6 +93,7 @@ const expired = "Search expired. Select Discover to check current listings.";
 export function DiscoveryPage() {
   const [history, setHistory] = useState(readHistory);
   const [view, setView] = useState<View | null>(null);
+  const [student, update] = useState(emptyProfile);
   const [profile, setProfile] = useState<Profile>("class-2027");
   const [scope, setScope] = useState<Scope>("india");
   const [signedIn, setSignedIn] = useState(false);
@@ -106,6 +109,7 @@ export function DiscoveryPage() {
     active.current?.abort();
     active.current = null;
     token.current = "";
+    update(emptyProfile);
     setSignedIn(false);
     setPending(null);
     setRetry(null);
@@ -115,6 +119,7 @@ export function DiscoveryPage() {
   useEffect(() => {
     function clear() {
       token.current = "";
+      update(emptyProfile);
       active.current?.abort();
       active.current = null;
     }
@@ -411,6 +416,15 @@ export function DiscoveryPage() {
       {result && Date.now() < expires(result) && (
         <Results
           key={result.requestId}
+          fitPanel={
+            <Fit
+              result={result}
+              credential={() => token.current}
+              student={student}
+              update={update}
+              busy={!!pending}
+            />
+          }
           result={result}
           busy={!!pending}
           saved={view.saved}

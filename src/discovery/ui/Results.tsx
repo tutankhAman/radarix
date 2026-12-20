@@ -253,6 +253,7 @@ export function summary(result: Discovery) {
       : `${count} confirmed matches`;
 }
 export function Results({
+  fitPanel,
   result,
   compare,
   busy,
@@ -260,6 +261,7 @@ export function Results({
   comparison,
 }: {
   result: Discovery;
+  fitPanel: React.ReactNode;
   compare: () => void;
   busy: boolean;
   saved: boolean;
@@ -326,6 +328,7 @@ export function Results({
             We couldn’t check either provider. Try a new search later.
           </p>
         )}
+        {fitPanel}
         {dispositions.map((action) => {
           const rows = result.leads.filter((row) => row.action === action);
           if (!rows.length) return null;

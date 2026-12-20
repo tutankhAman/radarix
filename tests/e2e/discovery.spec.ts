@@ -671,3 +671,54 @@ test("a failed refresh identifies cached listings separately from pagination", a
   ).toBeVisible();
   await expect(page.getByText(/Second page failed/)).toHaveCount(0);
 });
+
+test("AI checks stay opt-in, re-rank locally, and never send a profile", async ({
+  page,
+}) => {
+  let paid = 0;
+  const report = {
+    partial: false,
+    facts: [
+      {
+        kind: "skill",
+        value: "Python",
+        level: "preferred",
+        quote: "Python preferred.",
+      },
+    ],
+  };
+  await page.route(path, (route) => {
+    const result = response(route.request().postDataJSON().requestId, [
+      { ...lead("1"), details: evidence },
+    ]);
+    result.policyVersion = "discovery-v2";
+    return route.fulfill({ json: { result } });
+  });
+  await page.route("**/api/discovery/fit/*", (route) => {
+    if (route.request().method() === "GET")
+      return route.fulfill({
+        json: { ready: true, options: { "jobicy:1": paid ? report : null } },
+      });
+    expect(route.request().postDataJSON()).toEqual({ id: "jobicy:1" });
+    paid++;
+    return route.fulfill({ json: report });
+  });
+  await visit(page);
+  await discover(page);
+  await page.getByText(/AI profile fit/).click();
+  await page.getByText(/Your profile ·/).click();
+  await page.getByLabel("Degree", { exact: true }).fill("Private degree");
+  await page.getByLabel("Skills, separated by commas").fill("Python");
+  expect(paid).toBe(0);
+  await page.getByRole("button", { name: "Check fit with AI" }).click();
+  await expect(page.getByText("1 overlap", { exact: true })).toBeVisible();
+  await page.getByText(/AI evidence ·/).click();
+  await expect(
+    page.getByText("Python preferred.", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Clear profile" }).click();
+  await expect(page.getByText("0 overlaps", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Reload saved checks" }).click();
+  await accessible(page);
+  expect(paid).toBe(1);
+});
