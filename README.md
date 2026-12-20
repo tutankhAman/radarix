@@ -4,7 +4,7 @@
 
 **Asha’s CGPA drops from 7.2 to 6.9. Why does her backlog record disappear from the proof?** One verified failure is enough to rule her out. Radarix reads a placement packet, resolves conflicting records and shows which facts the decision depends on.
 
-[Deployed source 9014222](https://github.com/tutankhAman/sprout/tree/90142224187bde91251801c4571784e881ac740f) · [Submission notes and verification](SUBMISSION.md)
+[Deployed source 7a5a3bb](https://github.com/tutankhAman/sprout/tree/7a5a3bb1cf30d034b6b7ad98492adabb6b5636ff) · [Submission notes and verification](SUBMISSION.md)
 
 ## Try it in one minute
 
@@ -15,12 +15,22 @@
 
 ## Bring your own fictional packet
 
-Choose **New review**. Download the [policy PDF](src/context-war/samples/policy.pdf) and [Word transcript](src/context-war/samples/transcript.docx) in the uploader and select them together. Confirm the two records, ask “Does Asha qualify for the Nexa drive?” and select **Evaluate case**. The progress view tracks validation, eligibility, citation checks and saving. Asha qualifies under this one-rule policy.
+Choose **New review → Try sample files**. The [Meridian policy PDF](src/context-war/samples/commercial/meridian-policy.pdf) and [Word register](src/context-war/samples/commercial/meridian-register.docx) contain 30 records. Check the gray question, press Tab to accept, type to replace it, or select **Evaluate case** to use it directly. Nila’s original 7.48 falls short of 7.50. An official correction changes her grade to 7.51. The minimal proof includes P3, R4, R5 and R6. Remove R4 to see the decision change.
 
-- JSON accepts one packet or an array. You can paste JSON or enter records manually.
-- PDF, DOCX, TXT and Markdown files combine into one case. The filename without its extension supplies the record ID. For multiple records per file, begin each on its own line with a marker such as `[D1]` or `T2:`.
-- Files are read in the browser. Review the text before sending. Scans need OCR first. Word extraction covers the main body. Columns, tables, images and headers can lose information. Use unlocked files up to 100 pages per PDF, 15 MiB combined, 3 MiB extracted text and 30 cases per batch.
-- Evaluation sends the text packet to the Worker. Up to eight ambiguous records can go to Meta for numeric extraction. The Worker does not persist packets. Saved reviews use browser storage. **Share** puts the complete packet into a link anyone holding it can read. Use fictional data only.
+**Try 8 cases** opens the [Meridian batch](src/context-war/samples/commercial/meridian-batch.json) with 240 records. The results isolate this upload and prioritize unresolved cases. Add a missing record or correction from the verdict. Uploading further evidence creates a separate review. Simulated changes stay in the current session.
+
+- Upload files up to 100 MiB each. The interface has no fixed batch or record count. Device memory, expanded document size and storage capacity still matter.
+- PDF, DOCX, PNG, JPG, WebP, TXT and Markdown files combine into one case. A filename supplies the default record ID. Mark multiple records with `[D1]` or `T2:` at the start of each line. Word extraction reads main-body text. Unlock protected files first.
+- Paste or upload JSON as one packet, multiple packets or an array of records. Supplied IDs and questions are preserved. If metadata is missing, review the proposed values before evaluation.
+- Use fictional data. Saved reviews use browser storage. **Share** puts the packet in a link anyone holding it can read. The Worker does not persist packets. Check names, grades and dates in the editable preview because extraction can make mistakes.
+
+## Where AI is used
+
+1. The browser extracts digital text. [Muse Ember 1.1](src/context-war/vision.ts) transcribes uploaded images and PDF pages without usable text via `POST /api/read-image`. No separate OCR service is required.
+2. For a missing question, the browser can send excerpts of up to 60 records to `POST /api/suggest-question`. [Question generation](src/context-war/question.ts) sends selected records to Meta and verifies the names. Clear local suggestions remain available during a delay or outage. Ambiguous names require a choice.
+3. The judge already supplies the question and text. Only the [semantic pass](src/context-war/semantic.ts) can call Meta during judging. It reads selected ambiguous measurements from up to eight records. [Proof selection](src/context-war/proof/index.ts) applies authority and precedence rules and selects citations. The review and export identify successful model contributions.
+
+Large browser reviews above 512 KiB of serialized JSON or 100 records use a local [background worker](src/context-war/ui/large-review.ts) with the same decision rules and no remote measurement pass. This does not change the public judge contract.
 
 ## Judge API
 
@@ -48,7 +58,7 @@ JSON
 { "case_id": "CW-001", "decision": "eligible", "evidence": ["D1", "D3", "D5"] }
 ```
 
-- `POST /api/context-war` accepts a nonempty string ID, question and 1–100 documents with unique nonempty string IDs and nonempty text. Real judging packets have 30 records. Responses preserve the case ID and contain 1–5 distinct original evidence IDs. Decisions are `eligible`, `ineligible` or `insufficient_info`.
+- `POST /api/context-war` accepts a nonempty string ID, question and one or more documents with unique nonempty string IDs and nonempty text. Real judging packets have 30 records. Responses preserve the case ID and contain 1–5 distinct original evidence IDs. Decisions are `eligible`, `ineligible` or `insufficient_info`.
 - Add `?explain=1` for the same decision with requirement checks, source excerpts, exclusion reasons and removal trials. `GET /api/examples` serves the three sample packets.
 - Invalid JSON, fields or duplicate IDs return HTTP 400. The body limit is 512 KiB. Oversized requests return 413. An invalid internal citation set returns 422. Errors contain an `error` message.
 
