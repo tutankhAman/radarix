@@ -271,7 +271,7 @@
   background: #f0edff;
   border-color: #e6e0f5;
 }
-.case-detail .rp-advice button {
+.case-detail .rp-card.rp-advice button {
   padding-inline: 0;
   color: #513989;
 }
