@@ -33,7 +33,7 @@ import {
   retain,
   SearchError,
 } from "./client";
-import { Fit } from "./Fit";
+import { Fit, type FitHandle } from "./Fit";
 import { Attribution, Results, summary } from "./Results";
 
 const select = `block mt-1 w-full min-h-11 rounded-xl bg-[#f5f7f7] pl-3 text-[15px] font-medium cursor-pointer appearance-none bg-[url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%3E%3Cpath%20d='M3%206L8%2011L13%206'%20fill='none'%20stroke='%23006556'%20stroke-width='2'/%3E%3C/svg%3E")] bg-size-[16px] bg-position-[right_12px_center] bg-no-repeat pr-10 forced-colors:appearance-auto`;
@@ -115,6 +115,7 @@ function SearchPage({ account }: { account: Account }) {
   const active = useRef<AbortController | null>(null);
   const [last] = history;
   const result = view?.result;
+  const fit = useRef<FitHandle>(null);
   const reset = useCallback(() => {
     active.current?.abort();
     active.current = null;
@@ -488,10 +489,12 @@ function SearchPage({ account }: { account: Account }) {
         )}
         {result && Date.now() < expires(result) && (
           <Results
+            revealFit={(id) => fit.current?.reveal(id)}
             preferences={prefs}
             key={result.requestId}
             fitPanel={
               <Fit
+                ref={fit}
                 result={result}
                 student={student}
                 update={update}

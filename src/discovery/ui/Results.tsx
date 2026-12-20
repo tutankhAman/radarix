@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { Search, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { action as button } from "../../archive/styles";
 import type { Profile } from "../../onboarding/profile";
@@ -207,7 +207,15 @@ function CoveragePanel({ result }: { result: Discovery }) {
   );
 }
 
-function LeadRow({ item, interests }: { item: Lead; interests: string[] }) {
+function LeadRow({
+  item,
+  interests,
+  revealFit,
+}: {
+  item: Lead;
+  interests: string[];
+  revealFit?: ((id: string) => void) | undefined;
+}) {
   if (item.action === "expired")
     return (
       <li className="border-t border-[#d7ded8] py-4">
@@ -277,15 +285,27 @@ function LeadRow({ item, interests }: { item: Lead; interests: string[] }) {
             <p>Board listing expires {local(item.expiresAt)}</p>
           )}
         </div>
-        <a
-          className="inline-flex min-h-11 items-center gap-1 rounded-full bg-[#10191d] px-4 text-sm font-semibold text-white hover:bg-[#104f47]"
-          href={item.url}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          View on {providers[item.source].name}
-          <span aria-hidden="true"> ↗</span>
-        </a>
+        <div className="flex flex-wrap gap-2 py-1">
+          {revealFit && (
+            <button
+              type="button"
+              className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-[#f1efff] px-4 text-sm font-semibold text-[#443583] hover:bg-[#e8e4ff]"
+              onClick={() => revealFit(item.id)}
+            >
+              <Sparkles aria-hidden size={15} />
+              Review AI fit
+            </button>
+          )}
+          <a
+            className="inline-flex min-h-11 items-center gap-1 rounded-full bg-[#10191d] px-4 text-sm font-semibold text-white hover:bg-[#104f47]"
+            href={item.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View on {providers[item.source].name}
+            <span aria-hidden="true"> ↗</span>
+          </a>
+        </div>
       </div>
     </li>
   );
@@ -311,6 +331,7 @@ export function summary(result: Discovery) {
 export function Results({
   preferences,
   fitPanel,
+  revealFit,
   result,
   compare,
   busy,
@@ -320,6 +341,7 @@ export function Results({
   result: Discovery;
   preferences: Profile | undefined;
   fitPanel: React.ReactNode;
+  revealFit: (id: string) => void;
   compare: () => void;
   busy: boolean;
   saved: boolean;
@@ -495,7 +517,18 @@ export function Results({
           const list = (
             <ol>
               {orderLeads(rows, preferences).map(({ lead: item, reasons }) => (
-                <LeadRow key={item.id} item={item} interests={reasons} />
+                <LeadRow
+                  revealFit={
+                    item.source === "jobicy" &&
+                    result.policyVersion === "discovery-v2" &&
+                    ["likely", "confirmed", "review"].includes(item.action)
+                      ? revealFit
+                      : undefined
+                  }
+                  key={item.id}
+                  item={item}
+                  interests={reasons}
+                />
               ))}
             </ol>
           );
