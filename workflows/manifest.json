@@ -91,9 +91,11 @@
   "verification": {
     "callable": true,
     "morning": true,
-    "feeds": false,
-    "outage": false,
-    "decisions": false
+    "feeds": true,
+    "outage": true,
+    "decisions": true,
+    "radarApi": false,
+    "model": false
   },
   "context": {
     "title": "Bind case",
