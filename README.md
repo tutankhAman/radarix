@@ -2,6 +2,8 @@
 
 # radarix · context war
 
+Built for the [Klymb.ai](https://klymb.ai) Vibe Code Hackathon.
+
 [check deployed version](https://radarix-context-war.tutankhaman.workers.dev/api/version) · [ai usage log](PROMPTS.md)
 
 does a student qualify for a campus placement drive? radarix reads all 30 records and returns a decision with the smallest set of supporting records it can find, up to five.
