@@ -87,7 +87,7 @@ const saved = z.strictObject({
   sample: z.boolean(),
 });
 export type Saved = z.infer<typeof saved>;
-export const storageKey = "sprout.personal.v1";
+
 export function parseSaved(raw: string | null): Saved | null {
   try {
     return raw ? (saved.safeParse(JSON.parse(raw)).data ?? null) : null;

@@ -57,6 +57,7 @@ export async function forgetProfile(id: string, revision: string) {
   await request("DELETE", id, { revision });
 }
 const channel = "sprout.account";
+const tab = crypto.randomUUID();
 function clearHistory() {
   try {
     for (const key of [
@@ -80,7 +81,7 @@ export async function authenticate(
   clearHistory();
   if (typeof BroadcastChannel !== "undefined") {
     const bus = new BroadcastChannel(channel);
-    bus.postMessage("changed");
+    bus.postMessage(tab);
     bus.close();
   }
   location.replace(mode === "logout" ? "/" : "/?setup=1");
@@ -156,7 +157,8 @@ export function WithProfile({
         ? new BroadcastChannel(channel)
         : null;
     if (bus)
-      bus.onmessage = () => {
+      bus.onmessage = (event) => {
+        if (event.data === tab) return;
         clearHistory();
         location.reload();
       };

@@ -58,3 +58,32 @@ test("student entry requires credentials while judge and sample bypass login", a
   await expect(page.locator("h1")).toBeVisible();
   expect(auth).toEqual([]);
 });
+
+test("registration opens onboarding immediately and logout returns to the guest welcome", async ({
+  page,
+}) => {
+  let signed = false;
+  await page.route("**/api/profile", (r) =>
+    r.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify(
+        signed ? { id: "one", username: "robin", saved: null } : null,
+      ),
+    }),
+  );
+  await page.route("**/api/auth/*", (r) => {
+    signed = r.request().url().endsWith("/register");
+    return r.fulfill({ status: 200 });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Set up my radar" }).click();
+  await page.getByLabel(/^Username/).fill("robin");
+  await page.getByLabel(/^Password/).fill(crypto.randomUUID());
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByLabel("First name")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: /Sign out/ }).click();
+  await expect(
+    page.getByRole("button", { name: "Sign in", exact: true }),
+  ).toBeVisible();
+});
