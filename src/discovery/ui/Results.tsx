@@ -85,7 +85,9 @@ function CoveragePanel({ result }: { result: Discovery }) {
   return (
     <aside
       id="coverage"
-      tabIndex={-1}
+      aria-label="Search coverage"
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: the five-provider panel scrolls independently and needs keyboard access
+      tabIndex={0}
       className="min-w-0 rounded-[24px] border border-[#e1e8e6] bg-white p-5 text-sm sm:p-6 lg:sticky lg:top-5 lg:max-h-[calc(100dvh-40px)] lg:overflow-auto"
     >
       <h2 className="mb-3 text-lg font-semibold tracking-tight">
