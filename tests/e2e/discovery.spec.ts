@@ -722,3 +722,43 @@ test("AI checks stay opt-in, re-rank locally, and never send a profile", async (
   await accessible(page);
   expect(paid).toBe(1);
 });
+
+test("separates previously seen board links from roles to explore", async ({
+  page,
+}) => {
+  await page.route(path, (route) => {
+    const result = response(route.request().postDataJSON().requestId, [
+      lead("current"),
+    ]);
+    result.status = "partial";
+    result.coverage[1] = {
+      ...result.coverage[1],
+      source: "himalayas",
+      checkedAt: stamp,
+      truncated: false,
+      rejected: 0,
+      status: "stale",
+      retryAfter: 3600,
+    };
+    const { company, title, url, location, expiresAt } = lead(
+      "archived",
+      "himalayas",
+    );
+    result.previous = {
+      checkedAt: new Date(Date.now() - 7200000).toISOString(),
+      items: [{ company, title, url, location, expiresAt: expiresAt ?? stamp }],
+    };
+    return route.fulfill({ json: { result } });
+  });
+  await visit(page);
+  await discover(page);
+  await expect(
+    page.getByRole("heading", { name: "1 role to explore" }),
+  ).toBeVisible();
+  await page.getByText(/Previously seen · 1/).click();
+  await expect(
+    page.getByRole("link", { name: /Software intern archived/ }),
+  ).toHaveAttribute("href", lead("archived", "himalayas").url);
+  await expect(page.getByText(/Next refresh/)).toBeVisible();
+  await accessible(page);
+});

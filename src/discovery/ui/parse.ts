@@ -75,6 +75,23 @@ const coverage = z.object({
 });
 const envelope = z.object({
   result: z.object({
+    previous: z
+      .strictObject({
+        checkedAt: instant,
+        items: z
+          .array(
+            z.strictObject({
+              company: z.string(),
+              title: z.string(),
+              location: z.string(),
+              expiresAt: instant,
+              url: z.string().refine((value) => safeLink("himalayas", value)),
+            }),
+          )
+          .min(1)
+          .max(80),
+      })
+      .optional(),
     requestId: z.uuid(),
     runId: z.uuid(),
     profileId: z.enum(["class-2027", "class-2028"]),
@@ -95,6 +112,19 @@ export function parseDiscovery(value: unknown): Discovery | null {
   if (new Set(result.coverage.map((c) => c.source)).size !== sources.length)
     return null;
   if (result.status === "unavailable" && result.leads.length) return null;
+  if (result.previous) {
+    const checked = Date.parse(result.previous.checkedAt);
+    const end = Date.parse(result.validUntil);
+    if (
+      !result.coverage.some(
+        (c) => c.source === "himalayas" && c.status === "stale",
+      ) ||
+      checked > Date.parse(result.observedAt) ||
+      checked + 86400000 <= end ||
+      result.previous.items.some((i) => Date.parse(i.expiresAt) <= end)
+    )
+      return null;
+  }
   const active = new Set(
     result.coverage.filter((c) => c.status === "ok").map((c) => c.source),
   );
