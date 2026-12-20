@@ -102,6 +102,7 @@ function CoveragePanel({ result }: { result: Discovery }) {
       {sources.map((source) => {
         const c = result.coverage.find((row) => row.source === source);
         if (!c) return null;
+        const prior = source === "himalayas" ? result.previous : undefined;
         const ok = c.status === "ok" || c.status === "empty";
         return (
           <div
@@ -114,13 +115,25 @@ function CoveragePanel({ result }: { result: Discovery }) {
               </strong>
               <span
                 className={
-                  ok ? "text-[#006556]" : "font-semibold text-[#a1282c]"
+                  ok
+                    ? "text-[#006556]"
+                    : prior
+                      ? "font-semibold text-[#804600]"
+                      : "font-semibold text-[#a1282c]"
                 }
               >
-                {c.refreshFailure ? "Cached listings" : statusText[c.status]}
+                {prior
+                  ? "Refresh limited"
+                  : c.refreshFailure
+                    ? "Cached listings"
+                    : statusText[c.status]}
               </span>
             </div>
-            <p>Checked {local(c.checkedAt)}</p>
+            {prior ? (
+              <p>Last retrieved {local(prior.checkedAt)}</p>
+            ) : (
+              <p>Checked {local(c.checkedAt)}</p>
+            )}
             {c.pagesRead !== undefined && (
               <p>
                 {c.pagesRead} {c.pagesRead === 1 ? "page" : "pages"} checked

@@ -755,6 +755,8 @@ test("separates previously seen board links from roles to explore", async ({
   await expect(
     page.getByRole("heading", { name: "1 role to explore" }),
   ).toBeVisible();
+  await expect(page.getByText("Refresh limited")).toBeVisible();
+  await expect(page.getByText(/Last retrieved/)).toBeVisible();
   await page.getByText(/Previously seen · 1/).click();
   await expect(
     page.getByRole("link", { name: /Software intern archived/ }),
