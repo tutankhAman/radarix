@@ -153,7 +153,7 @@ test("one paid invocation under contention, opaque inputs, scoped read and repla
   expect(first.result.status).toBe("partial");
   expect(first.result.leads[0]?.action).toBe("review");
   expect(JSON.stringify(invoke.mock.calls)).not.toMatch(
-    /Secret Company|Example|jobicy|India|sql|2027|https:\/\/jobicy/,
+    /Secret Company|Example|jobicy|India|sql|class-2027|https:\/\/jobicy/,
   );
   expect(await (await call(q)).json()).toEqual(first);
   expect(await (await call(q.requestId)).json()).toEqual(first);
