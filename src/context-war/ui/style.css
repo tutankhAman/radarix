@@ -65,21 +65,82 @@ button:disabled {
   justify-content: space-between;
 }
 .app-head {
-  height: 80px;
+  min-height: 80px;
+  padding-block: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .home-link {
-  font-size: 25px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  color: #111b22;
+  font-size: 29px;
   line-height: 1;
+  letter-spacing: -0.058em;
+  font-weight: 660;
+  border-radius: 8px;
+}
+.home-link img {
+  flex: none;
+  width: 30px;
+  height: 30px;
 }
 .app-head > div {
-  gap: 20px;
+  gap: 10px;
 }
 .head-link {
-  gap: 5px;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 17px;
+  min-height: 44px;
   font-size: 14px;
-  font-weight: 630;
-  color: #00584b;
-  min-height: 42px;
+  letter-spacing: -0.025em;
+  font-weight: 590;
+  color: var(--ink);
+  background: white;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 4px #14232904;
+}
+.head-link > svg {
+  color: #455672;
+}
+.head-eval {
+  padding-right: 7px;
+}
+.head-eval span {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  background: var(--lime);
+}
+.head-link:is(:hover, :focus-visible) {
+  border-color: #bdcacc;
+  box-shadow: 0 2px 6px #1423290a;
+}
+.head-eval[aria-current] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: white;
+}
+.head-eval[aria-current] span {
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .head-link,
+  .head-eval svg {
+    transition:
+      border-color 0.16s,
+      box-shadow 0.16s,
+      transform 0.16s;
+  }
+  .head-eval:hover svg {
+    transform: translate(1px, -1px);
+  }
 }
 .app-grid {
   display: grid;
@@ -566,19 +627,34 @@ button:disabled {
 }
 @media (max-width: 680px) {
   .app-head {
-    height: 68px;
+    min-height: 68px;
   }
   .home-link {
-    font-size: 20px;
+    font-size: 23px;
+    gap: 6px;
   }
-  .home-link svg {
-    width: 26px;
+  .home-link img {
+    width: 24px;
+    height: 24px;
   }
   .app-head > div {
-    gap: 12px;
+    gap: 6px;
   }
   .head-link {
+    gap: 5px;
+    padding-inline: 11px;
     font-size: 13px;
+  }
+  .head-link > svg {
+    width: 15px;
+    height: 15px;
+  }
+  .head-eval {
+    padding-right: 6px;
+  }
+  .head-eval span {
+    width: 24px;
+    height: 24px;
   }
   .banner-row {
     flex-wrap: wrap;
@@ -661,8 +737,15 @@ button:disabled {
   .head-link {
     font-size: 12px;
   }
-  .app-head > div {
-    gap: 8px;
+  .head-link > svg {
+    display: none;
+  }
+  .home-link {
+    font-size: 21px;
+  }
+  .home-link img {
+    width: 22px;
+    height: 22px;
   }
   .rail-text {
     font-size: 9px;
@@ -676,17 +759,6 @@ button:disabled {
   }
 }
 
-.home-link > span {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  letter-spacing: -0.055em;
-  font-weight: 700;
-  color: #063f35;
-}
-.home-link svg {
-  color: #006556;
-}
 .app-grid main {
   overflow-wrap: anywhere;
 }
@@ -694,7 +766,6 @@ button:disabled {
   overflow-wrap: normal;
 }
 
-.head-link:hover,
 .text-btn:hover {
   text-decoration: underline;
   text-underline-offset: 4px;

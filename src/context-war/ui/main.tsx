@@ -1,10 +1,12 @@
 import {
   ArrowLeft,
   ArrowUpRight,
+  Braces,
   BriefcaseBusiness,
   FileQuestion,
   History,
   LayoutDashboard,
+  Plus,
   UserRound,
   X,
 } from "lucide-react";
@@ -17,7 +19,6 @@ import {
   useState,
 } from "react";
 import { createRoot } from "react-dom/client";
-import { Brand } from "../../Brand";
 import { ImportCases } from "../import/ImportCases";
 import { checkResponse, step, type Workflow } from "../import/workflow";
 import type { Packet } from "../types";
@@ -369,9 +370,11 @@ function App() {
           type="button"
           aria-label="Radarix dashboard"
           className="home-link"
+          aria-current={view === "dashboard" ? "page" : undefined}
           onClick={() => move({ view: "dashboard", mine })}
         >
-          <Brand />
+          <img src="/radarix-icon.svg" width="30" height="30" alt="" />
+          <span>Radarix</span>
         </button>
         <div>
           {view === "review" ? (
@@ -380,6 +383,7 @@ function App() {
               className="head-link"
               onClick={() => create()}
             >
+              <Plus size={17} aria-hidden="true" />
               New review
             </button>
           ) : (
@@ -392,15 +396,20 @@ function App() {
                 })
               }
             >
+              <Braces size={17} aria-hidden="true" />
               Paste JSON
             </button>
           )}
           <button
-            className="head-link"
+            className="head-link head-eval"
+            aria-current={view === "evaluation" ? "page" : undefined}
             type="button"
             onClick={() => move({ view: "evaluation", mine })}
           >
-            Evaluation <ArrowUpRight size={15} />
+            Evaluation{" "}
+            <span aria-hidden="true">
+              <ArrowUpRight size={16} />
+            </span>
           </button>
         </div>
       </header>
