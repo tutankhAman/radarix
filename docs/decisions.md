@@ -20,7 +20,7 @@ Switch to `class-2028` and A-103 becomes the sole match. In `multiple-match`, A-
 
 - Compare deadlines with 18 December 2026 at 09:00 IST. Equality stays open. A date without a time or offset, an impossible date or an unresolved date conflict needs review.
 - Require explicit graduation-year evidence. Score only confirmed matches. An internship earns 50 points. Divide another 50 evenly among TypeScript, SQL and Python, count distinct explicitly listed matches and round the combined skill points to hundredths. Resolve score ties by source ID and then by the feed-qualified key.
-- Recompute decisions and rank during assembly. Check membership, duplicate links, feed coverage and counts before returning a result.
+- Bind Normalize.rows directly to Assemble and Empty digest. Rebuild groups from those rows and compare decisions, mirror reasons, rank, source coverage and counts. This catches changes between normalization and assembly, including a substituted URL with recalculated scores. It cannot establish whether the original feed was truthful.
 - With one source down, label the digest partial and keep the working source. Xpectrum's retry fallback supplies a transport marker. The local HTTP harness can also see the underlying HTTP error. With both down, return two errors and a null digest. Two valid empty feeds instead produce a complete result with zero matches.
 
 ## Xpectrum draft
@@ -31,4 +31,4 @@ The workspace model selector was empty. The draft uses template wording. The [op
 
 ## Local timing
 
-On 30 warmed iterations of 1,000 rows, feed processing measured 5.30 ms p95 and the full rule path measured 5.09 ms p95. These are separate samples excluding HTTP and model latency. Phase B had no full-rule benchmark. Reproduce with `bun run benchmark:feeds`. The limits are 150 ms and 300 ms respectively.
+On 30 warmed iterations of 1,000 rows, feed processing measured 4.12 ms p95 and the full rule path measured 7.31 ms p95. These are separate samples excluding HTTP and model latency. Phase B had no full-rule benchmark. Reproduce with `bun run benchmark:feeds`. The limits are 150 ms and 300 ms respectively.
