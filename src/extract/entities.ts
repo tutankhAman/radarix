@@ -8,7 +8,7 @@ function normalize(text: string) {
     .replace(/'s\b/gi, "")
     .replace(/(\p{L})'(?=\p{L})/gu, "$1");
 }
-export function entityText(text: string) {
+function entityText(text: string) {
   return ` ${(
     normalize(text)
       .toLowerCase()

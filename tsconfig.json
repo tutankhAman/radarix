@@ -5,6 +5,8 @@
     "moduleResolution": "Bundler",
     "types": ["node", "vite/client"],
     "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
     "skipLibCheck": true,

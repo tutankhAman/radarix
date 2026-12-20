@@ -4,8 +4,19 @@ import {
   FileQuestion,
   ScanLine,
 } from "lucide-react";
-import { type Entry, titles } from "../app/workspace";
+import type { Entry } from "../app/workspace";
 import type { Decision } from "../types";
+
+export const labels = {
+  eligible: "Eligible",
+  insufficient_info: "In review",
+  ineligible: "Ineligible",
+};
+const titles: Record<string, string> = {
+  "CW-001": "Draft vs. final policy",
+  "CW-002": "Official correction",
+  "CW-003": "Conflicting grades",
+};
 
 export type Filter = {
   decision?: Decision;

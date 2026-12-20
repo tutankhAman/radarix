@@ -7,8 +7,8 @@ import {
   ShieldCheck,
   Trash2,
 } from "lucide-react";
-import { type Entry, labels } from "../app/workspace";
-import { type CaseActions, describeCase, formatDate } from "./cases";
+import type { Entry } from "../app/workspace";
+import { type CaseActions, describeCase, formatDate, labels } from "./cases";
 
 const themes = [FileCheck2, GitCompareArrows, Network, ShieldCheck, FileText];
 export function CaseRows({

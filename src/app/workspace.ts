@@ -11,16 +11,6 @@ export type Entry = {
   sample: boolean;
   assistance?: { question: boolean; scans: number } | undefined;
 };
-export const labels = {
-  eligible: "Eligible",
-  insufficient_info: "In review",
-  ineligible: "Ineligible",
-};
-export const titles: Record<string, string> = {
-  "CW-001": "Draft vs. final policy",
-  "CW-002": "Official correction",
-  "CW-003": "Conflicting grades",
-};
 const students =
   "Asha Mira Dev Riya Jai Noor Nikhil Maya Aditi Ishan Sanjana Ankit Diya Mihir Aditya Kiran Tara Arjun Meera Nisha Alia Sanjay Om Kavya Neil Lila Aarav Sara Rohit Priya Sana".split(
     " ",

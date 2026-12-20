@@ -271,10 +271,6 @@ dialog.ri::backdrop {
     padding: 10px;
   }
 }
-.ri .ri-notice {
-  padding: 6px var(--pad) 12px;
-  font-size: 13px;
-}
 .ri .ri-suggestions {
   background: #f1f8f4;
   padding: 10px 14px;

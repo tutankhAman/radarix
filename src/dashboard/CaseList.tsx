@@ -1,6 +1,6 @@
 import { ArrowRight, Search, UploadCloud } from "lucide-react";
 import { useState } from "react";
-import { type Entry, labels } from "../app/workspace";
+import type { Entry } from "../app/workspace";
 import type { Decision } from "../types";
 import { CaseRows } from "./CaseRows";
 import {
@@ -8,6 +8,7 @@ import {
   describeCase,
   type Filter,
   formatDate,
+  labels,
   metrics,
 } from "./cases";
 

@@ -11,7 +11,7 @@ export const quotas = {
   "Compound requirements": 100,
   "Unusual formats": 50,
 } as const;
-export type Category = keyof typeof quotas;
+type Category = keyof typeof quotas;
 export type Trial = {
   packet: Packet;
   category: Category;
