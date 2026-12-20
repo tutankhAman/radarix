@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { session } from "../archive/api";
 import { type Filter, filters } from "./Board";
 import type { Panel } from "./Details";
 
@@ -106,19 +107,17 @@ export function useBoard(sample: boolean) {
       )
         return;
       try {
-        const session = sessionStorage.getItem("sprout.demo.session");
-        if (session)
-          sessionStorage.setItem(
-            key,
-            JSON.stringify({
-              session,
-              sample,
-              query,
-              filter,
-              expanded,
-              offset: window.scrollY,
-            }),
-          );
+        sessionStorage.setItem(
+          key,
+          JSON.stringify({
+            session: session(),
+            sample,
+            query,
+            filter,
+            expanded,
+            offset: window.scrollY,
+          }),
+        );
       } catch {
         /* A full or blocked store must not prevent navigation. */
       }

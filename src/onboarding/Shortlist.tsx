@@ -19,7 +19,7 @@ import {
   UserRound,
   Waypoints,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { recentCampus } from "../archive/api";
 import { Activity } from "../dashboard/Activity";
 import { Board, type Filter } from "../dashboard/Board";
@@ -78,6 +78,9 @@ export function Shortlist({
   const { profile, ids, status } = data;
   const { panel, show } = useDashboardPanel();
   const [forget, ask] = useState(false);
+  useEffect(() => {
+    if (panel?.kind !== "profile") ask(false);
+  }, [panel]);
   const { filter, setFilter, query, setQuery, expanded, setExpanded } =
     useBoard(data.sample);
   const [history] = useState(recentCampus);

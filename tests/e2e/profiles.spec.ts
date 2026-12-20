@@ -128,3 +128,33 @@ test("logging in from the sample opens the account instead of the sample", async
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.getByLabel("First name")).toHaveValue("");
 });
+
+test("a returning student can dismiss reset with Back and restore filters before running", async ({
+  page,
+}) => {
+  const revision = crypto.randomUUID();
+  await page.route("**/api/profile", (route) =>
+    route.fulfill({
+      json: {
+        id: "student",
+        username: "student",
+        saved: { profile: { ...blank, year: "2031" }, revision },
+      },
+    }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Profile", exact: true }).click();
+  await page.getByRole("button", { name: "Reset profile" }).click();
+  await expect(
+    page.getByRole("button", { name: "Forget profile" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Forget profile" }),
+  ).toHaveCount(0);
+  await page.getByLabel("Search opportunities").fill("intern");
+  await page.getByRole("link", { name: "Live discovery" }).click();
+  await page.getByRole("link", { name: "Synthetic discovery" }).click();
+  await expect(page.getByLabel("Search opportunities")).toHaveValue("intern");
+});
