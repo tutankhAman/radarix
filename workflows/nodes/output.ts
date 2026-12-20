@@ -1,7 +1,10 @@
 import type { FeedError } from "../../src/contracts/feed";
+import { object } from "../../src/contracts/feed";
 import type { Decision, Ranked } from "../../src/contracts/result";
 import { main as bind } from "./context";
+import { main as deadline } from "./deadline";
 import { type Coverage, main as digest } from "./digest";
+import { main as eligibility } from "./eligibility";
 import type { main as merge } from "./merge";
 import type { Listing } from "./normalize";
 import { main as rank } from "./rank";
@@ -65,6 +68,20 @@ function omit(item: Exclude<Decision, { state: "eligible" }>) {
         reason: item.reason,
       };
 }
+function equal(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a))
+    return (
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((v, i) => equal(v, b[i]))
+    );
+  if (!object(a) || !object(b)) return false;
+  return (
+    Object.keys(a).length === Object.keys(b).length &&
+    Object.keys(a).every((k) => Object.hasOwn(b, k) && equal(a[k], b[k]))
+  );
+}
 function requireValid(valid: boolean) {
   if (!valid) throw Error("Decision reconciliation failed");
 }
@@ -92,19 +109,14 @@ export function main(input: Inputs) {
           : "complete"),
   );
   requireValid(status !== "unavailable" || inputCount === 0);
-  const expected = rank(score({ decisions })).shortlist;
-  requireValid(expected.length === shortlist.length);
-  for (const [i, item] of expected.entries()) {
-    const actual = shortlist[i];
-    requireValid(
-      !!actual &&
-        Object.keys(item).every(
-          (k) =>
-            JSON.stringify(Reflect.get(item, k)) ===
-            JSON.stringify(Reflect.get(actual, k)),
-        ),
-    );
-  }
+  const recordsToCheck = decisions.map((d) => d.group);
+  const checked = eligibility({
+    ...deadline({ records: recordsToCheck, referenceTime }),
+    profileId,
+  });
+  requireValid(equal(checked.decisions, decisions));
+  const expected = rank(score(checked)).shortlist;
+  requireValid(equal(expected, shortlist));
   const mirrors = new Map(merged.map((m) => [m.key, m]));
   const seen = new Set<string>();
   const omitted = decisions.flatMap((item) =>
@@ -112,7 +124,7 @@ export function main(input: Inputs) {
   );
   const duplicates = decisions.flatMap(({ group }) => {
     const { chosen, canonicalId, members } = group;
-    requireValid(chosen.key === canonicalId && members[0]?.key === canonicalId);
+    requireValid(chosen.key === canonicalId && equal(members[0], chosen));
     return members.flatMap((row) => {
       requireValid(
         !seen.has(row.key) && !feedErrors.some((e) => e.feed === row.feed),

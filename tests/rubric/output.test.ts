@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
 import { main } from "../../workflows/nodes/output";
+import { main as rank } from "../../workflows/nodes/rank";
+import { main as score } from "../../workflows/nodes/score";
 import { sample } from "./sample";
 
 test("every input has a single terminal decision, including the mirror and held records", () => {
@@ -41,4 +43,39 @@ test("reconciliation rejects a missing or duplicated decision, invalid link and 
   expect(() => main({ ...input, merged: [] })).toThrow();
   expect(() => main({ ...input, inputCount: 6 })).toThrow();
   expect(() => main({ ...input, status: "unavailable" })).toThrow();
+});
+test("decisions must match the bound profile and original deadline", () => {
+  const input = sample();
+  expect(() => main({ ...input, caseId: "class-2028" })).toThrow();
+  const expired = input.decisions.find(
+    (d) => d.state === "excluded" && d.reasonCode === "EXPIRED",
+  );
+  if (!expired) throw Error("Expected expired record");
+  expired.group.chosen.deadline = "2027-01-01T00:00:00Z";
+  expect(() => main(input)).toThrow();
+});
+test("object property order cannot change validation", () => {
+  const input = sample();
+  for (const item of input.shortlist)
+    item.contributions = item.contributions.map(({ points, reason, rule }) => ({
+      points,
+      reason,
+      rule,
+    }));
+  expect(main(input).result.shortlist).toHaveLength(1);
+});
+test("even a consistently reranked expired row cannot publish", () => {
+  const input = sample();
+  input.decisions = input.decisions.map((d) =>
+    d.state === "excluded" && d.reasonCode === "EXPIRED"
+      ? {
+          state: "eligible" as const,
+          year: 2027,
+          group: d.group,
+          evidence: d.evidence,
+        }
+      : d,
+  );
+  input.shortlist = rank(score(input)).shortlist;
+  expect(() => main(input)).toThrow();
 });
