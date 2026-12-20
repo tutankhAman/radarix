@@ -447,3 +447,24 @@ test("cohort evidence supports likely, but authorization requirements require re
   expect(result.leads.map((l) => l.action)).toEqual(["likely", "review"]);
   expect(result.leads[1]?.reasons.join(" ")).toContain("work authorization");
 });
+test.each([null, 120])(
+  "handle legacy cached rows without bypassing provider backoff %s",
+  async (retryAfter) => {
+    const old = batch();
+    old.retryAfter = retryAfter;
+    for (const row of old.listings) delete row.details;
+    await db
+      .prepare(
+        "INSERT INTO discovery_sources(source,scope,lease,until_ms,batch) VALUES('jobicy','india','v1',?,?)",
+      )
+      .bind(Date.now() + 100000, JSON.stringify(old))
+      .run();
+    const { result } = (await (await call(query())).json()) as {
+      result: Discovery;
+    };
+    expect(result.leads[0]?.details?.state).toBe(
+      retryAfter ? "missing" : "read",
+    );
+    expect(source).toHaveBeenCalledTimes(retryAfter ? 1 : 2);
+  },
+);

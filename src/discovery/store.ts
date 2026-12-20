@@ -6,6 +6,7 @@ import {
   type Scope,
   type Source,
 } from "./contracts";
+import { extract } from "./extract";
 import { fetchSource } from "./providers";
 
 const refreshMargin = 40000;
@@ -40,7 +41,12 @@ export async function load(
   const claim = await db
     .prepare(`INSERT INTO discovery_sources(source,scope,lease,until_ms) VALUES(?,?,?,?)
 ON CONFLICT(source,scope) DO UPDATE SET lease=excluded.lease,until_ms=excluded.until_ms,batch=NULL
-WHERE discovery_sources.until_ms<=?`)
+WHERE discovery_sources.until_ms<=? OR (
+  json_type(discovery_sources.batch,'$.listings[0]')='object'
+  AND json_type(discovery_sources.batch,'$.listings[0].details') IS NULL
+  AND json_extract(discovery_sources.batch,'$.retryAfter') IS NULL
+  AND json_extract(discovery_sources.batch,'$.internshipFailure') IS NULL
+)`)
     .bind(source, scope, lease, now + 12000, now)
     .run();
   if (!claim.meta.changes) {
@@ -59,6 +65,8 @@ WHERE discovery_sources.until_ms<=?`)
           freshness(batch) <= Date.now() + refreshMargin
         )
           return unavailable(source, "stale");
+        // A legacy batch under backoff cannot be refreshed yet.
+        for (const row of batch.listings) row.details ??= extract(null).details;
         return batch;
       }
       await new Promise((resolve) => setTimeout(resolve, 500));
