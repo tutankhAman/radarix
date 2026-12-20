@@ -1,15 +1,17 @@
 import { discovery } from "./discovery/api";
+import type { FitEnv } from "./discovery/fit/api";
 import { feedResponse } from "./routes/api/feeds";
 import { type RadarEnv, radar } from "./routes/api/radar";
 import { runs } from "./routes/api/runs";
 export default {
   fetch(
     req: Request,
-    env: RadarEnv & {
-      DISCOVERY_API_KEY?: string;
-      DISCOVERY_DISABLED?: string;
-      ASSETS?: { fetch(req: Request): Promise<Response> };
-    },
+    env: RadarEnv &
+      FitEnv & {
+        DISCOVERY_API_KEY?: string;
+        DISCOVERY_DISABLED?: string;
+        ASSETS?: { fetch(req: Request): Promise<Response> };
+      },
     ctx?: { waitUntil(promise: Promise<unknown>): void },
   ) {
     const path = new URL(req.url).pathname;
@@ -21,7 +23,10 @@ export default {
     }
     if (path.startsWith("/api/feeds/")) return feedResponse(path, req.method);
     if (
-      (path === "/discover" || path === "/archive" || path === "/probe") &&
+      (path === "/judge" ||
+        path === "/discover" ||
+        path === "/archive" ||
+        path === "/probe") &&
       req.method === "GET" &&
       env.ASSETS
     )

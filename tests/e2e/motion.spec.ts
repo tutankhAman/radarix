@@ -36,7 +36,10 @@ async function prepare(page: Page, reducedMotion: "reduce" | "no-preference") {
     };
   });
   await page.goto("/archive");
-  await page.getByLabel("Operator token").fill("test-operator");
+  await expect(
+    page.getByRole("button", { name: "Run radar", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Operator token")).toHaveCount(0);
   await page.getByRole("button", { name: "Run radar" }).click();
   await expect(page.getByRole("button", { name: "2 sources" })).toBeVisible();
 }
@@ -64,7 +67,6 @@ test("a new result merges once and resize cancels movement without losing eviden
     "1",
   );
   await page.reload();
-  await page.getByLabel("Operator token").fill("test-operator");
   await page.getByRole("button", { name: "Open saved run" }).click();
   await expect(page.getByRole("button", { name: "2 sources" })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem("radar-merge"))).toBe(

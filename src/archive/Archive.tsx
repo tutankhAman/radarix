@@ -29,7 +29,7 @@ const names: Record<(typeof scenarios)[number], string> = {
   "morning-five": "Morning five · 2027",
   "class-2028": "Morning five · 2028",
   "missing-eligibility": "Missing eligibility",
-  "multiple-match": "Multiple matches",
+  "multiple-match": "Campus roundup · 48 listings",
   "feed-a-down": "Official feed down",
   "feed-b-down": "Community feed down",
   "both-down": "Both feeds down",
@@ -206,6 +206,7 @@ function Mark() {
   );
 }
 export function Archive() {
+  const judging = location.pathname === "/judge";
   const [entries, setEntries] = useState(list);
   const [reply, setReply] = useState<Reply | null>(null);
   const [original, setOriginal] = useState<Run | null>(null);
@@ -220,10 +221,7 @@ export function Archive() {
   const [animate, setAnimate] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [signedIn, setSignedIn] = useState(false);
-  const token = useRef("");
   const pending = useRef(new Map<string, string>());
-  const password = useRef<HTMLInputElement>(null);
   const run = reply?.result ?? null;
   const newest = entries[0];
   const child = entries.find((e) => e.parentRunId === run?.runId);
@@ -243,17 +241,8 @@ export function Archive() {
     setSheet(item);
   }
   const inspect = (item: Item) => navigate(view, item);
-  async function execute(task: Parameters<typeof call>[1], compare = false) {
+  async function execute(task: Parameters<typeof call>[0], compare = false) {
     if (busy) return;
-    if (!signedIn) {
-      const value = password.current?.value.trim();
-      if (!value) {
-        password.current?.focus();
-        password.current?.reportValidity();
-        return;
-      }
-      token.current = value;
-    }
     setError("");
     setMessage("");
     let activeRun: string | null = null;
@@ -274,7 +263,7 @@ export function Archive() {
         pending.current.set(key, requestId);
         task = { ...task, requestId };
       }
-      const response = await call(token.current, task, (state) => {
+      const response = await call(task, (state) => {
         activeRun = state.runId;
         setProgress(state);
       });
@@ -297,7 +286,7 @@ export function Archive() {
         else
           try {
             parent = (
-              await call(token.current, {
+              await call({
                 kind: "load",
                 runId: next.parentRunId,
               })
@@ -318,7 +307,6 @@ export function Archive() {
       });
       setBaseline(comparison);
       setReply(response);
-      setSignedIn(true);
       setView("Briefing");
       setSheet(null);
       setMessage(heading(next));
@@ -336,8 +324,6 @@ export function Archive() {
       setInterrupted(activeRun);
       if (e instanceof AccessDenied) {
         navigation.clear();
-        token.current = "";
-        setSignedIn(false);
       }
       setError(
         e instanceof Problem
@@ -394,7 +380,7 @@ export function Archive() {
               </button>
             ))}
           </nav>
-          {!busy && (
+          {!busy && !judging && (
             <a
               href="/discover"
               className="inline-flex min-h-11 items-center rounded-md px-2 text-[15px] font-semibold text-[#006556] underline underline-offset-4 hover:bg-[#e1f2ec]"
@@ -402,7 +388,7 @@ export function Archive() {
               Live discovery
             </a>
           )}
-          {signedIn ? (
+          {run && (
             <button
               className={action}
               type="button"
@@ -410,8 +396,6 @@ export function Archive() {
                 navigation.clear();
                 pending.current.clear();
                 setBaseline(null);
-                token.current = "";
-                setSignedIn(false);
                 setReply(null);
                 setOriginal(null);
                 setView("Briefing");
@@ -419,12 +403,8 @@ export function Archive() {
                 setMessage("");
               }}
             >
-              Lock
+              Reset
             </button>
-          ) : (
-            <div className="hidden text-sm text-[#50625c] min-[960px]:block">
-              Operator access
-            </div>
           )}
         </div>
         <div className="flex min-h-[52px] flex-wrap items-center gap-x-4 gap-y-2 py-1 text-sm text-[#50625c] [&>div]:mr-auto [&>strong]:text-[#006556]">
@@ -435,11 +415,11 @@ export function Archive() {
           </div>
           <a
             className={action}
-            href="https://cloud.xpectrum.dev/agents/99fb6110-872e-4d62-9a92-b8ced8190ac7/flow"
+            href="https://cloud.xpectrum.dev/import/JBw7X1CafH1JIjtneeam6Q"
             target="_blank"
             rel="noreferrer"
           >
-            Inspect Xpectrum flow ↗
+            Import Xpectrum workflow ↗
           </a>
           {run && (
             <>
@@ -468,7 +448,7 @@ export function Archive() {
               <p className="max-w-[50ch] text-[#50625c] sm:text-lg">
                 {newest
                   ? "Reopen the latest result in this tab without running the workflow again."
-                  : "Check the official and community feeds for opportunities, then trace each decision to its source."}
+                  : "Run Morning five to trace each decision, or choose Campus roundup to screen 48 listings from two feeds."}
               </p>
             </div>
             <div
@@ -481,37 +461,22 @@ export function Archive() {
         )}
         <form
           className={
-            signedIn
+            run
               ? "grid grid-cols-1 items-end gap-2.5 text-sm font-semibold sm:flex sm:gap-4"
               : "mx-auto grid max-w-[960px] grid-cols-1 items-end gap-2.5 rounded-xl border border-[#d7ded8] bg-white p-4 text-sm font-semibold sm:grid-cols-2 sm:gap-4 min-[960px]:flex min-[960px]:p-7 min-[960px]:[&_label]:min-w-0 min-[960px]:[&_label]:flex-1"
           }
           onSubmit={submit}
         >
-          {!signedIn && (
-            <label>
-              Operator token
-              <input
-                className={field}
-                ref={password}
-                autoComplete="off"
-                type="password"
-                required
-                placeholder="Enter token"
-              />
-            </label>
-          )}
           <label
             className={
-              signedIn
+              run
                 ? "mr-auto w-full sm:flex sm:w-auto sm:items-center sm:gap-3"
                 : ""
             }
           >
             Next scenario
             <select
-              className={
-                signedIn ? `${selectStyle} sm:mt-0 sm:w-auto` : selectStyle
-              }
+              className={run ? `${selectStyle} sm:mt-0 sm:w-auto` : selectStyle}
               name="scenario"
             >
               {scenarios.map((id) => (

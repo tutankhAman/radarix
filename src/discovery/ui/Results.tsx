@@ -102,6 +102,7 @@ function CoveragePanel({ result }: { result: Discovery }) {
       {sources.map((source) => {
         const c = result.coverage.find((row) => row.source === source);
         if (!c) return null;
+        const prior = source === "himalayas" ? result.previous : undefined;
         const ok = c.status === "ok" || c.status === "empty";
         return (
           <div
@@ -114,13 +115,25 @@ function CoveragePanel({ result }: { result: Discovery }) {
               </strong>
               <span
                 className={
-                  ok ? "text-[#006556]" : "font-semibold text-[#a1282c]"
+                  ok
+                    ? "text-[#006556]"
+                    : prior
+                      ? "font-semibold text-[#804600]"
+                      : "font-semibold text-[#a1282c]"
                 }
               >
-                {c.refreshFailure ? "Cached listings" : statusText[c.status]}
+                {prior
+                  ? "Refresh limited"
+                  : c.refreshFailure
+                    ? "Cached listings"
+                    : statusText[c.status]}
               </span>
             </div>
-            <p>Checked {local(c.checkedAt)}</p>
+            {prior ? (
+              <p>Last retrieved {local(prior.checkedAt)}</p>
+            ) : (
+              <p>Checked {local(c.checkedAt)}</p>
+            )}
             {c.pagesRead !== undefined && (
               <p>
                 {c.pagesRead} {c.pagesRead === 1 ? "page" : "pages"} checked
@@ -163,9 +176,23 @@ function CoveragePanel({ result }: { result: Discovery }) {
                 {c.overlaps === 1 ? "hit" : "hits"} removed
               </p>
             )}
-            {c.retryAfter !== null && (
-              <p>Retry after {c.retryAfter} seconds.</p>
-            )}
+            {c.retryAfter !== null &&
+              (c.retryAfter >= 600 ? (
+                <p>
+                  Next refresh possible after{" "}
+                  {local(
+                    new Date(
+                      Math.min(
+                        Date.parse(c.checkedAt) + c.retryAfter * 1000,
+                        8640000000000000,
+                      ),
+                    ).toISOString(),
+                  )}
+                  .
+                </p>
+              ) : (
+                <p>Retry after {c.retryAfter} seconds.</p>
+              ))}
           </div>
         );
       })}
@@ -246,6 +273,11 @@ export function summary(result: Discovery) {
   const count = result.leads.filter(
     (item) => item.action === "confirmed",
   ).length;
+  const explore = result.leads.filter(
+    (item) => item.action === "review" || item.action === "likely",
+  ).length;
+  if (!count && explore)
+    return explore === 1 ? "1 role to explore" : `${explore} roles to explore`;
   return count === 0
     ? "No confirmed matches"
     : count === 1
@@ -253,6 +285,7 @@ export function summary(result: Discovery) {
       : `${count} confirmed matches`;
 }
 export function Results({
+  fitPanel,
   result,
   compare,
   busy,
@@ -260,6 +293,7 @@ export function Results({
   comparison,
 }: {
   result: Discovery;
+  fitPanel: React.ReactNode;
   compare: () => void;
   busy: boolean;
   saved: boolean;
@@ -311,21 +345,54 @@ export function Results({
         {comparison && (
           <p className="mt-2 rounded-lg bg-[#e1f2ec] px-4 py-3">{comparison}</p>
         )}
-        {result.status === "partial" && (
-          <p className="mt-4 rounded-lg bg-[#fff1d6] p-3 text-[#804600]">
-            Partial results · Some listings could not be checked. See search
-            coverage.
-          </p>
+        {result.previous ? (
+          <details className="mt-4 rounded-lg border border-[#c9d6d1] bg-white px-4">
+            <summary className="min-h-11 cursor-pointer py-3 font-semibold text-[#006556]">
+              Previously seen · {result.previous.items.length} on Himalayas
+            </summary>
+            <p className="mb-3 text-sm text-[#50625c]">
+              Last checked {local(result.previous.checkedAt)}. Himalayas limits
+              refreshes. These links are separate from current matches. Check
+              availability on the board.
+            </p>
+            <ul className="max-h-80 overflow-y-auto">
+              {result.previous.items.map((item) => (
+                <li key={item.url} className="border-t border-[#d7ded8] py-2">
+                  <a
+                    className="block min-h-11 py-1 text-[#006556] hover:underline"
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <strong>{item.title} ↗</strong>
+                    <span className="block text-sm text-[#50625c]">
+                      {item.company} · {item.location}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : (
+          result.status === "partial" && (
+            <p className="mt-4 rounded-lg bg-[#fff1d6] p-3 text-[#804600]">
+              Partial results · See search coverage for source availability.
+            </p>
+          )
         )}
         {available ? (
-          <p className="mt-4 max-w-[65ch] whitespace-pre-wrap">
-            {result.digest}
-          </p>
+          <details className="mt-3 text-sm">
+            <summary className="min-h-11 cursor-pointer py-3 font-semibold text-[#006556]">
+              Screening summary · {result.leads.length} checked
+            </summary>
+            <p className="max-w-[65ch] whitespace-pre-wrap">{result.digest}</p>
+          </details>
         ) : (
           <p className="mt-4">
             We couldn’t check either provider. Try a new search later.
           </p>
         )}
+        {fitPanel}
         {dispositions.map((action) => {
           const rows = result.leads.filter((row) => row.action === action);
           if (!rows.length) return null;
@@ -362,11 +429,11 @@ export function Results({
               <div key={action} className="mt-6">
                 <div className="mb-3 rounded-lg bg-[#fff1d6] px-4 py-3 text-[#804600]">
                   <h3 className="font-semibold">
-                    Needs verification · {rows.length}
+                    Questions for the employer · {rows.length}
                   </h3>
                   <p className="text-sm">
-                    These leads are unranked. Check the missing details with the
-                    employer.
+                    Use the questions under each role to confirm eligibility
+                    before applying. These roles are unranked.
                   </p>
                 </div>
                 {list}

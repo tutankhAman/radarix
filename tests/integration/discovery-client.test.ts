@@ -14,7 +14,6 @@ function run(response: Response) {
         scope: "india",
       },
     },
-    "token",
     new AbortController().signal,
   );
 }

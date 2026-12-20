@@ -2,6 +2,7 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { z } from "zod";
 import { scenarios } from "../../../contracts/feed";
 import { type Review, type Snapshot, Store } from "../../../db/store";
+import { isDemo } from "../demo";
 import type { Bindings } from "../runs";
 import { liveResponse } from "./live";
 import { type Pending, seal, unseal } from "./retry";
@@ -105,6 +106,7 @@ async function handle(req: Request, env: RadarEnv, path: string) {
   const morning = path === "/api/archive/morning";
   const session = uuid.safeParse(req.headers.get("x-sprout-session"));
   const auth = req.headers.get("authorization");
+  const demo = !morning && isDemo(req, env);
   let owner: string;
   if (morning) {
     if (
@@ -115,8 +117,9 @@ async function handle(req: Request, env: RadarEnv, path: string) {
       return fail(401);
     owner = "morning";
   } else {
-    if (!session.success || auth !== `Bearer ${PROBE_TOKEN}`) return fail(401);
-    owner = session.data;
+    if (!session.success || (!demo && auth !== `Bearer ${PROBE_TOKEN}`))
+      return fail(401);
+    owner = demo ? `demo:${session.data}` : session.data;
   }
   const store = new Store(DB);
   const [, , resource, item] = path.split("/");

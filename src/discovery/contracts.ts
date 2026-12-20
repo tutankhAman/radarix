@@ -5,6 +5,7 @@ export type Scope = "india" | "worldwide";
 export type Profile = "class-2027" | "class-2028";
 export type Evidence = "yes" | "no" | "unknown";
 export type Listing = {
+  fitHash?: string;
   details?: DescriptionEvidence | undefined;
   source: Source;
   id: string;
@@ -46,6 +47,18 @@ export type Lead = Listing & {
   duplicateOf: string | null;
 };
 export type Discovery = {
+  previous?:
+    | {
+        checkedAt: string;
+        items: {
+          company: string;
+          title: string;
+          location: string;
+          url: string;
+          expiresAt: string;
+        }[];
+      }
+    | undefined;
   requestId: string;
   runId: string;
   profileId: Profile;

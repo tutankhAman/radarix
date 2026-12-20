@@ -1,6 +1,6 @@
 # Live briefing
 
-Open the protected preview at the root or `/archive`. The diagnostic flow remains at `/probe`. Start with Morning five, inspect **2 sources**, then open Review. For an alternative demonstration choose **Run comparison · 2028**. The briefing compares the input records, policy and evaluation instant before attributing changes to the class. The multiple-match scenario shows three ranked recommendations.
+Open `/judge` for the synthetic demo. The diagnostic flow remains at `/probe`. Start with Morning five, inspect **2 sources**, then open Review. For an alternative demonstration choose **Run comparison · 2028**. The briefing compares the input records, policy and evaluation instant before attributing changes to the class. The multiple-match scenario shows three ranked recommendations.
 
 ## Stream contract
 

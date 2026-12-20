@@ -5,7 +5,13 @@ import {
   useBriefingMotion,
 } from "../features/motion/useBriefingMotion";
 import type { Item, Run } from "./api";
-import { action as buttonStyle, headingClass, label, warning } from "./styles";
+import {
+  action as buttonStyle,
+  field,
+  headingClass,
+  label,
+  warning,
+} from "./styles";
 
 const time = new Intl.DateTimeFormat("en-IN", {
   day: "numeric",
@@ -228,6 +234,15 @@ export function Briefing({
   animate?: boolean;
 }) {
   const { list, decisions } = useBriefingMotion(run, animate);
+  const [query, setQuery] = useState("");
+  const search = query.trim().toLowerCase();
+  const matches = run.shortlist
+    .map((item, i) => ({ item, rank: i + 1 }))
+    .filter(({ item }) =>
+      [item.title, item.organizer, item.sourceId].some((value) =>
+        value?.toLowerCase().includes(search),
+      ),
+    );
   const [filter, setFilter] = useState<Item["action"] | null>(null);
   return (
     <>
@@ -242,8 +257,26 @@ export function Briefing({
         {run.status === "partial" ? (
           <p className={warning}>Partial results · 1 of 2 feeds available</p>
         ) : null}
+        {run.shortlist.length > 10 && (
+          <div className="my-4">
+            <label className="text-sm font-semibold">
+              Search shortlist
+              <input
+                className={field}
+                type="search"
+                value={query}
+                placeholder="Role, organizer or source ID"
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+            <p className="mt-1 text-sm text-[#50625c]" role="status">
+              {matches.length} of {run.shortlist.length} ranked opportunities ·
+              Original ranks shown
+            </p>
+          </div>
+        )}
         <ol ref={list}>
-          {run.shortlist.map((item, i) => {
+          {matches.map(({ item, rank }) => {
             const members = run.records.filter(
               (m) => m.canonicalId === item.canonicalId,
             );
@@ -256,7 +289,7 @@ export function Briefing({
                 key={item.key}
               >
                 <div className="text-base font-medium text-[#006556] sm:text-xl sm:leading-[44px]">
-                  {String(i + 1).padStart(2, "0")}
+                  {String(rank).padStart(2, "0")}
                 </div>
                 <div>
                   <button

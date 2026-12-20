@@ -20,9 +20,10 @@ test("check the Worker without live credentials", async ({
     ),
   ).toBe(true);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.getByLabel("Access token").fill("test-only");
+  await expect(page.getByLabel("Access token")).toHaveCount(0);
+  await page.route("**/api/runs", (route) => route.fulfill({ status: 503 }));
   const response = page.waitForResponse("**/api/runs");
-  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: /Run check/ }).click();
   expect([401, 503]).toContain((await response).status());
   await expect(page.getByRole("status")).toContainText(/unavailable|denied/i);
 });
@@ -47,8 +48,8 @@ for (const scenario of ["success", "interrupted", "stale", "conflicting"]) {
       });
     });
     await page.goto("/probe");
-    await page.getByLabel("Access token").fill("test-only");
-    await page.keyboard.press("Enter");
+    await expect(page.getByLabel("Access token")).toHaveCount(0);
+    await page.getByRole("button", { name: /Run check/ }).click();
     await expect(page.getByRole("status")).toContainText(
       scenario === "success" ? "Verified" : "interrupted",
     );

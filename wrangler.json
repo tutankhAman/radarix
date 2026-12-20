@@ -3,6 +3,7 @@
   "main": "src/worker.ts",
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["fetch_redirect_error", "enable_request_signal"],
+  "vars": { "PUBLIC_DEMO": "true" },
   "assets": {
     "directory": "dist",
     "binding": "ASSETS"

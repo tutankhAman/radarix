@@ -7,7 +7,8 @@ import manifest from "../../workflows/manifest.json";
 import { main as bind } from "../../workflows/nodes/context";
 import { cases } from "../oracle";
 
-test("preserve published evaluation nodes, feeds and decisions from 8683e77", async () => {
+test("lock published nodes, expanded campus feeds and all decisions", async () => {
+  const unchanged = createHash("sha256");
   const digest = createHash("sha256").update(JSON.stringify(manifest));
   for (const [name, node] of Object.entries(manifest))
     if (
@@ -24,14 +25,24 @@ test("preserve published evaluation nodes, feeds and decisions from 8683e77", as
   ]) {
     for (const url of [bind({ caseId: id }).urlA, bind({ caseId: id }).urlB]) {
       const response = await worker.fetch(new Request(url), {});
-      digest.update(
-        JSON.stringify([url, response.status, await response.text()]),
-      );
+      const feed = JSON.stringify([
+        url,
+        response.status,
+        await response.text(),
+      ]);
+      digest.update(feed);
+      if (id !== "multiple-match") unchanged.update(feed);
     }
-    digest.update(JSON.stringify(await evaluateCase(id)));
+    const decision = JSON.stringify(await evaluateCase(id));
+    digest.update(decision);
+    if (id !== "multiple-match") unchanged.update(decision);
   }
+  // Independent pre-expansion baseline from 3a5f2fb for all nine unchanged cases.
+  expect(unchanged.digest("hex")).toBe(
+    "fdbb3959e00eb5e7ff69ab4c820880b1836544c9eb0d4018d711a925bf91659e",
+  );
   expect(digest.digest("hex")).toBe(
-    "4d99d6ca92ffffa62a6867f04c6218e808612c9c468e1d5b90f1a99f2fe5c15e",
+    "040714c8b9333f7177b633eb377a9de164f970d1b671f162defa156424703cb1",
   );
 });
 test("live discovery cannot select a synthetic case", () =>

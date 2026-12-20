@@ -1,5 +1,8 @@
 import { A, B } from "../../../../fixtures/morning-five";
-import { multiple } from "../../../../fixtures/multiple-match";
+import {
+  campusJobs,
+  campusListings,
+} from "../../../../fixtures/multiple-match";
 import { scenario } from "../../../contracts/feed";
 
 export function feedResponse(path: string, method: string) {
@@ -23,14 +26,16 @@ export function feedResponse(path: string, method: string) {
     id === "empty" || id === "missing-eligibility"
       ? []
       : id === "multiple-match"
-        ? multiple
+        ? campusJobs
         : A.jobs;
   const listings =
-    id === "empty" || id === "multiple-match"
-      ? []
-      : id === "missing-eligibility"
-        ? B.listings.filter((row) => row.key === "B-202")
-        : B.listings;
+    id === "multiple-match"
+      ? campusListings
+      : id === "empty"
+        ? []
+        : id === "missing-eligibility"
+          ? B.listings.filter((row) => row.key === "B-202")
+          : B.listings;
   const corrected =
     id === "review-2027" || id === "review-2028"
       ? listings.map((row) =>

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isDemo } from "../routes/api/demo";
 import type { RadarEnv } from "../routes/api/radar";
 import {
   type Coverage,
@@ -7,8 +8,10 @@ import {
   type Listing,
   sources,
 } from "./contracts";
+import { type FitEnv, fitRequest } from "./fit/api";
+import { enabled, redeem } from "./fit/ledger";
 import { evaluate } from "./graph";
-import { freshness, load, Runs } from "./store";
+import { freshness, load, previousLinks, Runs } from "./store";
 
 function cutoff(row: Listing) {
   if (row.details?.closing === "date" && row.details.date)
@@ -32,22 +35,47 @@ function reply(data: Discovery | number) {
     },
   );
 }
-type Env = RadarEnv & {
-  DISCOVERY_API_KEY?: string;
-  DISCOVERY_DISABLED?: string;
-};
+type Env = RadarEnv &
+  FitEnv & {
+    DISCOVERY_API_KEY?: string;
+    DISCOVERY_DISABLED?: string;
+  };
 export async function discovery(req: Request, env: Env, path: string) {
   try {
     const { DB, PROBE_TOKEN, DISCOVERY_API_KEY, LIMIT } = env;
     if (!DB || !PROBE_TOKEN || PROBE_TOKEN.length < 32 || !LIMIT)
       return reply(503);
+    if (path === "/api/discovery/muse") {
+      if (
+        !env.MODEL_API_KEY ||
+        env.DISCOVERY_DISABLED === "true" ||
+        !enabled(env.FIT_GRANT)
+      )
+        return reply(503);
+      return await redeem(req, DB, env.MODEL_API_KEY);
+    }
+    const demo = isDemo(req, env);
     const owner = z.uuid().safeParse(req.headers.get("x-sprout-session"));
     if (
       !owner.success ||
-      req.headers.get("authorization") !== `Bearer ${PROBE_TOKEN}`
+      (!demo && req.headers.get("authorization") !== `Bearer ${PROBE_TOKEN}`)
     )
       return reply(401);
-    const runs = new Runs(DB, owner.data);
+    const runs = new Runs(DB, demo ? `demo:${owner.data}` : owner.data);
+    if (path.startsWith("/api/discovery/fit/")) {
+      if (env.DISCOVERY_DISABLED === "true") return reply(503);
+      const id = z.uuid().safeParse(path.slice("/api/discovery/fit/".length));
+      if (!id.success) return reply(404);
+      const saved = await runs.read(id.data);
+      if (typeof saved === "number") return reply(saved);
+      return await fitRequest(
+        req,
+        DB,
+        env,
+        saved,
+        async () => (await LIMIT.limit({ key: "fit" })).success,
+      );
+    }
     const base = "/api/discovery/runs";
     if (path !== base) {
       const id = path.slice(base.length + 1);
@@ -131,7 +159,13 @@ export async function discovery(req: Request, env: Env, path: string) {
           ...batches.map((b) =>
             completeCoverage(b)
               ? freshness(b)
-              : Math.min(freshness(b), now + 60000),
+              : Math.min(
+                  freshness(b),
+                  now +
+                    (b.status === "stale" && (b.retryAfter ?? 0) >= 600
+                      ? 600000
+                      : 60000),
+                ),
           ),
           ...rows.flatMap((row) => {
             const end = cutoff(row);
@@ -150,7 +184,13 @@ export async function discovery(req: Request, env: Env, path: string) {
         snapshot?.policyVersion === "discovery-v1",
       );
       if (until <= Date.now()) throw Error("Expired");
+      const previous = snapshot
+        ? snapshot.previous
+        : coverage.some((c) => c.source === "himalayas" && c.status === "stale")
+          ? await previousLinks(DB, scope, until).catch(() => undefined)
+          : undefined;
       const result = {
+        previous,
         ...decision,
         requestId,
         profileId,

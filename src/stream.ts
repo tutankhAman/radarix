@@ -28,6 +28,7 @@ const event = z.discriminatedUnion("object", [
 export async function* frames(
   body: ReadableStream<Uint8Array>,
   signal?: AbortSignal,
+  maxBytes = 262144,
 ) {
   const reader = body.getReader();
   const cancel = () => {
@@ -42,7 +43,7 @@ export async function* frames(
       const chunk = await reader.read();
       if (chunk.done) throw Error("Interrupted");
       bytes += chunk.value.length;
-      if (bytes > 262144) throw Error("Oversize response");
+      if (bytes > maxBytes) throw Error("Oversize response");
       buffer += decoder.decode(chunk.value, { stream: true });
       const blocks = buffer.split(/\r?\n\r?\n/);
       buffer = blocks.pop() ?? "";

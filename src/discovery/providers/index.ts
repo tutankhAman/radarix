@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Batch, Listing, Scope, Source } from "../contracts";
+import { sameInput } from "../fit/passages";
 import { himalayas, jobicy } from "./normalize";
 
 const pageSize = 20;
@@ -174,7 +175,11 @@ export async function fetchSource(
         }
         const prior = unique.get(row.id);
         if (prior === undefined) unique.set(row.id, row);
-        else if (!prior || JSON.stringify(row) !== JSON.stringify(prior)) {
+        else if (
+          !prior ||
+          !sameInput(prior, row) ||
+          JSON.stringify(row) !== JSON.stringify(prior)
+        ) {
           // Suppress both conflicting versions rather than selecting by page order.
           rejected += prior ? 2 : 1;
           unique.set(row.id, null);

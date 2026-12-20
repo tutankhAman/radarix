@@ -180,3 +180,42 @@ test("scheduled calls bind the same clock, deduplicate a slot, and reject a diff
   expect((await send(`runs/${reply.result.runId}`)).status).toBe(404);
   expect(fn).toHaveBeenCalledTimes(1);
 });
+
+test("automatic demo access separates owners, protects the schedule", async () => {
+  const invoke = mock();
+  const input = launch();
+  const demo = (
+    path: string,
+    body?: object,
+    session: string = owner,
+    enabled = true,
+  ) => {
+    const data = JSON.stringify(body);
+    const bindings = { ...env, PUBLIC_DEMO: enabled ? "true" : "false" };
+    return worker.fetch(
+      new Request(`https://example.org/api/${path}`, {
+        method: !body ? "GET" : path === "archive/morning" ? "PUT" : "POST",
+        headers: {
+          "content-type": "application/json",
+          "content-length": String(data?.length ?? 0),
+          "x-sprout-access": "demo",
+          "x-sprout-session": session,
+        },
+        body: data ?? null,
+      }),
+      bindings,
+    );
+  };
+  expect((await demo("archive/morning", input)).status).toBe(401);
+  expect((await demo("runs", input, owner, false)).status).toBe(401);
+  expect((await demo("runs", input, "invalid")).status).toBe(401);
+  const res = await demo("runs", input);
+  expect(res.status).toBe(200);
+  const saved = await res.json();
+  const path = `runs/${saved.result.runId}`;
+  expect((await demo(path, undefined, crypto.randomUUID())).status).toBe(404);
+  expect((await send(path)).status).toBe(404);
+  expect(await (await demo("runs", input)).json()).toEqual(saved);
+  expect((await demo(path)).status).toBe(200);
+  expect(invoke).toHaveBeenCalledTimes(1);
+});

@@ -4,18 +4,18 @@ import { fixture } from "../workflows/nodes/echo";
 import { progress } from "./progress";
 import "./style.css";
 
-async function probe(token: string, update: (message: string) => void) {
+async function probe(update: (message: string) => void) {
   const requestId = crypto.randomUUID();
   const res = await fetch("/api/runs", {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      authorization: `Bearer ${token}`,
+      "X-Sprout-Access": "demo",
     },
     body: JSON.stringify({ caseId: fixture.caseId, requestId }),
     signal: AbortSignal.timeout(23000),
   });
-  if (res.status === 401) return "Access denied. Check the probe token.";
+  if (res.status === 401) return "Access denied. Demo access is unavailable.";
   if (res.status === 429) return "Too many checks. Try again in a minute.";
   if (!res.ok || !res.body)
     return "Workflow unavailable. Check the server configuration.";
@@ -52,12 +52,10 @@ function App() {
   async function run(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
-    const token = String(new FormData(e.currentTarget).get("token"));
-    e.currentTarget.reset();
     setBusy(true);
     setMessage("Contacting Xpectrum…");
     try {
-      setMessage(await probe(token, setMessage));
+      setMessage(await probe(setMessage));
     } catch {
       setMessage("Check interrupted. Inspect run history before retrying.");
     } finally {
@@ -106,26 +104,7 @@ function App() {
             </li>
           ))}
         </ol>
-        <form
-          className="grid gap-2.5 min-[701px]:grid-cols-[1fr_auto]"
-          onSubmit={run}
-        >
-          <label
-            className="col-span-full text-[15px] font-semibold"
-            htmlFor="token"
-          >
-            Access token
-          </label>
-          <input
-            className="min-w-0 rounded-lg border border-[#697d75] px-4 py-3 placeholder:text-[#50625c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-            id="token"
-            type="password"
-            name="token"
-            placeholder="Private probe token"
-            autoComplete="off"
-            required
-            disabled={busy}
-          />
+        <form onSubmit={run}>
           <button
             className="cursor-pointer rounded-lg bg-[#006556] px-4 py-3 font-semibold text-white hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-wait"
             type="submit"

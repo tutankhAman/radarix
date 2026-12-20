@@ -25,6 +25,7 @@ import { main } from "../../workflows/discovery";
 
 vi.mock("../../src/discovery/providers", () => ({ fetchSource: vi.fn() }));
 beforeAll(async () => {
+  await db.prepare(readFileSync("migrations/0004_fit.sql", "utf8")).run();
   for (const stmt of readFileSync(
     "migrations/0003_discovery.sql",
     "utf8",
@@ -121,7 +122,9 @@ function batch(): Batch {
   };
 }
 beforeEach(async () => {
-  await db.exec("DELETE FROM discovery_sources; DELETE FROM discovery_runs;");
+  await db.exec(
+    "DELETE FROM discovery_fit;DELETE FROM discovery_sources; DELETE FROM discovery_runs;",
+  );
   vi.clearAllMocks();
   source.mockImplementation(async (name) =>
     name === "jobicy"
@@ -535,4 +538,233 @@ test("defer only imminent cutoffs when another lead can be screened", async () =
   expect(result.leads.map((row) => row.id)).toEqual(["jobicy:1"]);
   expect(result.coverage[0]?.expiring).toBe(1);
   expect(invoke).toHaveBeenCalledOnce();
+});
+
+test("only one caller wins the last pilot reservation, including when the result is lost", async () => {
+  const { limit, reserve, enabled } = await import(
+    "../../src/discovery/fit/ledger"
+  );
+  const now = Date.now();
+  expect(enabled(undefined)).toBe(false);
+  expect(enabled(`${now}/300`)).toBe(false);
+  expect(enabled(`${now}/984`, now + 12 * 3600000)).toBe(false);
+  expect(enabled(`${now}/984`)).toBe(true);
+
+  const claims = await Promise.all(
+    Array.from({ length: limit + 4 }, (_, i) =>
+      reserve(db, String(i), "india", "stamp", "jobicy:1", now + 60000),
+    ),
+  );
+  expect(claims.filter(Boolean)).toHaveLength(limit);
+  expect(
+    await reserve(db, "0", "india", "stamp", "jobicy:1", now + 60000),
+  ).toBeNull();
+});
+test("AI dispatch accepts owned Jobicy IDs only and a one-use ticket never transmits a profile", async () => {
+  const { remember } = await import("../../src/discovery/fit/passages");
+  const data = batch();
+  const row = data.listings[0];
+  if (!row) throw Error();
+  const text = "Private text here. Python preferred.";
+  remember(row, text);
+  source.mockResolvedValueOnce(data);
+  const queryData = query();
+  const initial = await (await call(queryData)).text();
+  expect(initial).not.toContain("Private text");
+  const credentials = {
+    ...env,
+    FIT_API_KEY: "graph",
+    MODEL_API_KEY: "meta",
+    FIT_GRANT: `${Date.now()}/984`,
+  };
+  const url = `https://example.com/api/discovery/fit/${queryData.requestId}`;
+  const send = (input?: object, session: string = owner) => {
+    const body = JSON.stringify(input);
+    return worker.fetch(
+      new Request(url, {
+        method: body ? "POST" : "GET",
+        headers: {
+          authorization: `Bearer ${token}`,
+          "x-sprout-session": session,
+          "content-type": "application/json",
+          "content-length": String(body?.length ?? 0),
+        },
+        body: body ?? null,
+      }),
+      credentials,
+    );
+  };
+  const entry = { id: "jobicy:1" };
+  expect((await send(entry, crypto.randomUUID())).status).toBe(404);
+  expect((await send({ id: "himalayas:7" })).status).toBe(400);
+  expect((await send({ ...entry, description: "user supplied" })).status).toBe(
+    400,
+  );
+  expect(await (await send()).json()).toMatchObject({
+    options: { "jobicy:1": null },
+  });
+  const model = vi.fn();
+  const graph = vi.fn();
+  const replay: number[] = [];
+  vi.stubGlobal("fetch", async (path: string, options: RequestInit) => {
+    const body = String(options.body);
+    if (path === "https://cloud.xpectrum.dev/v1/runs") {
+      graph();
+      expect(body).not.toContain("Private text");
+      const ticket = JSON.parse(body).variables.ticket;
+      for (let i = 0; i < 2; i++)
+        replay.push(
+          (
+            await worker.fetch(
+              new Request("https://example.com/api/discovery/muse", {
+                method: "POST",
+                headers: { "content-length": "36" },
+                body: ticket,
+              }),
+              credentials,
+            )
+          ).status,
+        );
+      return Response.json({ status: "succeeded", id: crypto.randomUUID() });
+    }
+    model();
+    expect(path).toBe("https://api.meta.ai/v1/chat/completions");
+    expect(JSON.parse(body).messages[1].content).toBe(text);
+    return Response.json({
+      choices: [
+        {
+          finish_reason: "stop",
+          message: {
+            content: JSON.stringify({
+              facts: [
+                {
+                  kind: "skill",
+                  level: "preferred",
+                  value: "Python",
+                  quote: "Python preferred.",
+                },
+              ],
+            }),
+          },
+        },
+      ],
+    });
+  });
+  await db
+    .prepare("UPDATE discovery_sources SET until_ms=? WHERE source='jobicy'")
+    .bind(Date.now() + 6000)
+    .run();
+  expect(await (await send()).json()).toMatchObject({
+    ready: false,
+    options: {},
+  });
+  expect((await send(entry)).status).toBe(410);
+  expect(graph).not.toHaveBeenCalled();
+  await db
+    .prepare("UPDATE discovery_sources SET until_ms=? WHERE source='jobicy'")
+    .bind(Date.now() + 100000)
+    .run();
+  const responses = await Promise.all([send(entry), send(entry)]);
+  expect(responses.map((r) => r.status)).toContain(200);
+  expect(replay).toEqual([200, 404]);
+  expect(await (await send(entry)).json()).toMatchObject({
+    facts: [{ value: "Python" }],
+  });
+  expect((await send()).status).toBe(200);
+  expect(model).toHaveBeenCalledOnce();
+  await db.prepare("DELETE FROM discovery_sources").run();
+  expect(await (await send()).json()).toMatchObject({
+    options: { "jobicy:1": { facts: [{ value: "Python" }] } },
+  });
+  await db.prepare("UPDATE discovery_fit SET until_ms=0").run();
+  await send();
+  expect(await db.prepare("SELECT result FROM discovery_fit").first()).toEqual({
+    result: null,
+  });
+  expect(graph).toHaveBeenCalledOnce();
+});
+
+test("board cooldown keeps safe prior links separate from evaluation and paid inputs", async () => {
+  const now = Date.now();
+  const checkedAt = new Date(now - 7200000).toISOString();
+  const prior = {
+    ...batch(),
+    source: "himalayas",
+    checkedAt,
+    extractor: 4,
+    retryAfter: 3600,
+    listings: ["valid", "expired", "unsafe", "closing"].map((id) => ({
+      ...batch().listings[0],
+      source: "himalayas",
+      id: `himalayas:${id}`,
+      title: `Archive ${id}`,
+      url:
+        id === "unsafe"
+          ? "https://example.com"
+          : `https://himalayas.app/companies/example/jobs/${id}`,
+      expiresAt: new Date(
+        now + (id === "expired" ? -1000 : id === "closing" ? 30000 : 7200000),
+      ).toISOString(),
+    })),
+  };
+  await db
+    .prepare(
+      "INSERT INTO discovery_sources(source,scope,lease,until_ms,batch) VALUES ('himalayas','india','locked',?,?)",
+    )
+    .bind(now + 3600000, JSON.stringify(prior))
+    .run();
+  const q = query();
+  const { result } = (await (await call(q)).json()) as { result: Discovery };
+  expect(result.leads).toHaveLength(1);
+  expect(result.previous).toEqual({
+    checkedAt,
+    items: [
+      {
+        company: "Secret Company",
+        location: "India",
+        title: "Archive valid",
+        url: prior.listings[0]?.url,
+        expiresAt: prior.listings[0]?.expiresAt,
+      },
+    ],
+  });
+  expect(JSON.stringify(invoke.mock.calls)).not.toContain("Archive valid");
+  expect(source).toHaveBeenCalledTimes(1);
+  expect(await (await call(q.requestId)).json()).toEqual({ result });
+  prior.checkedAt = new Date(now - 86400001).toISOString();
+  await db
+    .prepare("UPDATE discovery_sources SET batch=? WHERE source='himalayas'")
+    .bind(JSON.stringify(prior))
+    .run();
+  expect(await (await call(query())).text()).not.toContain("Archive valid");
+});
+
+test("demo searches reopen in one session only", async () => {
+  const q = query();
+  const demo = (path: string, session = owner) => {
+    const body = JSON.stringify(q);
+    const get = path.endsWith(q.requestId);
+    return worker.fetch(
+      new Request(`https://example.org/api/discovery/${path}`, {
+        method: get ? "GET" : "POST",
+        headers: {
+          "x-sprout-access": "demo",
+          "x-sprout-session": session,
+          "content-type": "application/json",
+          "content-length": String(get ? 0 : body.length),
+        },
+        body: get ? null : body,
+      }),
+      { ...env, PUBLIC_DEMO: "true" },
+    );
+  };
+  expect((await demo("runs")).status).toBe(200);
+  const path = `runs/${q.requestId}`;
+  expect((await demo(path, crypto.randomUUID())).status).toBe(404);
+  expect((await call(q.requestId)).status).toBe(404);
+  expect((await demo("muse")).status).toBe(503);
+  expect((await demo(path)).status).toBe(200);
+  expect((await demo("runs")).status).toBe(200);
+
+  expect(invoke).toHaveBeenCalledTimes(1);
 });

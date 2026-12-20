@@ -3,10 +3,12 @@ import { expect, type Page, test } from "@playwright/test";
 import { main as assemble } from "../../workflows/nodes/output";
 import { sample } from "../rubric/sample";
 
-const token = "playwright-synthetic-token";
 async function start(page: Page) {
   await page.goto("/archive");
-  await page.getByLabel("Operator token").fill(token, { timeout: 3000 });
+  await expect(
+    page.getByRole("button", { name: "Run radar", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Operator token")).toHaveCount(0);
   await page.getByRole("button", { name: "Run radar" }).click();
 }
 async function accessible(page: Page) {
@@ -68,7 +70,8 @@ test("review a linked run, preserve evidence on conflict and reopen after refres
   let conflict = true;
   await page.route("**/api/**", async (route) => {
     const request = route.request();
-    expect(request.headers().authorization).toBe(`Bearer ${token}`);
+    expect(request.headers().authorization).toBeUndefined();
+    expect(request.headers()["x-sprout-access"]).toBe("demo");
     const session = request.headers()["x-sprout-session"] ?? "";
     expect(session).toMatch(/^[0-9a-f-]{36}$/);
     sessions.add(session);
@@ -135,11 +138,9 @@ test("review a linked run, preserve evidence on conflict and reopen after refres
   ).toBeVisible();
   await expect(page.getByText(/Held → Shortlisted.*2/)).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("Operator token")).toHaveValue("");
   expect(
     await page.evaluate(() => JSON.stringify(sessionStorage)),
-  ).not.toContain(token);
-  await page.getByLabel("Operator token").fill(token);
+  ).not.toContain("Bearer ");
   await page.getByRole("button", { name: "Open saved run" }).click();
   await expect(page.getByText(/Held → Shortlisted.*2/)).toBeVisible();
   await page.getByRole("button", { name: "History", exact: true }).click();
@@ -200,8 +201,11 @@ test("retry the write only, keep the outage visible and hide the recovery token"
     });
   });
   await page.goto("/archive");
+  await expect(
+    page.getByRole("button", { name: "Run radar", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Operator token")).toHaveCount(0);
   await page.getByLabel("Next scenario").selectOption("both-down");
-  await page.getByLabel("Operator token").fill(token);
   await page.getByRole("button", { name: "Run radar" }).click();
   await expect(
     page.getByRole("heading", { name: "Neither feed responded" }),
@@ -219,7 +223,10 @@ test("ignore stale results at narrow width and never repeat a run automatically"
 }, info) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/archive");
-  await page.getByLabel("Operator token").waitFor();
+  await expect(
+    page.getByRole("button", { name: "Run radar", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Operator token")).toHaveCount(0);
   await accessible(page);
   await page.screenshot({
     path: info.outputPath("initial.png"),
@@ -239,7 +246,6 @@ test("ignore stale results at narrow width and never repeat a run automatically"
       },
     });
   });
-  await page.getByLabel("Operator token").fill(token);
   await page.getByRole("button", { name: "Run radar" }).click();
   await expect(page.getByRole("alert")).toContainText("different request");
   await expect(page.getByText("Northstar Labs")).toHaveCount(0);
@@ -274,4 +280,52 @@ test("a lost response reuses the request until a confirmed success", async ({
   await run.click();
   await expect.poll(() => ids.length).toBe(3);
   expect(ids[2]).not.toBe(ids[0]);
+});
+
+test("judging view keeps Morning five first and filters the 48-row campus case without reranking", async ({
+  page,
+}) => {
+  const { evaluateCase } = await import("../../scripts/decision-run");
+  const { result } = await evaluateCase("multiple-match");
+  let calls = 0;
+  await page.route("**/api/runs", (route) => {
+    const { caseId, requestId } = route.request().postDataJSON();
+    expect(caseId).toBe("multiple-match");
+    calls++;
+    return route.fulfill({
+      json: {
+        result: {
+          ...result,
+          requestId,
+          runId: crypto.randomUUID(),
+          archiveStatus: "saved",
+        },
+      },
+    });
+  });
+  await page.goto("/judge");
+  const choice = page.getByLabel("Next scenario");
+  await expect(choice).toHaveValue("morning-five");
+  await expect(page.getByRole("link", { name: "Live discovery" })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole("link", { name: /Import Xpectrum/ }),
+  ).toHaveAttribute("href", /^https:\/\/cloud\.xpectrum\.dev\/import\//);
+  await choice.selectOption("multiple-match");
+  await page.getByRole("button", { name: "Run radar" }).click();
+  await expect(
+    page.getByRole("heading", { name: "32 opportunities for your class" }),
+  ).toBeVisible();
+  const input = page.getByLabel("Search shortlist");
+  await input.fill("marigold");
+  await expect(page.locator("li[data-key]")).toHaveCount(1);
+  await expect(page.locator("li[data-key]")).toContainText("10");
+  await expect(
+    page.getByRole("button", { name: "Search Relevance Intern" }),
+  ).toBeVisible();
+  await accessible(page);
+  await input.fill("");
+  await expect(page.locator("li[data-key]")).toHaveCount(32);
+  expect(calls).toBe(1);
 });

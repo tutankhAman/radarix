@@ -27,6 +27,10 @@ test("keyboard, back and forward preserve evidence and comparison without paid c
     });
   });
   await page.goto("/archive");
+  await expect(
+    page.getByRole("button", { name: "Run radar", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Operator token")).toHaveCount(0);
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("History").click();
@@ -34,7 +38,6 @@ test("keyboard, back and forward preserve evidence and comparison without paid c
   await expect(
     page.getByRole("heading", { name: "See what qualifies for your class" }),
   ).toBeVisible();
-  await page.getByLabel("Operator token").fill("synthetic");
   await button("Run radar").press("Enter");
   const sources = button("2 sources");
   await sources.press("Enter");
@@ -75,7 +78,6 @@ test("an interrupted stream offers a read-only lookup without starting another r
     });
   });
   await page.goto("/");
-  await page.getByLabel("Operator token").fill("synthetic");
   await page.getByRole("button", { name: "Run radar" }).click();
   await page.getByRole("button", { name: "Check saved result" }).click();
   await expect(page.getByText("Saved run", { exact: true })).toBeVisible();

@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { fixture } from "../../../workflows/nodes/echo";
 import { events } from "../../stream";
-export type Bindings = {
+import { type DemoEnv, isDemo } from "./demo";
+export type Bindings = DemoEnv & {
   XPECTRUM_API_KEY?: string;
   PROBE_TOKEN?: string;
   LIMIT?: { limit(input: { key: string }): Promise<{ success: boolean }> };
@@ -52,7 +53,8 @@ export async function runs(req: Request, env: Bindings) {
     !env.LIMIT
   )
     return fail(503);
-  if (req.headers.get("authorization") !== `Bearer ${env.PROBE_TOKEN}`)
+  const demo = isDemo(req, env);
+  if (!demo && req.headers.get("authorization") !== `Bearer ${env.PROBE_TOKEN}`)
     return fail(401);
   const size = Number(req.headers.get("content-length"));
   if (!size || size > 512 || mediaType(req) !== "application/json")

@@ -2,7 +2,6 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import type { Discovery, Lead, Source } from "../../src/discovery/contracts";
 
-const token = "test-discovery-only";
 const path = "**/api/discovery/runs**";
 const stamp = new Date().toISOString();
 function lead(id: string, source: Source = "jobicy"): Lead {
@@ -56,7 +55,10 @@ function response(requestId: string, leads: Lead[]): Discovery {
 }
 async function visit(page: Page) {
   await page.goto("/discover");
-  await page.getByLabel("Operator token").fill(token, { timeout: 5000 });
+  await expect(
+    page.getByRole("button", { name: "Discover", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Operator token")).toHaveCount(0);
 }
 async function discover(page: Page) {
   await page.getByRole("button", { name: "Discover", exact: true }).click();
@@ -88,7 +90,8 @@ test("intentional search, provider attribution, comparison and read-only history
   await page.route(path, (route) => {
     const request = route.request();
     methods.push(request.method());
-    expect(request.headers().authorization).toBe(`Bearer ${token}`);
+    expect(request.headers().authorization).toBeUndefined();
+    expect(request.headers()["x-sprout-access"]).toBe("demo");
     const session = request.headers()["x-sprout-session"] ?? "";
     expect(session).toMatch(/^[a-f0-9-]{36}$/);
     sessions.add(session);
@@ -170,15 +173,13 @@ test("intentional search, provider attribution, comparison and read-only history
     page.getByText("Same listings, same decisions for both classes."),
   ).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("Operator token")).toHaveValue("");
   const saved = await page.evaluate(() =>
     JSON.stringify([sessionStorage, localStorage]),
   );
-  expect(saved).not.toContain(token);
+  expect(saved).not.toContain("Bearer ");
   expect(saved).not.toContain("Software intern");
   expect(saved).toContain(latest);
   expect(methods).toEqual(["POST", "POST"]);
-  await page.getByLabel("Operator token").fill(token);
   await page.getByRole("button", { name: "Open last search" }).click();
   await expect(
     page.getByText("Software intern first", { exact: true }),
@@ -372,7 +373,6 @@ test("access denial, rate limiting and a disabled backend never auto-start a sea
   await visit(page);
   await discover(page);
   await expect(page.getByRole("alert")).toContainText("Access denied");
-  await page.getByLabel("Operator token").fill(token);
   await discover(page);
   await expect(page.getByRole("alert")).toContainText("Too many requests");
   await discover(page);
@@ -670,4 +670,97 @@ test("a failed refresh identifies cached listings separately from pagination", a
     page.getByText(/Refresh failed. Showing earlier listings/),
   ).toBeVisible();
   await expect(page.getByText(/Second page failed/)).toHaveCount(0);
+});
+
+test("AI checks stay opt-in, re-rank locally, and never send a profile", async ({
+  page,
+}) => {
+  let paid = 0;
+  const report = {
+    partial: false,
+    facts: [
+      {
+        kind: "skill",
+        value: "Python",
+        level: "preferred",
+        quote: "Python preferred.",
+      },
+    ],
+  };
+  await page.route(path, (route) => {
+    const result = response(route.request().postDataJSON().requestId, [
+      { ...lead("1"), details: evidence },
+    ]);
+    result.policyVersion = "discovery-v2";
+    return route.fulfill({ json: { result } });
+  });
+  await page.route("**/api/discovery/fit/*", (route) => {
+    if (route.request().method() === "GET")
+      return route.fulfill({
+        json: { ready: true, options: { "jobicy:1": paid ? report : null } },
+      });
+    expect(route.request().postDataJSON()).toEqual({ id: "jobicy:1" });
+    paid++;
+    return route.fulfill({ json: report });
+  });
+  await visit(page);
+  await discover(page);
+  await page.getByText(/AI profile fit/).click();
+  await page.getByText(/Your profile ·/).click();
+  await page.getByLabel("Degree", { exact: true }).fill("Private degree");
+  await page.getByLabel("Skills, separated by commas").fill("Python");
+  expect(paid).toBe(0);
+  await page.getByRole("button", { name: "Check fit with AI" }).click();
+  await expect(page.getByText("1 overlap", { exact: true })).toBeVisible();
+  await page.getByText(/AI evidence ·/).click();
+  await expect(
+    page.getByText("Python preferred.", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Clear profile" }).click();
+  await expect(page.getByText("0 overlaps", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Reload saved checks" }).click();
+  await accessible(page);
+  expect(paid).toBe(1);
+});
+
+test("separates previously seen board links from roles to explore", async ({
+  page,
+}) => {
+  await page.route(path, (route) => {
+    const result = response(route.request().postDataJSON().requestId, [
+      lead("current"),
+    ]);
+    result.status = "partial";
+    result.coverage[1] = {
+      ...result.coverage[1],
+      source: "himalayas",
+      checkedAt: stamp,
+      truncated: false,
+      rejected: 0,
+      status: "stale",
+      retryAfter: 3600,
+    };
+    const { company, title, url, location, expiresAt } = lead(
+      "archived",
+      "himalayas",
+    );
+    result.previous = {
+      checkedAt: new Date(Date.now() - 7200000).toISOString(),
+      items: [{ company, title, url, location, expiresAt: expiresAt ?? stamp }],
+    };
+    return route.fulfill({ json: { result } });
+  });
+  await visit(page);
+  await discover(page);
+  await expect(
+    page.getByRole("heading", { name: "1 role to explore" }),
+  ).toBeVisible();
+  await expect(page.getByText("Refresh limited")).toBeVisible();
+  await expect(page.getByText(/Last retrieved/)).toBeVisible();
+  await page.getByText(/Previously seen · 1/).click();
+  await expect(
+    page.getByRole("link", { name: /Software intern archived/ }),
+  ).toHaveAttribute("href", lead("archived", "himalayas").url);
+  await expect(page.getByText(/Next refresh/)).toBeVisible();
+  await accessible(page);
 });

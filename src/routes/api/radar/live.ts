@@ -74,7 +74,9 @@ async function* steps(
   let result: ReturnType<typeof validateRun> | undefined;
   let completedLine: string | undefined;
   const stages = new Set<string>();
-  for await (const line of frames(body, signal)) {
+  // Xpectrum repeats the full listing data across intermediate stages.
+  const maxBytes = caseId === "multiple-match" ? 2 * 1024 * 1024 : undefined;
+  for await (const line of frames(body, signal, maxBytes)) {
     if (line === "[DONE]") {
       if (!result || !runId || signal.aborted) throw Error("Incomplete run");
       const saved = await archive({ ...result, requestId });

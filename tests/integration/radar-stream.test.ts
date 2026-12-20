@@ -253,3 +253,30 @@ test("progress arrives before completion and client disconnect releases the pend
   await vi.waitFor(() => expect(cancel).toHaveBeenCalledOnce());
   expect((await send(requestId)).status).toBe(409);
 });
+
+test("the larger campus feed fits the progress stream and reopens all 48 decisions", async () => {
+  const runId = id();
+  const caseId = "multiple-match";
+  const final = await end(runId, caseId);
+  const data = `${[
+    start(runId),
+    step("Normalize", 1, { rows: final.outputs.result.records }),
+    step("Merge", 2, { records: final.outputs.result.records }),
+    step("Score", 3, { scored: final.outputs.result.shortlist }),
+    step("Rank", 4, { shortlist: final.outputs.result.shortlist }),
+    step("Output", 5, final.outputs),
+    final,
+  ]
+    .map((frame) => `data: ${JSON.stringify(frame)}\n\n`)
+    .join("")}data: [DONE]\n\n`;
+  expect(data.length).toBeGreaterThan(262144);
+  vi.stubGlobal(
+    "fetch",
+    async () =>
+      new Response(data, { headers: { "content-type": "text/event-stream" } }),
+  );
+  const requestId = id();
+  const events = await lines(await send(requestId, caseId));
+  expect(events.at(-1)?.kind).toBe("completed");
+  expect((await new Store(db).get(owner, runId))?.records).toHaveLength(48);
+});

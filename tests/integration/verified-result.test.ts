@@ -60,3 +60,45 @@ test("reject mismatched lists, altered source protocols and missing feed warning
       ),
     ).toThrow();
 });
+
+test("a campus rollout cannot silently mix the new official feed with an older empty community feed", async () => {
+  const { result } = await evaluateCase("multiple-match");
+  const coherent = {
+    ...result,
+    records: result.records.filter((r) => r.key.startsWith("A:")),
+    shortlist: result.shortlist.filter((r) => r.key.startsWith("A:")),
+    reviewQueue: result.reviewQueue.filter((r) => r.key.startsWith("A:")),
+    omissions: result.omissions.filter((r) => r.key.startsWith("A:")),
+    inputCount: 28,
+    distinctCount: 28,
+  };
+  const envelope = {
+    id: crypto.randomUUID(),
+    status: "succeeded",
+    outputs: { result: coherent },
+  };
+  expect(() => validateRun(envelope, result.caseId)).toThrow();
+  expect(() =>
+    validateRun(
+      {
+        ...envelope,
+        status: "partial-succeeded",
+        outputs: {
+          result: {
+            ...coherent,
+            status: "partial",
+            feedErrors: [
+              {
+                feed: "B",
+                kind: "transport",
+                retries: 1,
+                message: "Source unavailable after one retry",
+              },
+            ],
+          },
+        },
+      },
+      result.caseId,
+    ),
+  ).not.toThrow();
+});
