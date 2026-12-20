@@ -285,3 +285,12 @@ test("two sessions share source refreshes without sharing paid run results", asy
   expect(source).toHaveBeenCalledTimes(2);
   expect(invoke).toHaveBeenCalledTimes(2);
 });
+test("partial runs cannot outlive even one listing", async () => {
+  const partial = batch();
+  const expiry = Date.now() + 50000;
+  for (const row of partial.listings)
+    row.expiresAt = new Date(expiry).toISOString();
+  source.mockResolvedValueOnce({ ...partial, internshipFailure: "failed" });
+  const data = (await (await call(query())).json()) as { result: Discovery };
+  expect(Date.parse(data.result.validUntil)).toBe(expiry);
+});

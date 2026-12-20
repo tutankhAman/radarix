@@ -101,7 +101,7 @@ export async function discovery(req: Request, env: Env, path: string) {
           ...batches.map((b) =>
             !b.internshipFailure && (b.status === "ok" || b.status === "empty")
               ? freshness(b)
-              : now + 60000,
+              : Math.min(freshness(b), now + 60000),
           ),
           ...rows.flatMap((row) =>
             row.deadline && Date.parse(row.deadline) > now
