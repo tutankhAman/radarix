@@ -21,6 +21,7 @@ import {
   Sheet,
 } from "./Briefing";
 import { Comparison, Live } from "./Live";
+import { useNavigation, type View } from "./navigation";
 import { action, field, headingClass, label, primary, warning } from "./styles";
 
 const selectStyle = `${field} cursor-pointer appearance-none bg-[url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%3E%3Cpath%20d='M3%206L8%2011L13%206'%20fill='none'%20stroke='%23006556'%20stroke-width='2'/%3E%3C/svg%3E")] bg-size-[16px] bg-position-[right_12px_center] bg-no-repeat pr-10 forced-colors:appearance-auto`;
@@ -225,6 +226,22 @@ export function Archive() {
   const run = reply?.result ?? null;
   const newest = entries[0];
   const child = entries.find((e) => e.parentRunId === run?.runId);
+  const navigation = useNavigation((destination) => {
+    setAnimate(false);
+    setReply(destination.reply);
+    setView(destination.view);
+    setSheet(destination.sheet);
+    setBaseline(destination.baseline);
+    setOriginal(destination.original);
+    setError("");
+    setMessage("");
+  });
+  function navigate(section: View, item: Item | "json" | null = null) {
+    navigation.push({ view: section, sheet: item, reply, baseline, original });
+    setView(section);
+    setSheet(item);
+  }
+  const inspect = (item: Item) => navigate(view, item);
   async function execute(task: Parameters<typeof call>[1], compare = false) {
     if (busy) return;
     if (!signedIn) {
@@ -258,6 +275,13 @@ export function Archive() {
       if (key) pending.current.delete(key);
       const next = response.result;
       setAnimate(task.kind === "start" || task.kind === "review");
+      navigation.push({
+        view: "Briefing",
+        sheet: null,
+        reply: response,
+        baseline: compare ? run : null,
+        original: next.parentRunId === run?.runId ? run : original,
+      });
       setBaseline(compare ? run : null);
       setReply(response);
       setSignedIn(true);
@@ -292,6 +316,7 @@ export function Archive() {
       }
     } catch (e) {
       if (e instanceof AccessDenied) {
+        navigation.clear();
         token.current = "";
         setSignedIn(false);
       }
@@ -344,7 +369,7 @@ export function Archive() {
                 className="min-h-11 cursor-pointer rounded-md px-3.5 py-2.5 text-[15px] font-semibold text-[#006556] enabled:hover:bg-[#e1f2ec] aria-[current=page]:bg-[#e1f2ec] aria-[current=page]:inset-shadow-[0_-2px_#006556] disabled:cursor-default disabled:text-[#50625c]"
                 aria-current={name === view ? "page" : undefined}
                 disabled={name === "Review" && !run}
-                onClick={() => setView(name)}
+                onClick={() => navigate(name)}
               >
                 {name}
               </button>
@@ -355,6 +380,7 @@ export function Archive() {
               className={action}
               type="button"
               onClick={() => {
+                navigation.clear();
                 token.current = "";
                 setSignedIn(false);
                 setReply(null);
@@ -394,7 +420,7 @@ export function Archive() {
               <button
                 className={action}
                 type="button"
-                onClick={() => setSheet("json")}
+                onClick={() => navigate(view, "json")}
               >
                 View JSON
               </button>
@@ -587,14 +613,14 @@ export function Archive() {
                       animate={animate && !busy}
                       key={run.runId}
                       run={run}
-                      inspect={setSheet}
-                      review={() => setView("Review")}
+                      inspect={inspect}
+                      review={() => navigate("Review")}
                     />
                   ) : (
                     <Review
                       key={run.runId}
                       run={run}
-                      inspect={setSheet}
+                      inspect={inspect}
                       open={open}
                       child={child?.runId}
                       save={(value, evidence) =>
@@ -618,7 +644,7 @@ export function Archive() {
       {sheet && run && (
         <Sheet
           title={sheet === "json" ? "Run output" : "Source evidence"}
-          close={() => setSheet(null)}
+          close={() => history.back()}
         >
           {sheet === "json" ? (
             <Output run={run} />
