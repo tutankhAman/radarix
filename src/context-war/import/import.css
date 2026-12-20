@@ -192,7 +192,7 @@ dialog.ri::backdrop {
 .ri textarea {
   resize: vertical;
 }
-.ri label > * {
+.ri label > :is(input, textarea) {
   margin: 6px 0;
 }
 .ri .ri-fields,

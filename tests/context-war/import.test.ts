@@ -80,3 +80,38 @@ it("uses the first free record ID", () => {
     ]),
   ).toBe("D2");
 });
+it("enforces the 30 case, 512 KB case and 3 MB batch limits in bytes", async () => {
+  const cases = Array.from({ length: 30 }, (_, i) => ({
+    ...sample,
+    case_id: String(i),
+  }));
+  expect(validateCases(cases)).toHaveLength(30);
+  expect(() => validateCases([...cases, sample])).toThrow(/30 cases/);
+  expect(() =>
+    validateCases([{ ...sample, question: "€".repeat(180000) }]),
+  ).toThrow(/512 KB/);
+  expect(() =>
+    validateCases(cases.map((p) => ({ ...p, question: "a".repeat(110000) }))),
+  ).toThrow(/3 MB/);
+  await expect(
+    readFiles([{ ...file("too-big.txt", "one"), size: 3 * 1024 * 1024 + 1 }]),
+  ).rejects.toThrow(/3 MB/);
+});
+it("rejects more than 100 labelled records before opening the editor", async () => {
+  await expect(
+    readFiles([
+      file(
+        "all.md",
+        Array.from({ length: 101 }, (_, i) => `[D${i}] Text`).join("\n"),
+      ),
+    ]),
+  ).rejects.toThrow(/100 text records/);
+});
+it("points to the missing field in the editable preview", () => {
+  expect(() => validateCases([{ ...sample, question: " " }])).toThrow(
+    /Enter a question/,
+  );
+  expect(() =>
+    validateCases([{ ...sample, documents: [{ id: "D1", text: "" }] }]),
+  ).toThrow(/record 1.*text/i);
+});

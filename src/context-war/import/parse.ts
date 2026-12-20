@@ -20,8 +20,22 @@ export function validateCases(values: unknown[]): Packet[] {
     const parsed = packetSchema.safeParse(value);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
+      const [field, position, prop] = issue?.path ?? [];
+      let message = issue?.message ?? "Check the format.";
+      if (field === "case_id") message = "Enter a case ID.";
+      if (field === "question")
+        message = "Enter a question with the student and drive names.";
+      if (field === "documents") {
+        if (typeof position === "number") {
+          const label = `Record ${position + 1}`;
+          if (message === "Duplicate record ID")
+            message = `${label} · Duplicate record ID. Choose a unique ID.`;
+          else
+            message = `${label} needs ${prop === "text" ? "text" : prop === "id" ? "an ID" : "an ID and text"}.`;
+        } else message = "Include 1 to 100 records in a documents array.";
+      }
       throw Error(
-        `Case ${i + 1} · ${issue?.path.join(".") || "packet"}: ${issue?.message ?? "Check the format"}`,
+        `Case ${i + 1} · ${issue?.path.join(".") || "packet"}: ${message}`,
       );
     }
     const packet = parsed.data;
@@ -67,12 +81,14 @@ function textRecords(name: string, raw: string) {
   const docs: Documents = [];
   for (const line of lines) {
     const match = marker.exec(line);
-    if (match)
+    if (match) {
+      if (docs.length >= 100)
+        throw Error("Use up to 100 text records in one case.");
       docs.push({
         id: (match[1] ?? match[2] ?? "").trim(),
         text: match[3] ?? "",
       });
-    else {
+    } else {
       const last = docs.at(-1);
       if (last) last.text += `\n${line}`;
     }
