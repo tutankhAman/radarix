@@ -4,6 +4,7 @@
   "type": "module",
   "packageManager": "bun@1.4.4",
   "scripts": {
+    "dev": "vite",
     "lint": "biome ci --error-on-warnings .",
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run tests/smoke tests/feeds tests/release",

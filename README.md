@@ -45,6 +45,19 @@ Each link opens a normalized response from the published API. The [handwritten e
 | [both-down](docs/evidence/both-down.json)                     | Report an outage                    | Unavailable, two errors    |
 | [empty](docs/evidence/empty.json)                             | Distinguish valid empty feeds       | Complete, zero rows        |
 
+## Edit the UI
+
+```sh
+bun install --frozen-lockfile
+bun run dev
+```
+
+Open [Evaluation](http://127.0.0.1:5173/) or [Live discovery](http://127.0.0.1:5173/discover). Edit [Archive.tsx](src/archive/Archive.tsx) or [the discovery page](src/discovery/ui/index.tsx). Vite refreshes React and Tailwind on save.
+
+The dev server forwards `/api/` requests to the protected preview. Starting Vite and editing components require no credentials. Authenticated searches and AI checks use real services and can spend credits.
+
+For a local API, run `bun run build && bun run preview` in one terminal and `bun run dev --mode worker` in a second. This uses Wrangler on port 8787 with local bindings. Protected workflows require their own configuration.
+
 ## Reproduce locally
 
 Use Bun 1.4.4 and Node 24. The local checks require no paid keys.
