@@ -5,6 +5,7 @@ import { employerListing, employers } from "./employers";
 import { himalayas, jobicy } from "./normalize";
 
 const pageSize = 20;
+const pagesPerFilter = 4;
 const maxBytes = 1_000_000;
 const envelope = z.object({
   jobs: z.array(z.unknown()).max(1000),
@@ -84,7 +85,7 @@ export async function fetchSource(
   const limit = AbortSignal.any([signal, AbortSignal.timeout(7000)]);
   const employer = source !== "jobicy" && source !== "himalayas";
   const unique = new Map<string, Listing | null>();
-  let secondPage = false,
+  let laterPage = false,
     completed = 0,
     truncated = false,
     overlaps = 0,
@@ -98,7 +99,7 @@ export async function fetchSource(
       completed > 0 &&
       (listings.length > 0 || rejected === 0) &&
       (status === "failed" || status === "throttled" || status === "rejected")
-        ? secondPage
+        ? laterPage
           ? { pageFailure: status }
           : { internshipFailure: status }
         : {};
@@ -126,12 +127,16 @@ export async function fetchSource(
   try {
     const queue = urls(source, scope).map((url) => ({
       url,
-      second: false,
+      number: 1,
       prior: 0,
       knownTotal: 0,
+      cursors: new Set<string>(),
+      identities: new Set<string>(),
     }));
-    for (const { url, second, prior, knownTotal } of queue) {
-      secondPage = second;
+    // Append to the same queue so both filters run before either advances.
+    for (const query of queue) {
+      const { url, number, prior, knownTotal, cursors, identities } = query;
+      laterPage = number > 1;
       limit.throwIfAborted();
       const response = await fetch(url, {
         redirect: "error",
@@ -147,31 +152,6 @@ export async function fetchSource(
       }
       const page = await read(response, source);
       if (!page) return finish("rejected");
-      const cursor = page.nextCursor;
-      const more =
-        page.jobs.length >= pageSize ||
-        !!page.hasMore ||
-        !!cursor ||
-        Math.max(knownTotal, page.totalCount ?? 0) > prior + page.jobs.length;
-      if (
-        !employer &&
-        !second &&
-        (source === "himalayas"
-          ? page.jobs.length > 0
-          : cursor && cursor.length <= 2048)
-      ) {
-        const next = new URL(url);
-        if (source === "jobicy" && cursor)
-          next.searchParams.set("cursor", cursor);
-        else next.searchParams.set("page", "2");
-        queue.push({
-          url: next.href,
-          second: true,
-          prior: page.jobs.length,
-          knownTotal: page.totalCount ?? 0,
-        });
-      } else if (!employer) truncated ||= more;
-      if (!employer) truncated ||= page.jobs.length > pageSize;
       const rows = employer
         ? page.jobs.map((row) => employerListing(source, row, scope))
         : await Promise.all(
@@ -202,6 +182,58 @@ export async function fetchSource(
         } else overlaps++;
       }
       completed++;
+      if (employer) continue;
+
+      const count = prior + page.jobs.length;
+      const total = Math.max(knownTotal, page.totalCount ?? 0);
+      const cursor = page.nextCursor;
+      const more =
+        !!cursor ||
+        !!page.hasMore ||
+        total > count ||
+        (!total && page.hasMore === undefined && page.jobs.length >= pageSize);
+      truncated ||= page.jobs.length > pageSize;
+      if (
+        !page.jobs.length ||
+        page.hasMore === false ||
+        (total > 0 && count >= total && !cursor && !page.hasMore)
+      ) {
+        truncated ||= more;
+        continue;
+      }
+
+      // Repeated IDs can arrive reordered or with a fresh continuation token.
+      const key = rows
+        .flatMap((row) => (row ? [row.id] : []))
+        .sort()
+        .join(",");
+      if (key && identities.has(key)) {
+        truncated = true;
+        continue;
+      }
+      identities.add(key);
+      if (number === pagesPerFilter) {
+        truncated ||= more || source === "himalayas";
+        continue;
+      }
+      const next = new URL(url);
+      if (source === "jobicy") {
+        if (!cursor || cursor.length > 2048 || cursors.has(cursor)) {
+          truncated ||= more;
+          continue;
+        }
+        cursors.add(cursor);
+        next.searchParams.set("cursor", cursor);
+      } else {
+        next.searchParams.set("page", String(number + 1));
+      }
+      queue.push({
+        ...query,
+        url: next.href,
+        number: number + 1,
+        prior: count,
+        knownTotal: total,
+      });
     }
     return finish("ok");
   } catch {

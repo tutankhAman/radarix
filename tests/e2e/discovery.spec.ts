@@ -250,7 +250,7 @@ test("partial results distinguish checked, confirmed, excluded, duplicate and ex
         ? {
             ...s,
             truncated: true,
-            pagesRead: 4,
+            pagesRead: 8,
             omitted: 12,
             rejected: 1,
             expired: 3,
@@ -269,7 +269,7 @@ test("partial results distinguish checked, confirmed, excluded, duplicate and ex
   ).toBeVisible();
   await expect(page.getByText(/90 seconds/)).toBeVisible();
   await expect(page.getByText(/Partial results/)).toBeVisible();
-  await expect(page.getByText(/4 pages checked/)).toBeVisible();
+  await expect(page.getByText(/8 pages checked/)).toBeVisible();
   await expect(page.getByText(/12 outside the 80-listing limit/)).toBeVisible();
   await expect(page.getByText(/More listings may exist/)).toBeVisible();
   await expect(page.getByText("3 expired before screening")).toBeVisible();
@@ -694,7 +694,7 @@ test("a failed refresh identifies cached listings separately from pagination", a
   await expect(
     page.getByText(/Refresh failed. Showing earlier listings/),
   ).toBeVisible();
-  await expect(page.getByText(/Second page failed/)).toHaveCount(0);
+  await expect(page.getByText(/Later page failed/)).toHaveCount(0);
 });
 
 test("AI checks stay opt-in, re-rank locally, and never send a profile", async ({

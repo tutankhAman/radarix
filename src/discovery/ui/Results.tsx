@@ -156,7 +156,7 @@ function CoveragePanel({ result }: { result: Discovery }) {
               </p>
             )}
             {c.pageFailure && (
-              <p>Second page {c.pageFailure}. Earlier results are shown.</p>
+              <p>Later page {c.pageFailure}. Earlier results are shown.</p>
             )}
             {c.internshipFailure && (
               <p>

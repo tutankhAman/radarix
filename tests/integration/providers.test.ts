@@ -275,7 +275,7 @@ test("an empty early-career page still counts when internships fail", async () =
     listings: [],
   });
 });
-test("two Himalayas pages per nonempty filter, including short pages, preserve source identities", async () => {
+test("Himalayas follows short pages until empty and preserves source identities", async () => {
   const extra = {
     ...post,
     guid: `${guid}-more`,
@@ -290,8 +290,8 @@ test("two Himalayas pages per nonempty filter, including short pages, preserve s
   const result = await fetchSource("himalayas", "india", signal);
   expect(
     request.mock.calls.map(([url]) => new URL(url).searchParams.get("page")),
-  ).toEqual([null, null, "2", "2"]);
-  expect(result).toMatchObject({ overlaps: 2, truncated: true, pagesRead: 4 });
+  ).toEqual([null, null, "2", "2", "3"]);
+  expect(result).toMatchObject({ overlaps: 2, truncated: true, pagesRead: 5 });
   expect(result.listings.map((l) => l.url)).toEqual([
     post.applicationLink,
     extra.applicationLink,
@@ -369,4 +369,70 @@ test("only Jobicy can provide a private model passage without adding it to listi
   expect(inputs(result.listings)["jobicy:7"]?.text).toBe(
     "Unusual sentence. [redacted] [redacted]",
   );
+});
+
+function numberedJob(id: number) {
+  return { ...job, id, url: `https://jobicy.com/jobs/${id}-test` };
+}
+
+test("Jobicy follows independent cursors for four rounds and shares a single deadline", async () => {
+  const replies = Array.from({ length: 8 }, (_, i) => ({
+    jobs: [numberedJob(i + 1)],
+    nextCursor: String(Math.floor(i / 2) + 2),
+  }));
+  const request = pages(replies[0], replies[1], ...replies.slice(2));
+  const result = await fetchSource("jobicy", "india", signal);
+  expect(
+    request.mock.calls.map(([url]) => new URL(url).searchParams.get("cursor")),
+  ).toEqual([null, null, "2", "2", "3", "3", "4", "4"]);
+  expect(new Set(request.mock.calls.map(([, init]) => init.signal)).size).toBe(
+    1,
+  );
+  expect(result).toMatchObject({ truncated: true, pagesRead: 8 });
+  expect(result.listings).toHaveLength(8);
+});
+
+test("Jobicy detects a cursor cycle even as rows change", async () => {
+  const request = pages(
+    { jobs: [numberedJob(1)], nextCursor: "a" },
+    { jobs: [] },
+    { jobs: [numberedJob(2)], nextCursor: "b" },
+    { jobs: [numberedJob(3)], nextCursor: "a" },
+  );
+  const result = await fetchSource("jobicy", "india", signal);
+  expect(request).toHaveBeenCalledTimes(4);
+  expect(result).toMatchObject({ pagesRead: 4, truncated: true });
+  expect(result.listings).toHaveLength(3);
+});
+
+test("Himalayas caps each filter independently and stops a repeated page", async () => {
+  const page = (n: number) => ({
+    jobs: [{ ...post, guid: guid + n, applicationLink: guid + n }],
+  });
+  const request = pages(page(1), page(1), page(2), page(1), page(3), page(4));
+  const result = await fetchSource("himalayas", "india", signal);
+  expect(
+    request.mock.calls.map(([url]) => new URL(url).searchParams.get("page")),
+  ).toEqual([null, null, "2", "2", "3", "4"]);
+  expect(result).toMatchObject({ truncated: true, overlaps: 2, pagesRead: 6 });
+  expect(result.listings).toHaveLength(4);
+});
+
+test("later rate limits preserve screened pages and stop every filter", async () => {
+  const request = pages(
+    { jobs: [numberedJob(1)], nextCursor: "a" },
+    { jobs: [numberedJob(2)], nextCursor: "b" },
+    { jobs: [numberedJob(3)], nextCursor: "c" },
+    { jobs: [numberedJob(4)], nextCursor: "d" },
+    new Response(null, { status: 429, headers: { "Retry-After": "90" } }),
+  );
+  const result = await fetchSource("jobicy", "india", signal);
+  expect(result).toMatchObject({
+    status: "ok",
+    truncated: true,
+    pagesRead: 4,
+    pageFailure: "throttled",
+    retryAfter: 90,
+  });
+  expect(request).toHaveBeenCalledTimes(5);
 });
