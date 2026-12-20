@@ -1,4 +1,5 @@
 import { type SubmitEvent, useRef, useState } from "react";
+import { Brand, Mark } from "../Brand";
 import { scenarios } from "../contracts/feed";
 import type { Progress } from "../lib/live";
 import {
@@ -188,23 +189,6 @@ function Review({
   );
 }
 
-function Mark() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="32"
-      height="32"
-      viewBox="0 0 32 32"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-    >
-      <circle cx="16" cy="16" r="14" />
-      <path d="M8 16a8 8 0 1 0 8-8M16 16 26 6" />
-      <circle cx="16" cy="16" r="2" fill="currentColor" />
-    </svg>
-  );
-}
 export function Archive() {
   const judging = location.pathname === "/judge";
   const [entries, setEntries] = useState(list);
@@ -360,8 +344,7 @@ export function Archive() {
       <fieldset className="min-w-0" disabled={!!busy}>
         <div className="flex min-h-[68px] flex-wrap items-center gap-2 border-b border-[#d7ded8] pt-2.5 min-[960px]:gap-4 min-[960px]:pt-0">
           <div className="mr-auto flex items-center gap-2.5 text-[19px] font-bold tracking-[-0.04em] min-[960px]:mr-7 [&_svg]:text-[#006556]">
-            <Mark />
-            Opportunity Radar
+            <Brand />
           </div>
           <nav
             className="order-3 mr-auto flex w-full min-[960px]:order-none min-[960px]:w-auto min-[960px]:gap-2"

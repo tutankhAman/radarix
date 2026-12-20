@@ -114,28 +114,10 @@ export function Landscape() {
         strokeWidth="3.5"
         fill="none"
       >
-        <path d="M280 299V276Q280 252 307 252Q306 277 280 277M280 287Q251 287 251 264Q275 263 280 282M265 299H295" />
+        <circle cx="280" cy="275" r="29" />
+        <path d="M264 275a16 16 0 1 0 16-16M280 275l21-21" />
+        <circle cx="280" cy="275" r="3" fill="white" />
       </g>
     </svg>
-  );
-}
-export function Brand() {
-  return (
-    <span className="inline-flex items-center gap-2 text-[25px] font-bold tracking-[-.06em] text-[#063f35]">
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 40 40"
-        width="36"
-        height="36"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M20 34V19Q20 4 36 4Q36 20 20 20M20 27Q3 27 3 12Q18 12 20 23M12 34H28" />
-      </svg>
-      Sprout
-    </span>
   );
 }

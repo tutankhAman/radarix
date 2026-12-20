@@ -87,3 +87,13 @@ test("registration opens onboarding immediately and logout returns to the guest 
     page.getByRole("button", { name: "Sign in", exact: true }),
   ).toBeVisible();
 });
+
+test("Radarix identifies personal, live, archive and guest judge screens", async ({
+  page,
+}) => {
+  for (const path of ["/", "/discover", "/archive", "/judge"]) {
+    await page.goto(path);
+    await expect(page).toHaveTitle(/^Radarix · /);
+    await expect(page.getByText("Radarix", { exact: true })).toBeVisible();
+  }
+});

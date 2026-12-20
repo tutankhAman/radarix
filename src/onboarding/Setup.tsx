@@ -341,7 +341,7 @@ export function Setup({
             <p className="text-sm text-[#50625c]">
               {sample
                 ? "This sample stays in this tab."
-                : "Sprout saves your profile on the server for 30 days after each save. Sign in on another device to use it there. Reset profile deletes these preferences."}{" "}
+                : "Radarix saves your profile on the server for 30 days after each save. Sign in on another device to use it there. Reset profile deletes these preferences."}{" "}
               {editing
                 ? "Changes reorder your saved opportunities without a new workflow run."
                 : "Xpectrum checks a fictional campus feed as of 18 Dec 2026. Your browser personalizes the results and includes 72 practice opportunities."}

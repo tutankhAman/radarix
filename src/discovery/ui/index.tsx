@@ -11,6 +11,7 @@ import {
   primary,
   action as secondary,
 } from "../../archive/styles";
+import { Brand } from "../../Brand";
 import { type Account, WithProfile } from "../../onboarding/account";
 import {
   cohorts,
@@ -36,20 +37,7 @@ function Masthead({ reset }: { reset: (() => void) | null }) {
   return (
     <header className="flex min-h-17 flex-wrap items-center gap-x-6 gap-y-1 border-b border-[#d7ded8] py-2">
       <div className="mr-auto flex items-center gap-2.5 text-[19px] font-bold tracking-[-0.04em]">
-        <svg
-          aria-hidden="true"
-          width="32"
-          height="32"
-          viewBox="0 0 32 32"
-          fill="none"
-          stroke="#006556"
-          strokeWidth="2"
-        >
-          <circle cx="16" cy="16" r="14" />
-          <path d="M8 16a8 8 0 1 0 8-8M16 16 26 6" />
-          <circle cx="16" cy="16" r="2" fill="#006556" />
-        </svg>
-        Opportunity Radar
+        <Brand />
       </div>
       <nav
         className="order-3 flex w-full items-center gap-2 sm:order-none sm:w-auto"
