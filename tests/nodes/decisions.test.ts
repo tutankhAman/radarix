@@ -102,3 +102,25 @@ test.each(cases)("compiled decision path · $caseId", async (expected) => {
     ).toThrow("Expected full outage");
   }
 });
+
+test("draft routes use pinned bundles and end with a single result", () => {
+  for (const route of [
+    manifest.paths.decisions,
+    manifest.paths.empty,
+    manifest.paths.decisionOutage,
+  ]) {
+    for (const id of route) expect(Object.hasOwn(manifest, id)).toBe(true);
+    expect(route).not.toContain("brief");
+    expect(route).not.toContain("digest");
+  }
+  expect(manifest.paths.decisionOutage.slice(-2)).toEqual([
+    "outageResult",
+    "outageEnd",
+  ]);
+  expect(manifest.paths.empty.slice(-2)).toEqual(["emptyOutput", "emptyEnd"]);
+  expect(manifest.paths.decisions.slice(-2)).toEqual(["output", "end"]);
+  expect(manifest.emptyOutput.sha256).toBe(manifest.output.sha256);
+  for (const node of [manifest.end, manifest.emptyEnd, manifest.outageEnd]) {
+    expect(node.output).toEqual(["result"]);
+  }
+});

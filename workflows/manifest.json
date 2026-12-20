@@ -33,26 +33,6 @@
   "paths": {
     "callable": ["form", "echo", "probeOutput"],
     "morning": ["schedule", "scheduled", "scheduledOutput"],
-    "feeds": [
-      "form",
-      "context",
-      "fetch-a",
-      "fetch-b",
-      "health",
-      "availability",
-      "normalize",
-      "merge",
-      "feedOutput"
-    ],
-    "outage": [
-      "form",
-      "context",
-      "fetch-a",
-      "fetch-b",
-      "health",
-      "availability",
-      "unavailable"
-    ],
     "decisions": [
       "form",
       "context",
@@ -68,7 +48,6 @@
       "score",
       "rank",
       "nonempty",
-      "brief",
       "output",
       "end"
     ],
@@ -164,7 +143,7 @@
     "title": "Any source",
     "type": "Switch",
     "input": "Check feeds.status is unavailable",
-    "output": ["No sources", "Normalize"],
+    "output": ["Outage digest", "Normalize"],
     "fallback": "return errors and suppress publication"
   },
   "normalize": {
@@ -182,28 +161,6 @@
     "output": ["records", "merged", "inputCount", "distinctCount"],
     "fallback": "hold unresolved material conflicts",
     "sha256": "e07b3712a07a74fd1454cde99ae77ec49ae2c2fa8d2aeb4af88505306349a90c"
-  },
-  "feedOutput": {
-    "title": "Feed results",
-    "type": "end",
-    "input": "status sources feedErrors inputCount distinctCount merged records",
-    "output": [
-      "status",
-      "sources",
-      "feedErrors",
-      "inputCount",
-      "distinctCount",
-      "merged",
-      "records"
-    ],
-    "fallback": "no publication in feed tests"
-  },
-  "unavailable": {
-    "title": "No sources",
-    "type": "end",
-    "input": "status feedErrors",
-    "output": ["status", "feedErrors"],
-    "fallback": "stop before normalization"
   },
   "retry": {
     "title": "Retry transient",
@@ -278,8 +235,8 @@
   "nonempty": {
     "title": "Any matches",
     "type": "Switch",
-    "input": "eligibleCount",
-    "output": ["yes", "no"],
+    "input": "Review.eligibleCount > 0",
+    "output": ["Assemble", "Empty digest"],
     "fallback": "skip model on empty"
   },
   "brief": {
@@ -287,7 +244,8 @@
     "type": "AI Model",
     "input": "eligibleCount",
     "output": ["text"],
-    "fallback": "empty string on failure, no retry"
+    "fallback": "empty string on failure, no retry",
+    "scope": "optional, disconnected until a provider is configured"
   },
   "digest": {
     "title": "Digest",
@@ -301,7 +259,7 @@
   "output": {
     "title": "Assemble",
     "type": "Custom Function",
-    "input": "caseId status feedErrors inputCount decisions merged shortlist reply",
+    "input": "caseId status feedErrors inputCount decisions merged shortlist",
     "output": ["result"],
     "fallback": "stop on reconciliation failure",
     "sha256": "9f47534f78c6ca4938044e2032bbb2dc5501f40efedee40d8bdf38ca7a427440"
