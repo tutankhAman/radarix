@@ -143,6 +143,41 @@ function Comparison({
     </section>
   );
 }
+function Sensitivity({ result }: { result: Review }) {
+  if (!result.audit?.length) return null;
+  return (
+    <details className="audit">
+      <summary>Test evidence</summary>
+      <p>
+        Remove one citation at a time and check the remaining packet, including
+        records outside this proof.
+      </p>
+      {result.audit.map(({ id, decision, evidence, summary }) => {
+        const added = evidence.filter((key) => !result.evidence.includes(key));
+        return (
+          <div key={id}>
+            <header>
+              <strong>Without {id}</strong>
+              <span>
+                {decision === result.decision ? "Unchanged · " : ""}
+                {verdict[decision]}
+              </span>
+            </header>
+            <p>{summary}</p>
+            {added.length > 0 && (
+              <small>
+                {decision === result.decision
+                  ? "Replacement evidence"
+                  : "New evidence"}{" "}
+                · {added.join(", ")}
+              </small>
+            )}
+          </div>
+        );
+      })}
+    </details>
+  );
+}
 const pretty = (value: unknown) => JSON.stringify(value, null, 2);
 type Panel =
   "Paste JSON" | "Change one fact" | "API" | "Case records" | "Source record";
@@ -158,6 +193,14 @@ function App() {
   const [search, setSearch] = useState("");
   const [draft, edit] = useState("");
   const [retryPacket, setRetryPacket] = useState<Packet>();
+  const [fromList, setFromList] = useState(false);
+  const selectedRecord = useRef<HTMLButtonElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (!fromList) return;
+    if (panel === "Case records") selectedRecord.current?.focus();
+    if (panel === "Source record") back.current?.focus();
+  }, [panel, fromList]);
   const pending = useRef<AbortController>(undefined);
   const { packet, result } = snapshot ?? {};
   function close() {
@@ -240,6 +283,9 @@ function App() {
     void run(input);
   }
   const docs = packet?.documents ?? [];
+  const matches = docs.filter((d) =>
+    `${d.id} ${d.text}`.toLowerCase().includes(search.toLowerCase()),
+  );
   const source = docs.find((d) => d.id === id);
   const info = result?.records.find((d) => d.id === id);
   const lower = docs.find(
@@ -250,6 +296,7 @@ function App() {
     edit(docs.find((d) => d.id === next)?.text ?? "");
   }
   function inspect(next: string) {
+    setFromList(panel === "Case records");
     target(next);
     show("Source record");
   }
@@ -438,7 +485,9 @@ function App() {
                 </h2>
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={(event) => {
+                    event.currentTarget.focus();
+                    setFromList(false);
                     setSearch("");
                     show("Case records");
                   }}
@@ -463,6 +512,7 @@ function App() {
                   <Icon name="arrow" />
                 </button>
               ))}
+              <Sensitivity result={result} />
             </section>
           </>
         )}
@@ -515,35 +565,44 @@ function App() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
-              {docs
-                .filter((d) =>
-                  `${d.id} ${d.text}`
-                    .toLowerCase()
-                    .includes(search.toLowerCase()),
-                )
-                .map((d) => (
-                  <button
-                    className="record"
-                    key={d.id}
-                    type="button"
-                    onClick={() => inspect(d.id)}
-                  >
-                    <span className="chip">{d.id}</span>
-                    <span>
-                      {d.text}
-                      <small>
-                        {result?.evidence.includes(d.id)
-                          ? "Cited"
-                          : result?.records.find((r) => r.id === d.id)?.reason}
-                      </small>
-                    </span>
-                    <Icon name="arrow" />
-                  </button>
-                ))}
+              {!matches.length && (
+                <p role="status">
+                  No matches. Try a different record ID or phrase.
+                </p>
+              )}
+              {matches.map((d) => (
+                <button
+                  className="record"
+                  key={d.id}
+                  ref={d.id === id ? selectedRecord : null}
+                  type="button"
+                  onClick={() => inspect(d.id)}
+                >
+                  <span className="chip">{d.id}</span>
+                  <span>
+                    {d.text}
+                    <small>
+                      {result?.evidence.includes(d.id)
+                        ? "Cited"
+                        : result?.records.find((r) => r.id === d.id)?.reason}
+                    </small>
+                  </span>
+                  <Icon name="arrow" />
+                </button>
+              ))}
             </>
           )}
           {panel === "Source record" && source && (
             <>
+              {fromList && (
+                <button
+                  ref={back}
+                  type="button"
+                  onClick={() => show("Case records")}
+                >
+                  Back to records
+                </button>
+              )}
               <span className="label">
                 {id} · {result?.evidence.includes(id) ? "Cited" : "Not cited"}
               </span>
