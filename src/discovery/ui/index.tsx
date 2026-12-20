@@ -115,6 +115,8 @@ function SearchPage({ account }: { account: Account }) {
   const active = useRef<AbortController | null>(null);
   const [last] = history;
   const result = view?.result;
+  const [editing, edit] = useState(false);
+  const compact = !!result?.leads.length && !editing;
   const fit = useRef<FitHandle>(null);
   const reset = useCallback(() => {
     active.current?.abort();
@@ -190,6 +192,7 @@ function SearchPage({ account }: { account: Account }) {
           ? difference(result, data)
           : null;
       setView({ result: data, saved: action.kind === "open", comparison });
+      edit(false);
       setProfile(data.profileId);
       setScope(data.scope);
       saveIds(
@@ -349,45 +352,69 @@ function SearchPage({ account }: { account: Account }) {
             )}
             <form
               onSubmit={submit}
-              className="grid grid-cols-1 items-end gap-3 rounded-[22px] bg-white/95 p-4 text-sm font-semibold shadow-[0_3px_16px_#17272a0a] sm:grid-cols-2 lg:flex lg:gap-5 lg:p-5 [&_label]:min-w-0 [&_label]:flex-1"
+              className={
+                compact
+                  ? "flex flex-wrap items-center justify-between gap-2 text-sm font-semibold"
+                  : "grid grid-cols-1 items-end gap-3 rounded-[22px] bg-white/95 p-4 text-sm font-semibold shadow-[0_3px_16px_#17272a0a] sm:grid-cols-2 lg:flex lg:gap-5 lg:p-5 [&_label]:min-w-0 [&_label]:flex-1"
+              }
             >
-              <label>
-                <span className="inline-flex items-center gap-2">
-                  <GraduationCap size={16} aria-hidden />
-                  Graduation year
-                </span>
-                <select
-                  className={select}
-                  value={profile}
-                  onChange={(e) => setProfile(e.target.value as Profile)}
+              {compact ? (
+                <button
+                  className="min-h-11 cursor-pointer rounded-full bg-white px-4 text-sm font-semibold hover:bg-slate-50"
+                  type="button"
+                  onClick={() => {
+                    edit(true);
+                    requestAnimationFrame(() =>
+                      document.getElementById("discovery-year")?.focus(),
+                    );
+                  }}
                 >
-                  {cohorts.map((id) => (
-                    <option key={id} value={id}>
-                      Class of {id.slice(-4)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span className="inline-flex items-center gap-2">
-                  <Globe2 size={16} aria-hidden />
-                  Work location
-                </span>
-                <select
-                  className={select}
-                  value={scope}
-                  onChange={(e) =>
-                    setScope(
-                      e.target.value === "worldwide" ? "worldwide" : "india",
-                    )
-                  }
-                >
-                  <option value="india">India</option>
-                  <option value="worldwide">Worldwide remote</option>
-                </select>
-              </label>
+                  Edit search
+                </button>
+              ) : (
+                <>
+                  <label>
+                    <span className="inline-flex items-center gap-2">
+                      <GraduationCap size={16} aria-hidden />
+                      Graduation year
+                    </span>
+                    <select
+                      className={select}
+                      id="discovery-year"
+                      value={profile}
+                      onChange={(e) => setProfile(e.target.value as Profile)}
+                    >
+                      {cohorts.map((id) => (
+                        <option key={id} value={id}>
+                          Class of {id.slice(-4)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    <span className="inline-flex items-center gap-2">
+                      <Globe2 size={16} aria-hidden />
+                      Work location
+                    </span>
+                    <select
+                      className={select}
+                      value={scope}
+                      onChange={(e) =>
+                        setScope(
+                          e.target.value === "worldwide"
+                            ? "worldwide"
+                            : "india",
+                        )
+                      }
+                    >
+                      <option value="india">India</option>
+                      <option value="worldwide">Worldwide remote</option>
+                    </select>
+                  </label>
+                </>
+              )}
               <button
-                className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#10191d] px-7 text-white transition-colors hover:bg-[#104f47] disabled:cursor-progress sm:col-span-full lg:mb-0"
+                className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#10191d] px-4 sm:px-7 text-white transition-colors hover:bg-[#104f47] disabled:cursor-progress sm:col-span-full lg:mb-0"
                 type="submit"
               >
                 <Radar size={18} aria-hidden />
