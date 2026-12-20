@@ -2,6 +2,7 @@
   "name": "sprout-radar",
   "main": "src/worker.ts",
   "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["fetch_redirect_error"],
   "assets": { "directory": "dist" },
   "ratelimits": [
     {
