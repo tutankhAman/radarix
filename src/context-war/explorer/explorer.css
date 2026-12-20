@@ -127,7 +127,7 @@
   max-width: 46%;
   flex: none;
 }
-.explorer-frame .explorer-node b:only-child {
+.explorer-frame .explorer-node b:last-child {
   margin: auto;
   max-width: 100%;
   background: transparent;

@@ -121,7 +121,7 @@ test("trace a correction in the evidence map, simulate a change and restore the 
   await expect(nodes).toHaveCount(30);
   await button(page, "Minimal proof").click();
   await expect(nodes).toHaveCount(2);
-  await button(page, "View record T2").click();
+  await page.getByRole("button", { name: /^View record T2 / }).click();
   await expect(page.getByRole("dialog")).toContainText("7.3");
   await button(page, "Edit record").click();
   const text = page.getByLabel("Record text");

@@ -216,6 +216,7 @@ function App() {
       route.view === "history"
     )
       keepList(route);
+    else if (route.view !== "review") keepList(undefined);
     if (route.view !== "review") return;
     if (!loaded && route.mine) return;
     const entry = (route.mine ? saved : samples).find(
@@ -337,15 +338,19 @@ function App() {
           <Brand />
         </button>
         <div>
-          <button
-            className="head-link"
-            type="button"
-            onClick={() =>
-              show({ initialJSON: JSON.stringify(samples[0]?.packet, null, 2) })
-            }
-          >
-            Paste JSON
-          </button>
+          {view !== "review" && (
+            <button
+              className="head-link"
+              type="button"
+              onClick={() =>
+                show({
+                  initialJSON: JSON.stringify(samples[0]?.packet, null, 2),
+                })
+              }
+            >
+              Paste JSON
+            </button>
+          )}
           <button
             className="head-link"
             type="button"

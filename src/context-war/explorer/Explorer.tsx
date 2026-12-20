@@ -242,8 +242,7 @@ export function Explorer({ packet, result, inspect }: Props) {
               type="button"
               data-kind={n.kind}
               data-cited={cited}
-              aria-label={`View record ${n.id}`}
-              aria-description={`${kinds[n.kind]}. ${cited ? "Cited" : "Not cited"}. ${relations(n.id)}. ${sources.get(n.id)}`}
+              aria-description={`${kinds[n.kind]}. ${cited ? "Cited" : "Not cited"}. ${relations(n.id)}.`}
               style={{ left: n.x, top: n.y, width: n.width }}
               onFocus={() => setHover(n.id)}
               onBlur={() => setHover("")}
@@ -254,8 +253,8 @@ export function Explorer({ packet, result, inspect }: Props) {
                 inspect(n.id);
               }}
             >
-              <b>{n.id}</b>
-              {!n.compact && <span>{sources.get(n.id)}</span>}
+              <span className="sr-only">View record </span>
+              <b>{n.id}</b> {!n.compact && <span>{sources.get(n.id)}</span>}
               {cited && (
                 <svg
                   aria-hidden="true"

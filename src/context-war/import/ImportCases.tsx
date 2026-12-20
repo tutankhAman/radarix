@@ -168,7 +168,6 @@ export function ImportCases({
               <button
                 type="button"
                 className="ri-target"
-                aria-label="Choose files"
                 data-drag={drag}
                 onClick={() => chooser.current?.click()}
                 onDragOver={(event) => {
