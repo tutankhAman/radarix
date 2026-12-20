@@ -141,6 +141,12 @@ function CoveragePanel({ result }: { result: Discovery }) {
             ) : (
               <p>Checked {local(c.checkedAt)}</p>
             )}
+            {!!c.missingBoards && (
+              <p>
+                {c.missingBoards} employer boards unavailable or awaiting
+                refresh.
+              </p>
+            )}
             {c.pagesRead !== undefined && (
               <p>
                 {c.pagesRead} {c.pagesRead === 1 ? "page" : "pages"} checked

@@ -34,6 +34,7 @@ export type Coverage = {
   checkedAt: string;
   status: "ok" | "empty" | "failed" | "throttled" | "stale" | "rejected";
   truncated: boolean;
+  missingBoards?: number | undefined;
   pagesRead?: number | undefined;
   omitted?: number;
   refreshFailure?: "failed" | "throttled" | undefined;
@@ -84,6 +85,7 @@ export function completeCoverage(c: Coverage) {
   return (
     !c.internshipFailure &&
     !c.pageFailure &&
+    !c.missingBoards &&
     !c.refreshFailure &&
     (c.status === "ok" || c.status === "empty")
   );

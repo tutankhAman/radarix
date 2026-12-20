@@ -1,4 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types";
+import { indexedBoards } from "./board-index";
 import {
   type Batch,
   completeCoverage,
@@ -68,6 +69,10 @@ export async function load(
   scope: Scope,
   signal: AbortSignal,
 ): Promise<Batch> {
+  if (source !== "jobicy" && source !== "himalayas") {
+    const indexed = await indexedBoards(db, source, scope);
+    if (indexed) return indexed;
+  }
   const lease = crypto.randomUUID(),
     now = Date.now();
   // Retain a usable prior batch during an early upgrade. A negative revision
