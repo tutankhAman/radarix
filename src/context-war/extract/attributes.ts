@@ -1,7 +1,7 @@
 import type { Clause, Fact } from "../types";
 import { compare, numeric, pending, segments } from "./numeric";
 import { status } from "./status";
-import { observations } from "./timeline";
+import { Timeline } from "./timeline";
 
 const fields = [
   {
@@ -138,7 +138,8 @@ export function parse(text: string, isRule: boolean, amendment = false) {
   const clauses: Clause[] = [],
     facts: Fact[] = [];
   const parts = segments(text);
-  for (const piece of isRule ? parts : observations(parts)) {
+  const timeline = new Timeline();
+  for (const piece of parts) {
     if (
       amendment &&
       /\b(?:waived|removed|dropped|no longer required)\b/i.test(piece) &&
@@ -161,15 +162,6 @@ export function parse(text: string, isRule: boolean, amendment = false) {
     for (const { key, label, op, pattern } of fields) {
       if (!pattern.test(piece) || (key === "percentage" && matched)) continue;
       matched = true;
-      if (
-        key === "backlogs" &&
-        /\b(?:past|historic(?:al)?|previous|earlier|formerly|(?:backlogs?|arrears?) cleared)\b/i.test(
-          piece,
-        ) &&
-        !/\ball (?:backlogs?|arrears?) cleared\b/i.test(piece) &&
-        !/\bactive\b/i.test(piece)
-      )
-        continue;
       const value = numeric(
         key === "tenth" || key === "twelfth"
           ? piece.replace(pattern, " ")
@@ -179,7 +171,7 @@ export function parse(text: string, isRule: boolean, amendment = false) {
       if (isRule) {
         if (value !== null)
           clauses.push({ key, label, value, op: compare(piece, op) });
-      } else facts.push({ key, value });
+      } else timeline.observe(key, piece, value);
     }
     if (
       !matched &&
@@ -187,10 +179,12 @@ export function parse(text: string, isRule: boolean, amendment = false) {
       /\b(?:results?|grades?|transcript)\b/i.test(piece) &&
       pending.test(piece)
     )
-      facts.push({ key: "cgpa", value: null });
+      timeline.observe("cgpa", piece, null);
     if (matched) continue;
     const condition = status(piece, isRule);
+    if (!isRule && !condition) timeline.continueWith(piece);
     if (condition) {
+      timeline.forget();
       const { key, label, value } = condition;
       if (!isRule) facts.push({ key, value });
       else if (value !== null) clauses.push({ key, label, value, op: "=" });
@@ -212,6 +206,7 @@ export function parse(text: string, isRule: boolean, amendment = false) {
       });
     }
   }
+  facts.push(...timeline.facts());
   categories(text, isRule, clauses, facts);
   // A pending notice does not erase a concrete result in the same record.
   return {

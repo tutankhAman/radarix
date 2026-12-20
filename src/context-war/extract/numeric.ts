@@ -108,14 +108,6 @@ export function segments(text: string) {
       " ",
     )
     .replace(/[,;]\s*(?=(?:(?:corrected|revised|updated) to|now)\s+\d)/gi, " ")
-    .replace(
-      /\b(?:both|all) (?:were |have been )?cleared\b/gi,
-      "zero active backlogs",
-    )
-    .replace(
-      /\b(?:past|previous|historic(?:al)?) backlogs? cleared\b/gi,
-      "cleared",
-    )
     .split(
       /[,;|&]|\band\b|[.](?=\s)|\n|\s[+/]\s|\b(?:plus|along with|with)\b(?=\s+(?:at most|no|zero|one|two|active|backlogs?|none|\d+\s+(?:active|backlog)))/i,
     );
