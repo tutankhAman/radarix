@@ -62,6 +62,8 @@ function clearHistory() {
   try {
     for (const key of [
       "sprout.demo.session",
+      "radarix.board.v1",
+      "radarix.dashboard.v1",
       "sprout.demo.runs",
       "sprout.demo.discovery",
       "sprout.personal.retry",
