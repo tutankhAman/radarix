@@ -51,3 +51,29 @@ test("isolate invalid rows, collisions and unsafe URLs", () => {
   expect(rows[2]?.issues).toContain("duplicateId");
   expect(rows[3]?.issues).not.toContain("duplicateId");
 });
+
+test("reordering missing or repeated IDs keeps the same review keys on each source", () => {
+  const snapshot = [
+    { title: "Beta" },
+    { id: "shared", title: "Delta" },
+    { title: "Alpha" },
+    { id: "shared", title: "Gamma" },
+    { id: "unique", title: "Unique" },
+  ];
+  const keys = (rows: unknown[]) =>
+    Object.fromEntries(
+      main({ batches: [{ feed: "A", rows }] }).rows.map((row) => [
+        row.title,
+        row.key,
+      ]),
+    );
+  const forward = keys(snapshot);
+  expect(new Set(Object.values(forward)).size).toBe(5);
+  expect(
+    keys(
+      [...snapshot]
+        .reverse()
+        .map((row) => Object.fromEntries(Object.entries(row).reverse())),
+    ),
+  ).toEqual(forward);
+});

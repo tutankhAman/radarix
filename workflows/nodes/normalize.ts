@@ -58,25 +58,54 @@ function adapt(feed: Feed, raw: unknown) {
   };
 }
 
+function compare(a: string, b: string) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function evidenceKey(raw: unknown) {
+  return (
+    JSON.stringify(raw, (_, value: unknown) => {
+      if (!object(value)) return value;
+      return Object.fromEntries(
+        Object.entries(value).sort(([a], [b]) => compare(a, b)),
+      );
+    }) ?? "null"
+  );
+}
+
 export function main({ batches }: { batches: Batch[] }) {
   const records = batches.flatMap(({ feed, rows }) =>
     rows.map((row) => adapt(feed, row)),
   );
-  const counts = new Map<string, number>();
-  const offsets = { A: 0, B: 0 };
-  const rows = records.map((record) => {
-    const { feed, sourceId } = record;
-    const index = offsets[feed]++;
-    const id =
-      sourceId === null ? `missing:${feed}:${index}` : `${feed}:${sourceId}`;
-    const occurrence = (counts.get(id) ?? 0) + 1;
-    counts.set(id, occurrence);
-    return { ...record, key: id, occurrence };
-  });
+  const rows = records.map((record) => ({
+    ...record,
+    key:
+      record.sourceId === null
+        ? `missing:${record.feed}`
+        : `${record.feed}:${record.sourceId}`,
+    occurrence: 1,
+  }));
+  const groups = new Map<string, typeof rows>();
   for (const row of rows) {
-    if ((counts.get(row.key) ?? 0) > 1) {
-      row.issues.push("duplicateId");
-      row.key = `collision:${row.occurrence}:${row.key}`;
+    const group = groups.get(row.key);
+    if (group) group.push(row);
+    else groups.set(row.key, [row]);
+  }
+  for (const [key, group] of groups) {
+    if (group.length === 1 && group[0]?.sourceId !== null) continue;
+    // Snapshot-local ordinals follow evidence order, independent of feed ordering.
+    const ordered = group.map((row) => ({
+      row,
+      evidence: evidenceKey(row.raw),
+    }));
+    ordered.sort((a, b) => compare(a.evidence, b.evidence));
+    for (const [index, { row }] of ordered.entries()) {
+      row.occurrence = index + 1;
+      if (row.sourceId === null) row.key = `${key}:${index}`;
+      else {
+        row.issues.push("duplicateId");
+        row.key = `collision:${row.occurrence}:${key}`;
+      }
     }
   }
   return { rows };

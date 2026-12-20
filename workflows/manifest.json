@@ -154,7 +154,7 @@
     "input": "batches",
     "output": ["rows"],
     "fallback": "isolate invalid rows with field evidence",
-    "sha256": "71d0033f3d2989fb7b153a2129057b49d1bcb2c0a0bd59c7cbfcea9fe375496b"
+    "sha256": "75a0ceef8a86bf6668effc6f5557d1729d5ca4467020fedf5e71acfbf1f377e3"
   },
   "merge": {
     "title": "Merge",
