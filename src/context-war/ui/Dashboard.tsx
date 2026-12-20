@@ -20,6 +20,7 @@ import {
   Waypoints,
 } from "lucide-react";
 import { useState } from "react";
+import "./dashboard.css";
 import { Activity } from "../activity/Activity";
 import type { Decision } from "../types";
 import { type Entry, labels, titles } from "./workspace";
@@ -125,29 +126,107 @@ export function CaseList({
   browse,
   remove,
   create,
+  batchKeys,
+  onShowAll,
 }: Pick<Props, "items" | "open" | "browse" | "create"> & {
   filter: Filter;
+  batchKeys?: string[] | undefined;
+  onShowAll?: (() => void) | undefined;
   remove: (item: Entry) => void;
 }) {
   const [query, setQuery] = useState("");
   const [show, setShow] = useState(20);
-  const shown = items.filter(
-    (i) =>
-      (!filter.day || (i.at >= filter.day[0] && i.at < filter.day[1])) &&
-      (!filter.decision || i.result.decision === filter.decision) &&
-      [i.packet.case_id, i.packet.question, describe(i).subtitle]
+  const batch = batchKeys ? new Set(batchKeys) : null;
+  const scope = batch ? items.filter((i) => batch.has(i.key)) : items;
+  const [sort, setSort] = useState(batch ? "review" : "newest");
+  const terms = query.trim().toLowerCase().split(/\s+/);
+  const shown = scope
+    .filter((i) => {
+      if (filter.day && (i.at < filter.day[0] || i.at >= filter.day[1]))
+        return false;
+      if (filter.decision && i.result.decision !== filter.decision)
+        return false;
+      const text = [i.packet.case_id, i.packet.question, describe(i).subtitle]
         .join(" ")
-        .toLowerCase()
-        .includes(query.toLowerCase().trim()),
-  );
+        .toLowerCase();
+      return terms.every((term) => text.includes(term));
+    })
+    .sort((a, b) => {
+      if (sort === "review") {
+        const priority =
+          Number(b.result.decision === "insufficient_info") -
+          Number(a.result.decision === "insufficient_info");
+        if (priority) return priority;
+      }
+      return sort === "id"
+        ? a.packet.case_id.localeCompare(b.packet.case_id, "en", {
+            numeric: true,
+          })
+        : b.at - a.at;
+    });
+  function chooseDecision(decision?: Decision) {
+    setShow(20);
+    const { decision: _, ...rest } = filter;
+    browse(decision ? { ...rest, decision } : rest);
+  }
+  const title = batch
+    ? "Batch results"
+    : filter.history
+      ? "Review history"
+      : "Cases";
+  const active = Boolean(query || filter.day || filter.decision);
+  const visible = shown.slice(0, show);
   return (
     <section className="surface board">
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <h1>{filter.history ? "Review history" : "Cases"}</h1>
+        <h1>{title}</h1>
+        {batch && onShowAll && (
+          <button
+            type="button"
+            className="text-btn batch-all"
+            onClick={onShowAll}
+          >
+            View all saved cases <ArrowRight size={15} />
+          </button>
+        )}
         <button className="ink-btn" type="button" onClick={() => create()}>
           <UploadCloud size={17} /> New review
         </button>
       </div>
+      {batch && (
+        <>
+          <p className="batch-help">
+            Only cases from this upload appear here. Open a case to inspect its
+            evidence.
+          </p>
+          <div className="metrics batch-summary">
+            {metrics.map(({ label, icon: Icon, filter: option }) => {
+              const decision =
+                "decision" in option ? option.decision : undefined;
+              return (
+                <button
+                  key={label}
+                  className="metric"
+                  type="button"
+                  aria-pressed={decision === filter.decision}
+                  onClick={() => chooseDecision(decision)}
+                >
+                  <span className="metric-label">
+                    <Icon size={16} />
+                    {decision ? label : "All cases"}
+                  </span>
+                  <span className="metric-value">
+                    {decision
+                      ? scope.filter((i) => i.result.decision === decision)
+                          .length
+                      : scope.length}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
       <div className="filters">
         <label>
           <Search size={17} />
@@ -156,54 +235,81 @@ export function CaseList({
             placeholder="Search by student, drive or ID"
             aria-label="Search cases"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setShow(20);
+            }}
           />
         </label>
+        {!batch && (
+          <select
+            aria-label="Filter decisions"
+            value={filter.decision ?? ""}
+            onChange={(e) =>
+              chooseDecision(
+                (e.target.value || undefined) as Decision | undefined,
+              )
+            }
+          >
+            <option value="">All decisions</option>
+            {Object.entries(labels).map(([key, value]) => (
+              <option value={key} key={key}>
+                {value}
+              </option>
+            ))}
+          </select>
+        )}
         <select
-          aria-label="Filter decisions"
-          value={filter.decision ?? ""}
+          aria-label="Sort cases"
+          value={sort}
           onChange={(e) => {
-            const { decision: _, ...rest } = filter;
-            browse(
-              e.target.value
-                ? { ...rest, decision: e.target.value as Decision }
-                : rest,
-            );
+            setSort(e.target.value);
+            setShow(20);
           }}
         >
-          <option value="">All decisions</option>
-          {Object.entries(labels).map(([key, value]) => (
-            <option value={key} key={key}>
-              {value}
-            </option>
-          ))}
+          <option value="review">In review first</option>
+          <option value="newest">Newest first</option>
+          <option value="id">Case ID</option>
         </select>
       </div>
       <div className="flex justify-between items-center mb-3 text-sm text-slate-600 flex-wrap gap-2">
         <span role="status">
+          {visible.length < shown.length && `${visible.length} of `}
           {shown.length} {shown.length === 1 ? "case" : "cases"}{" "}
           {filter.day && `on ${date(filter.day[0])}`}
         </span>
-        {(query || filter.day || filter.decision) && (
+        {active && (
           <button
             type="button"
             className="text-btn"
             onClick={() => {
               setQuery("");
-              browse({});
+              setShow(20);
+              browse(filter.history ? { history: true } : {});
             }}
           >
             Clear filters
           </button>
         )}
       </div>
-      <Rows items={shown.slice(0, show)} open={open} history remove={remove} />
+      <Rows items={visible} open={open} history remove={remove} />
       {!shown.length && (
-        <p className="my-10 text-slate-600 text-center">
-          {items.length
-            ? "No matching cases. Change your search or filters."
-            : "No reviews here yet. Add a packet to begin."}
-        </p>
+        <div className="batch-empty">
+          <strong>
+            {active
+              ? "No matching cases"
+              : batch
+                ? "No cases left in this batch"
+                : "No reviews yet"}
+          </strong>
+          <p>
+            {active
+              ? "Try a different student, drive or ID, or clear the filters."
+              : batch
+                ? "View all saved cases or start a new review."
+                : "Start a new review to check a placement packet."}
+          </p>
+        </div>
       )}
       {shown.length > show && (
         <button
@@ -248,30 +354,29 @@ export function Dashboard({
               {sample ? "Sample workspace" : "My workspace"}
             </p>
             <h1>{sample ? `Good ${greeting}, Mira.` : "Placement reviews"}</h1>
-            <p className="banner-caption">
-              {items.length ? (
+            <div className="banner-caption dashboard-start">
+              {sample && first ? (
                 <>
-                  {" "}
-                  {new Set(
-                    items
-                      .map(
-                        (row) =>
-                          row.packet.question.match(
-                            /for the (.+) drive\?/,
-                          )?.[1],
-                      )
-                      .filter(Boolean),
-                  ).size || "Campus"}{" "}
-                  placement drives ·{" "}
-                  {items
-                    .reduce((acc, row) => acc + row.packet.documents.length, 0)
-                    .toLocaleString("en-IN")}{" "}
-                  records reviewed
+                  <button
+                    type="button"
+                    className="text-btn"
+                    onClick={() => open(first)}
+                  >
+                    Open sample case <ArrowRight size={15} />
+                  </button>
+                  <span>or start a new review with your own records.</span>
                 </>
+              ) : first ? (
+                <span>
+                  {pending.length
+                    ? `${pending.length} ${pending.length === 1 ? "case needs" : "cases need"} more information.`
+                    : "All reviews have a decision."}{" "}
+                  Open a case to see the evidence.
+                </span>
               ) : (
-                "Upload a case or enter records manually."
+                <span>Upload a case or enter records manually.</span>
               )}
-            </p>
+            </div>
           </div>
           <button type="button" className="ink-btn" onClick={() => create()}>
             <Radar size={19} /> New review <ArrowUpRight size={16} />
