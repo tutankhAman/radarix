@@ -729,6 +729,11 @@ button:disabled {
     gap: 2px;
   }
 }
+@media (max-width: 400px) {
+  .head-link > svg {
+    display: none;
+  }
+}
 @media (max-width: 370px) {
   .app-grid,
   .app-head {
@@ -736,9 +741,10 @@ button:disabled {
   }
   .head-link {
     font-size: 12px;
+    padding-inline: 7px;
   }
-  .head-link > svg {
-    display: none;
+  .head-eval {
+    padding-right: 4px;
   }
   .home-link {
     font-size: 21px;
