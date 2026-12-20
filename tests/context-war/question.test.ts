@@ -133,3 +133,36 @@ it("enforces upload boundaries before calling the provider", async () => {
   expect(await (await submit(docs, "")).json()).toEqual({ question: "" });
   expect(spy).not.toHaveBeenCalled();
 });
+
+it("accepts a model question grounded in tabular official headings", async () => {
+  const spy = provider();
+  const response = await submit([
+    docs[0],
+    { id: "T", text: "Official transcript | Asha | CGPA 7.2." },
+  ]);
+  expect(await response.json()).toEqual({ question });
+  expect(spy).toHaveBeenCalledOnce();
+});
+it("verifies an employer in a table-style heading", async () => {
+  const spy = provider();
+  const response = await submit([
+    { id: "P", text: "Final policy | Nexa | CGPA >= 7." },
+    docs[1],
+  ]);
+  expect(await response.json()).toEqual({ question });
+  expect(spy).toHaveBeenCalledOnce();
+});
+it.each([
+  "Official transcript | Mira | CGPA 7.3.",
+  "Registrar record | Mira | CGPA 6.6.",
+  "Final policy | Orbit | CGPA above 7.",
+])(
+  "does not choose one source when table headings reveal additional names",
+  async (text) => {
+    const spy = provider();
+    expect(
+      await (await submit([...docs, { id: "other", text }])).json(),
+    ).toEqual({ question: "" });
+    expect(spy).not.toHaveBeenCalled();
+  },
+);
