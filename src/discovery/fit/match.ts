@@ -59,6 +59,9 @@ function signal(f: Fact, profile: Student, year: Profile): Signal {
       return compare(year.endsWith(value));
     case "authorization":
       return profile.permission === "yes" &&
+        /\b(?:work in India|Indian work permit|India work authorization)\b/i.test(
+          f.quote,
+        ) &&
         /authori[sz]ed to work|right to work|work permit/i.test(f.quote)
         ? "Overlap"
         : "Check";
@@ -67,6 +70,7 @@ function signal(f: Fact, profile: Student, year: Profile): Signal {
     case "penultimate":
     case "final":
     case "graduate":
+      if (profile.stage === "enrolled" && kind !== "graduate") return "Check";
       return profile.stage ? compare(profile.stage === kind) : "Check";
     case "experience": {
       if (

@@ -81,3 +81,48 @@ test.each([
     ).toThrow();
   },
 );
+test("partial evidence drops invalid items and checks boundaries in the source", () => {
+  const first = {
+    kind: "skill",
+    value: "SQL",
+    level: "preferred",
+    quote: "SQL preferred",
+  };
+  const numeric = { ...fact, value: "5", quote: "5 years required" };
+  const raw = "SQL preferred. 1.5 years required.";
+  expect(verify({ facts: [first, numeric] }, raw, false)).toEqual({
+    facts: [first],
+    partial: true,
+  });
+  expect(() => verify({ facts: [numeric] }, raw, false)).toThrow();
+});
+test("general enrollment does not imply a different stage and authorization is local", () => {
+  const evidence = verify(
+    {
+      facts: [
+        {
+          kind: "final",
+          level: "required",
+          quote: "Final year",
+          value: "Final",
+        },
+        {
+          kind: "authorization",
+          level: "required",
+          quote: "Must be authorized to work in the US",
+          value: "authorized",
+        },
+      ],
+    },
+    "Final year. Must be authorized to work in the US",
+    false,
+  );
+  expect(
+    assess(
+      { region: "yes" } as Lead,
+      evidence,
+      { ...emptyProfile, permission: "yes", stage: "enrolled" },
+      "class-2027",
+    ),
+  ).toMatchObject({ matches: 0, blocker: false });
+});

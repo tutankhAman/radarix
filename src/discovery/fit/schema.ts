@@ -45,11 +45,30 @@ export type Report = z.infer<typeof report>;
 export type Fact = Report["facts"][number];
 export function verify(raw: unknown, text: string, partial: boolean): Report {
   const obj = typeof raw === "string" ? JSON.parse(raw) : raw;
-  const { facts } = extraction.parse(obj);
-  if (facts.some((f) => !text.includes(f.quote)))
+  const envelope = z
+    .strictObject({ facts: z.array(z.unknown()).max(10) })
+    .parse(obj);
+  const facts: Fact[] = [];
+  for (const item of envelope.facts) {
+    const parsed = fact.safeParse(item);
+    if (!parsed.success) continue;
+    const f = parsed.data;
+    const offset = text.indexOf(f.quote);
+    if (offset < 0) continue;
+    if (f.kind === "experience" || f.kind === "cohort") {
+      const prefix = text.slice(0, offset + f.quote.indexOf(f.value));
+      if (/(?:\d[.,–—-]?|\d\s*(?:to|[-–—])\s*)$/i.test(prefix)) continue;
+    }
+    facts.push(f);
+  }
+  if (!facts.length && envelope.facts.length)
     throw Error("Unsupported evidence");
   const unique = [
     ...new Map(facts.map((f) => [JSON.stringify(f), f])).values(),
   ];
-  return { facts: unique, partial: partial || facts.length === 10 };
+  return {
+    facts: unique,
+    partial:
+      partial || unique.length !== envelope.facts.length || facts.length === 10,
+  };
 }

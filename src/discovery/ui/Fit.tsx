@@ -70,7 +70,7 @@ function ProfileEditor({
         {text("years", "Full years of experience", "0")}
         {text("skills", "Skills, separated by commas", "Python, SQL")}
         <label>
-          Work authorization in target location
+          Work authorization in India
           <select
             className={field}
             value={student.permission}
