@@ -620,6 +620,13 @@ export function ReviewPane({ initial, onEvaluate, onPaste, onShare }: Props) {
                     {result.verification.messages.join(" ") ||
                       "Citations and quoted passages match the supplied records."}
                   </p>
+                  <p>
+                    {result.engine === "hybrid"
+                      ? "Meta extracted additional values. Radarix checked their source text and applied the rules."
+                      : result.engine === "fallback"
+                        ? "Meta extraction could not be verified. This review uses local rules only."
+                        : "Evaluated locally without a model call."}
+                  </p>
                 </div>
               </div>
             )}

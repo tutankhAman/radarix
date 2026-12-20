@@ -2,6 +2,7 @@ import { examples } from "./examples";
 import { extract } from "./extract";
 import { prove } from "./proof";
 import { explain } from "./proof/inspect";
+import { guardGaps, refine } from "./semantic";
 import { packetSchema } from "./types";
 
 const headers = {
@@ -15,7 +16,10 @@ function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers });
 }
 export default {
-  async fetch(request: Request, env?: { RELEASE?: string }): Promise<Response> {
+  async fetch(
+    request: Request,
+    env?: { RELEASE?: string; MODEL_API_KEY?: string },
+  ): Promise<Response> {
     const { pathname, searchParams } = new URL(request.url);
     if (request.method === "OPTIONS")
       return new Response(null, { status: 204, headers });
@@ -51,7 +55,17 @@ export default {
         400,
       );
     }
-    const inputRecords = extract(parsed.data);
+    const local = extract(parsed.data);
+    const { input: enriched, engine } = await refine(
+      local,
+      env?.MODEL_API_KEY ?? "",
+    );
+    const inputRecords = guardGaps(enriched);
+    const additions = new Map(
+      inputRecords.records
+        .filter((r, i) => r !== local.records[i])
+        .map((r) => [r.id, r]),
+    );
     const result = prove(inputRecords);
     const { case_id, decision, evidence } = result;
     const known = new Set(parsed.data.documents.map((d) => d.id));
@@ -80,6 +94,15 @@ export default {
               ...parsed.data,
               documents: parsed.data.documents.filter((d) => d.id !== id),
             });
+            // Retain only validated values from unchanged, still authoritative
+            // records. Re-resolve references instead of reusing the full answer.
+            trial.records = trial.records.map((r) => {
+              const extra = additions.get(r.id);
+              return extra?.kind === r.kind &&
+                r.supersedes.join() === extra.supersedes.join()
+                ? extra
+                : r;
+            });
             const alternate = prove(trial);
             const policyPresent = trial.records.some(
               (r) => r.kind === "final" || r.kind === "draft",
@@ -91,6 +114,6 @@ export default {
               evidence: policyPresent ? alternate.evidence : [],
             };
           });
-    return json({ ...explain(inputRecords, result), audit });
+    return json({ ...explain(inputRecords, result), engine, audit });
   },
 };

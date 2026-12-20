@@ -86,3 +86,7 @@ Asked another agent to generate 1,000 reproducible structured cases across nine 
 ## 19:00 IST · workspace integration
 
 Reused the later dashboard's geometry, icon set, gradient asset and activity chart. Adapted the chart to aggregate actual case decisions by date. The fictional workspace uses dated generated cases evaluated by the local engine, separate from device-local imported cases. Added a failing drilldown test, then connected chart dates, search filters, navigation and history. Browser inspection at 1440px caught an outline around the whole app and wrapped chart ticks, both fixed. All seven initial Chromium journeys passed.
+
+## Dashboard and Meta integration
+
+The user confirmed the graph dashboard with a screenshot and authorized the existing Meta provider for ambiguous fictional cases. Tested a policy with “no unresolved courses” against “one uncleared course”. Fixed a Worker redirect option that prevented the provider call. Require source-backed measurements, retain the rules engine for decisions, flag unresolved policy language and reuse verified facts during evidence removal. Exercised JSON batches, plain text, manual entry, saved cases, exports, sharing and scenarios across both browser engines.

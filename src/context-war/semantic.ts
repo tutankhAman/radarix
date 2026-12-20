@@ -243,7 +243,16 @@ function supplement(
         facts: [...r.facts.filter((f) => f.key !== key), { key, value }],
       });
     } else {
-      if (target.role !== "policy" || compare(source, field.bound) !== op)
+      // A nonnegative count is zero exactly when it is at most zero.
+      const equivalentZero =
+        op === "=" &&
+        value === 0 &&
+        field.bound === "<=" &&
+        compare(source, field.bound) === "<=";
+      if (
+        target.role !== "policy" ||
+        (!equivalentZero && compare(source, field.bound) !== op)
+      )
         throw Error("Unexpected threshold");
       const clauses = r.clauses.filter(
         (c) => c.key !== "unknown" || !witness(String(c.value), key, value),
@@ -264,7 +273,7 @@ export async function refine(input: Extracted, key: string): Promise<Result> {
   try {
     const response = await fetch("https://api.meta.ai/v1/chat/completions", {
       method: "POST",
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(4200),
       headers: {
         "content-type": "application/json",
@@ -288,4 +297,30 @@ export async function refine(input: Extracted, key: string): Promise<Result> {
   } catch {
     return { input, engine: "fallback" };
   }
+}
+
+// Unread policy language must not turn into permission. Preserve unfilled
+// numeric conditions as gaps even if another condition can already pass.
+export function guardGaps(input: Extracted): Extracted {
+  const uncertain = candidates(input).filter((t) => t.role === "policy");
+  if (!uncertain.length) return input;
+  return {
+    ...input,
+    records: input.records.map((r) => {
+      const missing = uncertain.find((t) => t.id === r.id);
+      if (!missing) return r;
+      return {
+        ...r,
+        clauses: [
+          ...r.clauses,
+          ...missing.allowed.map((key) => ({
+            key: `unresolved-${key}`,
+            label: fields[key].label,
+            op: "=" as const,
+            value: "a verified policy threshold",
+          })),
+        ],
+      };
+    }),
+  };
 }
