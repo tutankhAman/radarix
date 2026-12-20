@@ -292,7 +292,7 @@ function Radar({ initial }: { initial: Account }) {
             reset={reset}
           />
         ) : (
-          <main className="grid min-h-[calc(100dvh-80px)] place-items-center px-5 pt-8 pb-28 text-center">
+          <main className="radar-mist grid min-h-[calc(100dvh-80px)] place-items-center px-5 pt-8 pb-28 text-center">
             <div>
               <h1 className="text-[clamp(42px,6vw,76px)] leading-[1.04] font-semibold tracking-[-.03em]">
                 Find your next
