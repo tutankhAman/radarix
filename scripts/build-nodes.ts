@@ -4,6 +4,7 @@ import { build } from "esbuild";
 
 await mkdir("artifacts", { recursive: true });
 for (const name of [
+  "discovery",
   "echo",
   "scheduled",
   "slot",
@@ -24,7 +25,11 @@ for (const name of [
 ]) {
   const folder = name === "slot" || name === "receipt" ? "scheduler" : "nodes";
   const result = await build({
-    entryPoints: [`workflows/${folder}/${name}.ts`],
+    entryPoints: [
+      name === "discovery"
+        ? "workflows/discovery.ts"
+        : `workflows/${folder}/${name}.ts`,
+    ],
     bundle: true,
     write: false,
     format: "iife",
