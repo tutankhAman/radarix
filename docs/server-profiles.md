@@ -1,17 +1,28 @@
-# Anonymous student profiles
+# Student accounts and guest access
 
-## Plan and boundaries
+## Current design
 
-1. Give one browser one personal profile per site. Use a server-issued random HttpOnly, SameSite cookie and keep only its digest in D1. Reject public profile IDs and the archive session as credentials. They are visible to scripts. A browser cookie provides continuity on one device. It cannot distinguish people sharing a browser or recover a lost cookie.
-2. Add a dedicated table and a same-origin profile API. GET returns a validated profile and revision or null. PUT creates on explicit personal setup and checks the previous revision on edits. DELETE removes that revision and expires the cookie. Limit body size, rate-limit saves, disable caching, expire after 30 days without saving and purge expired rows on writes.
-3. Load personal settings before rendering onboarding or discovery. Keep campus result references local. Existing browser-only profiles stay local until the student chooses to save. Report failed saves and deletes. The sample stays in tab storage and bypasses personal profile calls. The fixed judge route and scheduled synthetic evaluation never load profiles.
-4. Support every offered graduation year in discovery. Preserve the existing two-cohort encoding and use direct cohort evidence for additional years. Keep the location scope explicit. Prefill field and skills for Fit. Sort leads inside each decision group using stated preferences and show reasons. Never change eligibility, infer work authorization or send free text to the workflow or model.
-5. Verify against real D1 semantics, isolated browser sessions, stale writes, reset, outages, sample isolation, all years, mobile and desktop. Compare workflow artifacts and synthetic results. No background searches, account sync or new scheduled runs.
+The first plan used a per-browser cookie as the sole profile owner. The project owner chose Better Auth accounts before launch so two people sharing a device can sign out and use different profiles. A second device can sign in to the same account.
 
-## Revised plan after owner review
+- The [username plugin](https://better-auth.com/docs/plugins/username) authenticates students. Registration uses a reserved internal email alias under `students.invalid` because the plugin extends email and password signup. Sprout collects no email. There is no email recovery. Choose a unique password and save it.
+- The Worker exposes only registration, sign-in and sign-out under `/api/auth/`. Better Auth handles password hashing and session cookies. The session lasts seven days. Sign out before leaving a shared computer.
+- `GET /api/profile` returns the signed-in account and its saved preferences, or null for guests. PUT and DELETE require a valid session, the account ID shown in the tab and a matching revision. The session determines the owner. The account ID alone grants no access. Profile writes reject other origins, enforce size and schema limits and use a rate limiter.
+- **Reset profile** deletes preferences. The account remains available. Preferences expire 30 days after a save. Expired rows become unreadable and a subsequent write removes them. The browser stores campus listing IDs and status by revision. Another device can show practice results immediately and run the campus workflow on request. Search history stays in the tab.
+- Browser-only profiles from the earlier release are never imported into an account automatically. Clear site data on a shared device to remove legacy copies.
+- The judge route runs the fixed synthetic workflow without an account. Sample edits stay in the tab. Live discovery accepts graduation year and search region. The browser uses preferences to order roles within screening groups. Fit starts with saved skills and field. Edits in Fit do not change account preferences. AI calls remain opt-in. The scheduled synthetic digest is unchanged.
 
-The owner selected username and password with Better Auth before deployment. This replaces anonymous profile ownership in steps 1 and 2. The profile table is empty. Keep its conditional writes and use the authenticated user ID for ownership. A browser cookie now identifies a revocable login session. Bind writes to the user shown in the tab so account changes cannot cross-write.
+## Local Worker setup
 
-- Register a username and password, sign in on another device, sign out and reset a profile independently. Use a reserved internal email alias for Better Auth registration. Collect no email and offer no email recovery.
-- Only expose registration, username sign-in, session inspection and sign-out. Keep secrets in the Worker. Never send login credentials to workflows. Require a session for personal reads and writes.
-- Keep the judge route, tab-only sample, practice catalog and public demo discovery usable without signing in. Verify with separate browser contexts, including a stale tab and a new judge session.
+Use the [Better Auth Cloudflare guide](https://better-auth.com/docs/guides/cloudflare). Generate a private `BETTER_AUTH_SECRET` with at least 32 random bytes, keep it in the ignored local environment and provision a separate deployment secret with Wrangler. Never commit either value. Apply migrations before testing accounts.
+
+```sh
+bunx wrangler d1 migrations apply sprout-radar-archive --local
+bun run build
+bun run preview
+```
+
+In another terminal run `bun run dev --mode worker`. Plain `bun run dev` forwards registration, sign-in and profiles to the deployed API.
+
+## Verification
+
+The integration tests exercise Better Auth with D1, session revocation, wrong passwords, stale updates, expiry, account isolation, all seven cohorts and conflicting evidence. Browser tests cover student entry, guest evaluation, sample exit, keyboard navigation, preference ordering and Fit prefill. A real preview check should include a second browser, signed-out discovery, a synthetic run and a live search.
