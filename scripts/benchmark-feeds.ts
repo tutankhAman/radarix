@@ -1,6 +1,13 @@
 import { A, B } from "../fixtures/morning-five";
+import { main as bind } from "../workflows/nodes/context";
+import { main as deadline } from "../workflows/nodes/deadline";
+import { main as eligibility } from "../workflows/nodes/eligibility";
 import { main as merge } from "../workflows/nodes/merge";
 import { main as normalize } from "../workflows/nodes/normalize";
+import { main as output } from "../workflows/nodes/output";
+import { main as rank } from "../workflows/nodes/rank";
+import { main as review } from "../workflows/nodes/review";
+import { main as score } from "../workflows/nodes/score";
 
 const batches = [
   {
@@ -22,9 +29,31 @@ const batches = [
     })),
   },
 ];
-function sample() {
+function sample(full: boolean) {
   const start = performance.now();
   const result = merge(normalize({ batches }));
+  if (full) {
+    const context = bind({ caseId: "morning-five" });
+    const { decisions } = eligibility({
+      ...deadline({ ...result, ...context }),
+      ...context,
+    });
+    const { eligible } = review({ decisions });
+    const { shortlist } = rank(score({ decisions: eligible }));
+    const assembled = output({
+      ...result,
+      caseId: context.caseId,
+      decisions,
+      shortlist,
+      status: "complete",
+      feedErrors: [],
+    });
+    if (
+      assembled.result.records.length !== 1000 ||
+      assembled.result.shortlist.length !== 500
+    )
+      throw Error("Missing terminal decisions");
+  }
   const ms = performance.now() - start;
   if (
     result.inputCount !== 1000 ||
@@ -34,8 +63,19 @@ function sample() {
     throw Error("Benchmark lost rows");
   return ms;
 }
-for (let i = 0; i < 5; i++) sample();
-const times = Array.from({ length: 30 }, sample).sort((a, b) => a - b);
-const p95 = times[Math.ceil(times.length * 0.95) - 1];
-console.log({ samples: times.length, rows: 1000, p95 });
-if (p95 === undefined || p95 > 150) throw Error("Feed p95 above 150 ms");
+for (const full of [false, true]) {
+  for (let i = 0; i < 5; i++) sample(full);
+  const times = Array.from({ length: 30 }, () => sample(full)).sort(
+    (a, b) => a - b,
+  );
+  const p95 = times[Math.ceil(times.length * 0.95) - 1];
+  const limit = full ? 300 : 150;
+  console.log({
+    stage: full ? "all rules" : "feed processing",
+    samples: times.length,
+    rows: 1000,
+    p95,
+    limit,
+  });
+  if (p95 === undefined || p95 > limit) throw Error(`p95 above ${limit} ms`);
+}
