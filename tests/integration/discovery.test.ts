@@ -683,3 +683,58 @@ test("AI dispatch accepts owned Jobicy IDs only and a one-use ticket never trans
   });
   expect(graph).toHaveBeenCalledOnce();
 });
+
+test("board cooldown keeps safe prior links separate from evaluation and paid inputs", async () => {
+  const now = Date.now();
+  const checkedAt = new Date(now - 7200000).toISOString();
+  const prior = {
+    ...batch(),
+    source: "himalayas",
+    checkedAt,
+    extractor: 4,
+    retryAfter: 3600,
+    listings: ["valid", "expired", "unsafe", "closing"].map((id) => ({
+      ...batch().listings[0],
+      source: "himalayas",
+      id: `himalayas:${id}`,
+      title: `Archive ${id}`,
+      url:
+        id === "unsafe"
+          ? "https://example.com"
+          : `https://himalayas.app/companies/example/jobs/${id}`,
+      expiresAt: new Date(
+        now + (id === "expired" ? -1000 : id === "closing" ? 30000 : 7200000),
+      ).toISOString(),
+    })),
+  };
+  await db
+    .prepare(
+      "INSERT INTO discovery_sources(source,scope,lease,until_ms,batch) VALUES ('himalayas','india','locked',?,?)",
+    )
+    .bind(now + 3600000, JSON.stringify(prior))
+    .run();
+  const q = query();
+  const { result } = (await (await call(q)).json()) as { result: Discovery };
+  expect(result.leads).toHaveLength(1);
+  expect(result.previous).toEqual({
+    checkedAt,
+    items: [
+      {
+        company: "Secret Company",
+        location: "India",
+        title: "Archive valid",
+        url: prior.listings[0]?.url,
+        expiresAt: prior.listings[0]?.expiresAt,
+      },
+    ],
+  });
+  expect(JSON.stringify(invoke.mock.calls)).not.toContain("Archive valid");
+  expect(source).toHaveBeenCalledTimes(1);
+  expect(await (await call(q.requestId)).json()).toEqual({ result });
+  prior.checkedAt = new Date(now - 86400001).toISOString();
+  await db
+    .prepare("UPDATE discovery_sources SET batch=? WHERE source='himalayas'")
+    .bind(JSON.stringify(prior))
+    .run();
+  expect(await (await call(query())).text()).not.toContain("Archive valid");
+});

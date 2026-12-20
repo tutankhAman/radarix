@@ -10,7 +10,7 @@ import {
 import { type FitEnv, fitRequest } from "./fit/api";
 import { enabled, redeem } from "./fit/ledger";
 import { evaluate } from "./graph";
-import { freshness, load, Runs } from "./store";
+import { freshness, load, previousLinks, Runs } from "./store";
 
 function cutoff(row: Listing) {
   if (row.details?.closing === "date" && row.details.date)
@@ -182,7 +182,13 @@ export async function discovery(req: Request, env: Env, path: string) {
         snapshot?.policyVersion === "discovery-v1",
       );
       if (until <= Date.now()) throw Error("Expired");
+      const previous = snapshot
+        ? snapshot.previous
+        : coverage.some((c) => c.source === "himalayas" && c.status === "stale")
+          ? await previousLinks(DB, scope, until).catch(() => undefined)
+          : undefined;
       const result = {
+        previous,
         ...decision,
         requestId,
         profileId,

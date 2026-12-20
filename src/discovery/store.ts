@@ -11,6 +11,7 @@ import { digest } from "./fit/gateway";
 import type { Passage } from "./fit/passages";
 import { inputs } from "./fit/passages";
 import { fetchSource } from "./providers";
+import { safeLink } from "./providers/links";
 
 const revision = 4;
 const refreshMargin = 40000;
@@ -220,4 +221,35 @@ export class Runs {
       )
       .run();
   }
+}
+
+export async function previousLinks(
+  db: D1Database,
+  scope: Scope,
+  until: number,
+): Promise<Discovery["previous"]> {
+  const row = await db
+    .prepare(
+      "SELECT batch FROM discovery_sources WHERE source='himalayas' AND scope=? AND until_ms>?",
+    )
+    .bind(scope, Date.now())
+    .first<{ batch: string | null }>();
+  if (!row?.batch) return;
+  const { checkedAt, listings }: Batch = JSON.parse(row.batch);
+  const seen = Date.parse(checkedAt);
+  // Keep the entire snapshot safe to reopen through its validity window.
+  if (!(seen <= Date.now() && seen + 24 * hour > until)) return;
+  const items = listings
+    .flatMap(
+      ({ source, company, title, location, url, expiresAt, deadline }) =>
+        source === "himalayas" &&
+        expiresAt &&
+        Date.parse(expiresAt) > until &&
+        (!deadline || Date.parse(deadline) > until) &&
+        safeLink(source, url)
+          ? [{ company, title, location, url, expiresAt }]
+          : [],
+    )
+    .slice(0, 80);
+  return items.length ? { checkedAt, items } : undefined;
 }
