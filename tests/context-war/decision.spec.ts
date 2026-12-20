@@ -65,3 +65,35 @@ test("conflicting records lead to an explicit correction prompt without a guesse
   await page.keyboard.press("Escape");
   await expect(control(page, "Add correction")).toBeFocused();
 });
+
+test("primary action follows the decisive missing record even with another conflicting field", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await control(page, "New review").click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Paste JSON" })
+    .click();
+  await page.getByLabel("Case JSON").fill(
+    JSON.stringify({
+      case_id: "TWO-GAPS",
+      question: "Does Dev qualify for the Lumen drive?",
+      documents: [
+        {
+          id: "P1",
+          text: "Lumen drive policy (final): CGPA of at least 7.0 and zero active backlogs.",
+        },
+        { id: "T1", text: "Official transcript, Dev: CGPA 7.4." },
+        { id: "T2", text: "Official transcript, Dev: CGPA 6.8." },
+      ],
+    }),
+  );
+  await control(page, "Evaluate case").click();
+  await expect(page.getByLabel("Decision summary")).toContainText(/backlogs/i);
+  await expect(control(page, "Add missing record")).toBeVisible({
+    timeout: 1500,
+  });
+  await control(page, "Add missing record").click();
+  await expect(page.getByRole("dialog")).toContainText(/exam cell/i);
+});

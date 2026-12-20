@@ -411,16 +411,19 @@ export function ReviewPane({ initial, onEvaluate, onPaste, onShare }: Props) {
       ? `Official correction to ${official.id}: ${docs.find((d) => d.id === official.id)?.text ?? ""}`
       : "Official correction: ";
   const guidance = result.guidance ?? [];
-  const suggestion = guidance.find((g) => g.trial)?.trial;
+  // Guidance is emitted once per unmet check. Prefer the check supported by
+  // the chosen proof when a packet has more than one unresolved requirement.
+  const unmet = result.checks.filter((check) => check.status !== "pass");
+  const decisive = unmet.find((check) =>
+    check.ids.every((id) => result.evidence.includes(id)),
+  );
+  const nextStep = decisive ? guidance[unmet.indexOf(decisive)] : undefined;
+  const threshold =
+    result.decision === "ineligible" ? nextStep?.trial : undefined;
   const step =
-    lower?.id ?? suggestion?.id ?? official?.id ?? result.evidence[0] ?? "";
-  const gap =
-    result.decision === "insufficient_info" &&
-    result.checks.find(
-      (c) => c.status === "missing" || c.status === "conflict",
-    );
+    lower?.id ?? threshold?.id ?? official?.id ?? result.evidence[0] ?? "";
+  const gap = result.decision === "insufficient_info" && decisive;
   const canResolve = gap && docs.length < 100;
-  const threshold = result.decision === "ineligible" ? suggestion : undefined;
   const eligible = result.decision === "eligible";
   const guidanceCard = guidance.length > 0 && (
     <section className="rp-card rp-advice">
@@ -785,7 +788,7 @@ export function ReviewPane({ initial, onEvaluate, onPaste, onShare }: Props) {
             <>
               {resolving ? (
                 <>
-                  <p>{guidance[0]?.text ?? result.summary}</p>
+                  <p>{nextStep?.text ?? result.summary}</p>
                   <p>
                     Paste the official record below. The new result is a
                     simulation. Your original review stays unchanged.
