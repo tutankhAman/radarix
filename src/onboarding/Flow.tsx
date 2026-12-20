@@ -41,7 +41,7 @@ export function Flow({
   const current = sample ? step - 1 : step;
   return (
     <main className="radar-flow">
-      <aside className="flow-sidebar">
+      <aside className="flow-sidebar radar-mist">
         <img src="/radarix-logo.svg" width="112" height="29" alt="Radarix" />
         <ol aria-label="Setup progress">
           {visible.map(([name, description], i) => (

@@ -320,7 +320,7 @@ function Radar({ initial }: { initial: Account }) {
                   Use sample profile
                 </button>
               </div>
-              <p className="mx-auto mt-5 max-w-[440px] text-balance text-sm leading-relaxed text-neutral-500">
+              <p className="mx-auto mt-5 max-w-[440px] text-balance text-sm leading-relaxed text-neutral-600">
                 Try the sample without logging in. All listings are fictional.
               </p>
             </div>
