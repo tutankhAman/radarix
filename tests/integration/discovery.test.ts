@@ -168,7 +168,8 @@ test("one paid invocation under contention, opaque inputs, scoped read and repla
         snapshotId: q.requestId,
       })
     ).status,
-  ).toBe(200);
+  ).toBe(409);
+  expect(invoke).toHaveBeenCalledTimes(1);
   expect((await call(query())).status).toBe(200);
   expect(source).toHaveBeenCalledTimes(2);
 });
@@ -192,4 +193,42 @@ test("untrusted graph results fail closed and cannot trigger a fresh charge on r
   expect((await call(q)).status).toBe(502);
   expect((await call(q)).status).toBe(410);
   expect(invoke).toHaveBeenCalledTimes(1);
+});
+test("a class switch reuses saved coverage only when the employer lists eligible cohorts", async () => {
+  const b = batch();
+  if (b.listings[0]) b.listings[0].cohorts = [2027];
+  source.mockResolvedValueOnce(b);
+  const q = query();
+  expect((await call(q)).status).toBe(200);
+  const reply = await call({
+    ...query(),
+    profileId: "class-2028",
+    snapshotId: q.requestId,
+  });
+  expect(await reply.json()).toMatchObject({
+    result: { leads: [{ action: "excluded" }] },
+  });
+  expect(source).toHaveBeenCalledTimes(2);
+});
+test("short-lived listings cannot spoil the other source or start expiring paid work", async () => {
+  const b = batch();
+  if (b.listings[0])
+    b.listings[0].expiresAt = new Date(Date.now() + 12000).toISOString();
+  source.mockResolvedValueOnce(b);
+  expect(await (await call(query())).json()).toMatchObject({
+    result: { leads: [] },
+  });
+});
+test("preserve useful rows while marking a missing internship query partial", async () => {
+  source
+    .mockResolvedValueOnce({ ...batch(), internshipFailure: "failed" })
+    .mockResolvedValueOnce({
+      ...batch(),
+      source: "himalayas",
+      status: "empty",
+      listings: [],
+    });
+  expect(await (await call(query())).json()).toMatchObject({
+    result: { status: "partial", leads: [{ id: "jobicy:1" }] },
+  });
 });

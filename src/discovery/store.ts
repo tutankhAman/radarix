@@ -2,6 +2,7 @@ import type { D1Database } from "@cloudflare/workers-types";
 import type { Batch, Discovery, Scope, Source } from "./contracts";
 import { fetchSource } from "./providers";
 
+const refreshMargin = 40000;
 export const hour = 3600000;
 export function freshness(batch: Batch) {
   return Math.min(
@@ -47,7 +48,10 @@ WHERE discovery_sources.until_ms<=?`)
         .first<{ batch: string | null; until_ms: number }>();
       if (stored?.batch) {
         const batch: Batch = JSON.parse(stored.batch);
-        if (stored.until_ms <= Date.now() || freshness(batch) <= Date.now())
+        if (
+          stored.until_ms <= Date.now() ||
+          freshness(batch) <= Date.now() + refreshMargin
+        )
           return unavailable(source, "stale");
         return batch;
       }
@@ -59,7 +63,15 @@ WHERE discovery_sources.until_ms<=?`)
     unavailable(source, "failed"),
   );
   batch.listings = batch.listings.filter((row) => {
-    if (!row.expiresAt || Date.parse(row.expiresAt) > Date.now()) return true;
+    if (
+      !row.expiresAt ||
+      Date.parse(row.expiresAt) > Date.now() + refreshMargin
+    )
+      return true;
+    if (Date.parse(row.expiresAt) > Date.now()) {
+      batch.expiring = (batch.expiring ?? 0) + 1;
+      return false;
+    }
     batch.expired = (batch.expired ?? 0) + 1;
     return false;
   });
@@ -68,7 +80,7 @@ WHERE discovery_sources.until_ms<=?`)
     Math.min(batch.retryAfter ?? 0, Number.MAX_SAFE_INTEGER / 2000) * 1000;
   const ttl =
     batch.status === "ok" || batch.status === "empty"
-      ? freshness(batch)
+      ? freshness(batch) - refreshMargin
       : Date.now() + 60000;
   const until = Math.max(ttl, Date.now() + delay);
   await db

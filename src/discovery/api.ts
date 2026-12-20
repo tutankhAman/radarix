@@ -72,6 +72,12 @@ export async function discovery(req: Request, env: Env, path: string) {
       const parent = await runs.read(snapshotId);
       if (typeof parent === "number") return reply(parent);
       if (parent.scope !== scope) return reply(409);
+      if (
+        parent.profileId === profileId ||
+        !parent.leads.some((row) => row.cohorts?.length)
+      )
+        return reply(409);
+      if (Date.parse(parent.validUntil) - Date.now() < 30000) return reply(410);
       snapshot = parent;
     }
     if (!(await LIMIT.limit({ key: "discovery" })).success) return reply(429);
