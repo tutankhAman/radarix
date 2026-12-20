@@ -16,12 +16,20 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
           persist-credentials: false
       - env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           TITLE: ${{ github.event.pull_request.title }}
         run: |
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            grep -Fxq -- "$TITLE" .github/titles
+            if [[ "$BASE_SHA" == 89bb801d983f0e3cff2d7197118d91ca68f0081c ]]; then
+              # The initial main commit predates the title list.
+              [[ "$TITLE" == "Establish TypeScript checks and verify Xpectrum execution" ]]
+            else
+              [[ "$TITLE" != *$'\n'* ]] || exit 1
+              grep -Fxq -- "$TITLE" .github/titles
+            fi
           fi
   checks:
     name: ${{ matrix.suite }}
