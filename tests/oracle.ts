@@ -1,0 +1,65 @@
+// Manually derived from the synthetic source fixtures, independently of the nodes.
+const five = ["A:A-101", "A:A-102", "A:A-103", "B:B-201", "B:B-202"];
+export const cases = [
+  {
+    caseId: "morning-five",
+    scores: [["A-101", 50]],
+    held: ["B-202"],
+    errors: [],
+    count: 5,
+    keys: five,
+  },
+  {
+    caseId: "class-2028",
+    scores: [["A-103", 50]],
+    held: ["B-202"],
+    errors: [],
+    count: 5,
+    keys: five,
+  },
+  {
+    caseId: "multiple-match",
+    scores: [
+      ["A-104", 83.33],
+      ["A-106", 83.33],
+      ["A-105", 66.67],
+    ],
+    held: [],
+    errors: [],
+    count: 3,
+    keys: ["A:A-104", "A:A-105", "A:A-106"],
+  },
+  {
+    caseId: "missing-eligibility",
+    scores: [],
+    held: ["B-202"],
+    errors: [],
+    count: 1,
+    keys: ["B:B-202"],
+  },
+  {
+    caseId: "feed-a-down",
+    scores: [["B-201", 50]],
+    held: ["B-202"],
+    errors: ["A"],
+    count: 2,
+    keys: five.slice(3),
+  },
+  {
+    caseId: "feed-b-down",
+    scores: [["A-101", 50]],
+    held: [],
+    errors: ["B"],
+    count: 3,
+    keys: five.slice(0, 3),
+  },
+  {
+    caseId: "both-down",
+    scores: [],
+    held: [],
+    errors: ["A", "B"],
+    count: 0,
+    keys: [],
+  },
+  { caseId: "empty", scores: [], held: [], errors: [], count: 0, keys: [] },
+];

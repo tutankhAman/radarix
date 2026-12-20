@@ -87,5 +87,5 @@ export function main(input: Inputs) {
     batches,
     feedErrors,
     sources: batches.map(({ feed, rows }) => ({ feed, count: rows.length })),
-  };
+  } as const;
 }
