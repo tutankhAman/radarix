@@ -1,8 +1,5 @@
 import {
-  ArrowLeftRight,
-  Check,
   ChevronRight,
-  CircleHelp,
   Code2,
   Download,
   FilePlus2,
@@ -11,10 +8,7 @@ import {
   Network,
   Pencil,
   RotateCcw,
-  Search,
   Share2,
-  ShieldCheck,
-  X,
 } from "lucide-react";
 import {
   type ReactNode,
@@ -25,26 +19,19 @@ import {
 } from "react";
 import { Explorer } from "../explorer/Explorer";
 import { nextId } from "../import/parse";
+import { ApiExample } from "../review/ApiExample";
+import { Icon } from "../review/Icon";
+import { ReviewDetails } from "../review/ReviewDetails";
+import {
+  decisionReason,
+  downloadReport,
+  type Snapshot,
+  verdict,
+} from "../review/report";
+import { Comparison, type Scenario, ScenarioLab } from "../review/ScenarioLab";
 import type { Packet, Review } from "../types";
 import "./review.css";
 
-const verdict = {
-  eligible: "Eligible",
-  ineligible: "Ineligible",
-  insufficient_info: "Insufficient information",
-};
-const symbols = {
-  check: Check,
-  fail: X,
-  query: CircleHelp,
-  edit: Pencil,
-  arrow: ChevronRight,
-  search: Search,
-};
-function Icon({ name }: { name: keyof typeof symbols }) {
-  const Glyph = symbols[name];
-  return <Glyph size={18} aria-hidden="true" />;
-}
 function Dialog({
   title,
   close,
@@ -84,123 +71,6 @@ function Highlight({ text, quote }: { text: string; quote: string }) {
     </>
   );
 }
-function Json({ value }: { value: string }) {
-  const [label, set] = useState("Copy");
-  return (
-    <>
-      <pre>{value}</pre>
-      <button
-        type="button"
-        onClick={() =>
-          Promise.resolve()
-            .then(() => navigator.clipboard.writeText(value))
-            .then(
-              () => set("Copied"),
-              () => set("Select the text to copy"),
-            )
-        }
-      >
-        {label}
-      </button>
-    </>
-  );
-}
-type Snapshot = {
-  packet: Packet;
-  result: Review;
-  assistance?: { question: boolean; scans: number } | undefined;
-};
-function Comparison({
-  original,
-  current,
-}: {
-  original: Snapshot;
-  current: Snapshot;
-}) {
-  const unchanged =
-    original.result.evidence.length === current.result.evidence.length &&
-    current.result.evidence.every((key) =>
-      original.result.evidence.includes(key),
-    );
-  return (
-    <section className="compare">
-      <header>
-        <b>Original</b>
-        {verdict[original.result.decision]} ·{" "}
-        {original.result.evidence.join(", ")}
-      </header>
-      <p>
-        {original.result.decision === current.result.decision
-          ? "Same decision"
-          : "Decision changed"}{" "}
-        · {unchanged ? "Same citations" : "Citations changed"}
-      </p>
-      {current.packet.documents
-        .filter((d) => !original.packet.documents.some((o) => o.id === d.id))
-        .map((d) => (
-          <p key={d.id}>
-            <b>{d.id}</b> <ins>{d.text}</ins>
-          </p>
-        ))}
-      {original.packet.documents.map(({ id, text }) => {
-        const updated = current.packet.documents.find((d) => d.id === id);
-        if (updated?.text === text) return null;
-        return (
-          <p key={id}>
-            <b>{id}</b> <del>{text}</del> {updated && <ins>{updated.text}</ins>}
-          </p>
-        );
-      })}
-      {original.result.evidence
-        .filter((id) => !current.result.evidence.includes(id))
-        .map((id) => (
-          <b key={id}>Dropped {id} </b>
-        ))}
-      {current.result.evidence
-        .filter((id) => !original.result.evidence.includes(id))
-        .map((id) => (
-          <b key={id}>Added {id} </b>
-        ))}
-    </section>
-  );
-}
-function Sensitivity({ result }: { result: Review }) {
-  if (!result.audit?.length) return null;
-  return (
-    <details className="audit">
-      <summary>Test evidence</summary>
-      <p>
-        Remove one citation at a time and check the remaining packet, including
-        records outside this proof.
-      </p>
-      {result.audit.map(({ id, decision, evidence, summary }) => {
-        const added = evidence.filter((key) => !result.evidence.includes(key));
-        return (
-          <div key={id}>
-            <header>
-              <strong>Without {id}</strong>
-              <span>
-                {decision === result.decision ? "Unchanged · " : ""}
-                {verdict[decision]}
-              </span>
-            </header>
-            <p>{summary}</p>
-            {added.length > 0 && (
-              <small>
-                {decision === result.decision
-                  ? "Replacement evidence"
-                  : "New evidence"}{" "}
-                · {added.join(", ")}
-              </small>
-            )}
-          </div>
-        );
-      })}
-    </details>
-  );
-}
-const pretty = (value: unknown) => JSON.stringify(value, null, 2);
-
 type Panel =
   "Change one fact" | "API" | "Case records" | "Source record" | "Add record";
 type Props = {
@@ -211,91 +81,6 @@ type Props = {
   onRevise: (packet: Packet, files: File[]) => void;
 };
 const views = ["Review", "Evidence", "Scenario lab"] as const;
-function decisionReason(result: Review) {
-  const selected =
-    result.decision === "eligible"
-      ? result.checks
-      : result.checks.filter(
-          (check) => result.summary === `${check.label} · ${check.detail}`,
-        );
-  if (!selected.length) return result.summary;
-  const sentences = selected
-    .slice(0, 2)
-    .map(({ label, detail, status, ids }) => {
-      const threshold = detail.match(
-        /^Recorded (\d+(?:\.\d+)?%?)\. The policy requires (at least|at most) (\d+(?:\.\d+)?%?)\.$/,
-      );
-      if (threshold) {
-        const [, actual, direction, target] = threshold;
-        const minimum = direction === "at least";
-        const comparison =
-          status === "pass" ? "meets" : minimum ? "falls below" : "exceeds";
-        const corrected = result.records.some(
-          (r) => r.kind === "correction" && ids.includes(r.id),
-        );
-        return `${corrected ? "Corrected " : ""}${label} ${actual} ${comparison} the ${minimum ? "minimum" : "maximum"} of ${target}.`;
-      }
-      if (detail.startsWith("No active backlogs."))
-        return "No active backlogs.";
-      if (status === "conflict")
-        return `Official records disagree on ${label}. ${detail}`;
-      return `${label} · ${detail}`;
-    });
-  if (selected.length > 2)
-    sentences.push(`All ${selected.length} requirements are met.`);
-  return sentences.join(" ");
-}
-function method({ result, assistance }: Snapshot) {
-  const actions = [];
-  if (assistance?.scans)
-    actions.push(
-      `read ${assistance.scans} scanned ${assistance.scans === 1 ? "page" : "pages"}`,
-    );
-  if (assistance?.question) actions.push("drafted the question");
-  if (result.engine === "hybrid") actions.push("extracted measurements");
-  return [
-    actions.length ? `Meta Muse Ember 1.1 ${actions.join(" and ")}.` : "",
-    result.engine === "fallback"
-      ? "Additional values could not be verified."
-      : "",
-    "Radarix applied the eligibility rules and selected the citations.",
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
-function report(snapshot: Snapshot) {
-  const { packet, result } = snapshot;
-  const content = [
-    packet.question,
-    packet.case_id,
-    "",
-    verdict[result.decision],
-    decisionReason(result),
-    "",
-    "Requirements",
-    ...result.checks.map(
-      (c) => `${c.label} (${c.status}) · ${c.detail} [${c.ids.join(", ")}]`,
-    ),
-    "",
-    "Cited records",
-    ...result.evidence.map(
-      (id) => `[${id}] ${packet.documents.find((d) => d.id === id)?.text}`,
-    ),
-    "",
-    ...(result.guidance?.map((g) => g.text) ?? []),
-    "",
-    method(snapshot),
-    "Radarix · Fictional placement review",
-  ].join("\n");
-  const url = URL.createObjectURL(
-    new Blob([content], { type: "text/plain;charset=utf-8" }),
-  );
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `Radarix-${packet.case_id.replace(/[^a-z0-9_-]/gi, "_").slice(0, 80)}.txt`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
 export function ReviewPane({
   initial,
   onEvaluate,
@@ -305,9 +90,7 @@ export function ReviewPane({
 }: Props) {
   const [original] = useState(initial);
   const [snapshot, setSnapshot] = useState(original);
-  const [history, store] = useState<
-    Array<{ snapshot: Snapshot; label: string; key: number }>
-  >([]);
+  const [history, store] = useState<Scenario[]>([]);
   const [view, setView] = useState<(typeof views)[number]>("Review");
   const attachments = useRef<HTMLInputElement>(null);
   const [resolving, setResolving] = useState(false);
@@ -411,22 +194,6 @@ export function ReviewPane({
     target(next);
     show("Change one fact");
   }
-  function citations(ids: string[]) {
-    return ids.map((key) => (
-      <button
-        type="button"
-        className="chip"
-        key={key}
-        onClick={(event) => {
-          event.currentTarget.focus();
-          inspect(key);
-        }}
-      >
-        {key}
-      </button>
-    ));
-  }
-
   function add() {
     setResolving(false);
     beginRecord();
@@ -455,7 +222,6 @@ export function ReviewPane({
   const step =
     lower?.id ?? threshold?.id ?? official?.id ?? result.evidence[0] ?? "";
   const gap = result.decision === "insufficient_info" && decisive;
-  const canResolve = gap;
   const eligible = result.decision === "eligible";
   const guidanceCard = guidance.length > 0 && (
     <section className="rp-card rp-advice">
@@ -511,7 +277,7 @@ export function ReviewPane({
             Share
           </button>
           {!eligible && (
-            <button type="button" onClick={() => report(snapshot)}>
+            <button type="button" onClick={() => downloadReport(snapshot)}>
               <Download size={16} />
               Export report
             </button>
@@ -555,13 +321,13 @@ export function ReviewPane({
             <button
               type="button"
               className="primary"
-              onClick={() => report(snapshot)}
+              onClick={() => downloadReport(snapshot)}
             >
               <Download size={16} />
               Export report
             </button>
           )}
-          {canResolve && (
+          {gap && (
             <button
               type="button"
               className="primary"
@@ -595,7 +361,7 @@ export function ReviewPane({
           <button
             type="button"
             className={
-              eligible || canResolve || threshold ? "rp-secondary" : "primary"
+              eligible || gap || threshold ? "rp-secondary" : "primary"
             }
             disabled={busy}
             onClick={() => change(step)}
@@ -639,174 +405,28 @@ export function ReviewPane({
         <Explorer packet={packet} result={result} inspect={inspect} />
       )}
       {view === "Scenario lab" && (
-        <div className="rp-columns">
-          <div className="rp-stack">
-            <section className="rp-card">
-              <h2>Test a different outcome</h2>
-              <p>
-                Start from the displayed review. Changes stay in this session
-                and leave the original intact.
-              </p>
-              <div className="actions">
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={busy}
-                  onClick={add}
-                >
-                  <FilePlus2 size={17} />
-                  Add record
-                </button>
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={busy || docs.length < 2}
-                  onClick={() =>
-                    run(
-                      { ...packet, documents: docs.toReversed() },
-                      "Reversed record order",
-                    )
-                  }
-                >
-                  <ArrowLeftRight size={17} />
-                  Reverse order
-                </button>
-              </div>
-            </section>
-            {guidanceCard}
-            {!!result.audit?.length && (
-              <section className="rp-card">
-                <h2>Evidence checks</h2>
-                <Sensitivity result={result} />
-              </section>
-            )}
-          </div>
-          <section className="rp-card">
-            <h2>Scenario history</h2>
-            <p>Compare the last 12 runs with the original.</p>
-            <button
-              aria-pressed={!comparison}
-              className="rp-entry"
-              type="button"
-              disabled={busy}
-              onClick={() => reveal(original)}
-            >
-              <b>Original · {verdict[original.result.decision]}</b>
-              <span>{original.result.evidence.join(", ")}</span>
-            </button>
-            {history.length === 0 && <p>Run a change to see it here.</p>}
-            {history.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                className="rp-entry"
-                aria-pressed={selected === item}
-                disabled={busy}
-                onClick={() => reveal(item.snapshot)}
-              >
-                <b>
-                  {item.key}. {item.label}
-                </b>
-                <span>
-                  {verdict[item.snapshot.result.decision]} ·{" "}
-                  {item.snapshot.result.evidence.join(", ")}
-                </span>
-              </button>
-            ))}
-          </section>
-        </div>
+        <ScenarioLab
+          original={original}
+          current={snapshot}
+          history={history}
+          busy={busy}
+          reveal={reveal}
+          run={run}
+          add={add}
+          guidance={guidanceCard}
+        />
       )}
       {view === "Review" && (
-        <div className="rp-columns">
-          <div className="rp-stack">
-            <section className="checks rp-card">
-              <header>
-                <h2>Requirements</h2>
-              </header>
-              {result.checks.map(({ label, status, detail, ids }) => (
-                <div className="row" key={label}>
-                  <span
-                    className={`symbol ${status}`}
-                    aria-label={status}
-                    role="img"
-                  >
-                    <Icon
-                      name={
-                        status === "pass"
-                          ? "check"
-                          : status === "fail"
-                            ? "fail"
-                            : "query"
-                      }
-                    />
-                  </span>
-                  <div>
-                    <b>{label}</b>
-                    <p>{detail}</p>
-                  </div>
-                  <div className="chips">{citations(ids)}</div>
-                </div>
-              ))}
-            </section>
-
-            {guidanceCard}
-            {result.verification && (
-              <div className="rp-card rp-check">
-                <ShieldCheck size={21} />
-                <div>
-                  <b>
-                    {result.verification.valid
-                      ? "Proof checks passed"
-                      : "Review the evidence"}
-                  </b>
-                  <p>
-                    {result.verification.messages.join(" ") ||
-                      "Citations and quoted passages match the supplied records."}
-                  </p>
-                  <p>{method(snapshot)}</p>
-                </div>
-              </div>
-            )}
-          </div>
-          <section className="rp-card">
-            <header>
-              <h2>
-                Evidence{" "}
-                <small>
-                  {result.evidence.length} of {docs.length} records
-                </small>
-              </h2>
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.currentTarget.focus();
-                  setFromList(false);
-                  setSearch("");
-                  show("Case records");
-                }}
-              >
-                <Icon name="search" />
-                All records
-              </button>
-            </header>
-            {result.evidence.map((key) => (
-              <button
-                type="button"
-                className="record"
-                key={key}
-                onClick={(event) => {
-                  event.currentTarget.focus();
-                  inspect(key);
-                }}
-              >
-                <span className="chip">{key}</span>
-                <span>{docs.find((d) => d.id === key)?.text}</span>
-                <Icon name="arrow" />
-              </button>
-            ))}
-            <Sensitivity result={result} />
-          </section>
-        </div>
+        <ReviewDetails
+          snapshot={snapshot}
+          guidance={guidanceCard}
+          inspect={inspect}
+          openRecords={() => {
+            setFromList(false);
+            setSearch("");
+            show("Case records");
+          }}
+        />
       )}
       {panel && (
         <Dialog title={panel} close={close}>
@@ -908,22 +528,7 @@ export function ReviewPane({
               </button>
             </>
           )}
-          {panel === "API" && result && (
-            <>
-              <b>POST /api/context-war</b>
-              <p>Send the packet as application/json. No sign-in required.</p>
-              <h3>Response</h3>
-              <Json
-                value={pretty({
-                  case_id: result.case_id,
-                  decision: result.decision,
-                  evidence: result.evidence,
-                })}
-              />
-              <h3>Request</h3>
-              <Json value={pretty(packet)} />
-            </>
-          )}
+          {panel === "API" && <ApiExample snapshot={snapshot} />}
           {panel === "Case records" && (
             <>
               <input
