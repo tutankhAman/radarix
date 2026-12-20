@@ -31,9 +31,9 @@ async function policy(rows: Row[]) {
  @page{size:A4;margin:0}
  *{box-sizing:border-box}
  body{margin:0;background:white;color:#172a30;font-family:Arial,sans-serif;font-size:11pt;line-height:1.42}
- header{position:relative;background:#103732;color:white;padding:31pt 39pt 25pt;border-top:6pt solid #c1e884;overflow:hidden}
- header::after{content:"";position:absolute;top:-65pt;right:-35pt;width:145pt;height:145pt;border-radius:50%;border:1pt solid #75a38c;box-shadow:0 0 0 12pt #103732,0 0 0 13pt #568974,0 0 0 25pt #103732,0 0 0 26pt #396d5a}
- small{font:bold 8.6pt Arial;letter-spacing:1.4pt;color:#d8f4af}
+ header{position:static;background:#103732;color:white;padding:31pt 39pt 25pt;border-top:6pt solid #c1e884;overflow:hidden}
+ header::after{content:"";position:absolute;top:-65pt;right:0pt;width:145pt;height:145pt;border-radius:50%;border:1pt solid #75a38c;box-shadow:0 0 0 12pt #103732,0 0 0 13pt #568974,0 0 0 25pt #103732,0 0 0 26pt #396d5a}
+ small{font:bold 8.6pt Arial;letter-spacing:normal;color:#d8f4af}
  h1{font:normal 32pt Georgia,serif;margin:13pt 0 6pt;letter-spacing:-.9pt}
  main{padding:12pt 38pt 0}
  article{padding:18pt 10pt 18pt 43pt;text-indent:-33pt;border-bottom:.65pt solid #d9e4de;break-inside:avoid}
@@ -72,7 +72,7 @@ function register(rows: Row[]) {
       }
       const index = text.indexOf(i >= 2 && i < 6 ? ":" : ".") + 1;
       const tint = id === "R4" ? "EAF6EE" : i % 2 ? "F4F7F6" : "FFFFFF";
-      return `<w:p><w:pPr><w:keepLines/><w:shd w:val="clear" w:fill="${tint}"/><w:tabs><w:tab w:val="left" w:pos="840"/></w:tabs><w:spacing w:before="220" w:after="220" w:line="360" w:lineRule="exact"/><w:ind w:left="840" w:hanging="780"/></w:pPr>${run(`[${id}]`, 19, "006551", true)}<w:r><w:tab/></w:r>${run(text.slice(0, index), 21, "103732", true)}${run(text.slice(index), 21, "203436")}</w:p>`;
+      return `<w:p><w:pPr><w:keepLines/><w:shd w:val="clear" w:fill="${tint}"/><w:spacing w:before="220" w:after="220" w:line="360" w:lineRule="exact"/><w:ind w:left="840" w:hanging="780"/></w:pPr>${run(`[${id}]`, 19, "006551", true)}<w:r><w:tab/></w:r>${run(text.slice(0, index), 21, "103732", true)}${run(text.slice(index), 21, "203436")}</w:p>`;
     })
     .join("");
   const root = "http://schemas.openxmlformats.org";
