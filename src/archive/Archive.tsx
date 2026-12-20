@@ -138,11 +138,14 @@ function Review({
     save(String(data.get("year")), evidence);
   }
   return (
-    <div className="min-w-0 [&_p]:text-[#50625c]">
+    <div className="min-w-0 rounded-[24px] border border-[#e5e9ec] bg-white p-5 sm:p-7 [&_p]:text-[#50625c]">
       <h1 className={headingClass}>Review</h1>
       {!run.reviewQueue.length && <p>No records held in this run.</p>}
       {run.reviewQueue.map((row) => (
-        <div key={row.key}>
+        <div
+          key={row.key}
+          className="border-t border-[#e5e9ec] py-4 first-of-type:border-none first-of-type:pt-0"
+        >
           <h2 className="mb-2 text-[19px] font-semibold tracking-tight">
             {row.question}
           </h2>
@@ -168,7 +171,7 @@ function Review({
             run.archiveStatus === "saved" &&
             !run.parentRunId ? (
             <form
-              className="mt-4 grid max-w-[600px] gap-3.5 text-sm [&_label]:font-semibold"
+              className="mt-2 grid gap-3 text-sm [&_label]:font-semibold"
               onSubmit={send}
             >
               <label>
@@ -192,7 +195,7 @@ function Review({
                   className={field}
                   required
                   name="evidence"
-                  rows={3}
+                  rows={2}
                   minLength={8}
                   maxLength={500}
                   aria-describedby="ar-guide"
@@ -253,6 +256,7 @@ export function Archive() {
   });
   function navigate(section: View, item: Item | "json" | null = null) {
     navigation.push({ view: section, sheet: item, reply, baseline, original });
+    if (!item && section !== view) window.scrollTo(0, 0);
     setView(section);
     setSheet(item);
   }
@@ -643,32 +647,45 @@ export function Archive() {
         )}
         <div id="ar-content" tabIndex={-1}>
           {view === "History" ? (
-            <div className="mx-auto mt-9 max-w-[960px] text-[#172724] [&_p]:text-[#50625c]">
-              <h1 className={headingClass}>History</h1>
-              <p>
-                Saved runs opened in this tab. Reopening a result uses no
-                workflow credits.
-              </p>
+            <div className="mx-auto mt-3 max-w-[960px] text-[#172724]">
+              <div className="rounded-[24px] bg-[linear-gradient(100deg,#ffffffd9,#ffffff52),url('/radarix-mist.webp')] bg-cover p-6 sm:p-8">
+                <h1 className={headingClass}>History</h1>
+                <p>
+                  Saved runs opened in this tab. Reopening a result uses no
+                  workflow credits.
+                </p>
+              </div>
               {entries.map((entry) => (
                 <button
-                  className="mt-3 grid w-full cursor-pointer grid-cols-1 gap-2 rounded-lg border border-[#d7ded8] bg-white p-4 text-left text-[15px] text-[#006556] enabled:hover:bg-[#e1f2ec] sm:grid-cols-2 [&_span]:text-[#50625c]"
+                  className="mt-3 grid w-full cursor-pointer grid-cols-1 gap-2 rounded-[20px] border border-[#e5e9ec] bg-white p-5 text-left text-sm enabled:hover:border-[#9ec8c2] sm:grid-cols-2 sm:p-6 [&_span]:text-[#50625c]"
                   key={entry.runId}
                   type="button"
                   onClick={() => open(entry.runId)}
                 >
-                  <strong>
-                    {entry.caseId} ·{" "}
-                    {entry.parentRunId ? "Revised" : "Original"}
+                  <strong className="text-base tracking-tight">
+                    {names[entry.caseId as keyof typeof names] ?? entry.caseId}{" "}
+                    · {entry.parentRunId ? "Revised" : "Original"}
                   </strong>
                   <span>
-                    {entry.profileId} · {entry.status} · {entry.count}{" "}
-                    shortlisted
+                    {entry.profileId.replace("class-", "Class of ")} ·{" "}
+                    {entry.status} · {entry.count} shortlisted
                   </span>
                   <span>Opened {local(entry.opened)}</span>
-                  <code>{entry.runId}</code>
+                  <code className="text-xs text-[#526360]">{entry.runId}</code>
                 </button>
               ))}
-              {!entries.length && <p>There are no saved runs yet.</p>}
+              {!entries.length && (
+                <p className="mt-4 rounded-[20px] border border-[#e5e9ec] bg-white p-6">
+                  There are no saved runs yet.{" "}
+                  <button
+                    className={action}
+                    type="button"
+                    onClick={() => navigate("Briefing")}
+                  >
+                    Choose a scenario →
+                  </button>
+                </p>
+              )}
             </div>
           ) : (
             run && (
@@ -681,7 +698,9 @@ export function Archive() {
                   />
                 )}
                 <Changes run={run} original={original} open={open} />
-                <div className="mt-5 grid grid-cols-1 items-start gap-6 sm:mt-9 min-[960px]:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[208px_minmax(0,1fr)_30%]">
+                <div
+                  className={`mt-4 grid grid-cols-1 items-start gap-4 ${view === "Briefing" ? "min-[960px]:grid-cols-[minmax(0,1fr)_340px]" : "mx-auto max-w-[780px]"}`}
+                >
                   <Feeds run={run} />
                   {view === "Briefing" ? (
                     <Briefing
