@@ -117,24 +117,56 @@ test("read a scanned PDF and a standalone photo, leaving digital text on the dev
       },
     });
   });
-  await page
-    .getByLabel("Review files")
-    .setInputFiles([
-      ...["scan.pdf", "transcript.docx"].map((name) => ({
-        name,
-        mimeType: "application/octet-stream",
-        buffer: readFileSync(fixture(name)),
-      })),
-      {
-        name: "photo.png",
-        mimeType: "image/png",
-        buffer: await page.screenshot(),
-      },
-    ]);
+  await page.getByLabel("Review files").setInputFiles([
+    ...["scan.pdf", "transcript.docx"].map((name) => ({
+      name,
+      mimeType: "application/octet-stream",
+      buffer: readFileSync(fixture(name)),
+    })),
+    {
+      name: "photo.png",
+      mimeType: "image/png",
+      buffer: await page.screenshot(),
+    },
+  ]);
   await expect(page.getByLabel("Record ID 3")).toHaveValue("E1");
   await expect(page.getByLabel("Record ID 1")).toHaveValue("P1");
   await expect(page.getByLabel("Question", { exact: true })).toHaveValue(
     "Does Asha qualify for the Nexa drive?",
   );
   expect(calls).toBe(2);
+});
+
+test("a large case can finish without a judge request or the former case limit", async ({
+  page,
+}) => {
+  let requests = 0;
+  await page.route("**/api/context-war?explain=1", (route) => {
+    requests++;
+    return route.abort();
+  });
+  const large = {
+    case_id: "BIG",
+    question: "Does Asha qualify for the Nexa drive?",
+    documents: [
+      { id: "P", text: "Nexa drive policy (final): minimum CGPA 7.0." },
+      { id: "G", text: "Official transcript, Asha: CGPA 7.2." },
+      ...Array.from({ length: 104 }, (_, i) => ({
+        id: `Extra${i}`,
+        text: `Campus newsletter: ${"Other events. ".repeat(390)}`,
+      })),
+    ],
+  };
+  await page.getByLabel("Review files").setInputFiles({
+    name: "large.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(large)),
+  });
+  await page
+    .getByRole("button", { name: "Evaluate case", exact: true })
+    .click();
+  await expect(page.getByTestId("verdict")).toHaveText("Eligible", {
+    timeout: 12000,
+  });
+  expect(requests).toBe(0);
 });

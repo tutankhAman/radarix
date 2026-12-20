@@ -86,10 +86,46 @@ export async function evaluate(
   packet: Packet,
   signal: AbortSignal,
 ): Promise<Review> {
+  signal.throwIfAborted();
+  const body = JSON.stringify(packet);
+  // Keep unusually large packets off the public judge endpoint and the main thread.
+  if (packet.documents.length > 100 || new Blob([body]).size > 512 * 1024) {
+    return new Promise<Review>((resolve, reject) => {
+      const worker = new Worker(new URL("./large-review.ts", import.meta.url), {
+        type: "module",
+      });
+      const stop = () => {
+        worker.terminate();
+        signal.removeEventListener("abort", cancel);
+      };
+      const cancel = () => {
+        stop();
+        reject(signal.reason);
+      };
+      signal.addEventListener("abort", cancel, { once: true });
+      worker.onmessage = ({ data }) => {
+        stop();
+        if (data) resolve(data);
+        else
+          reject(
+            Error("Could not verify this packet. Check the records and retry."),
+          );
+      };
+      worker.onerror = () => {
+        stop();
+        reject(
+          Error(
+            "Could not analyze this packet on this device. Try a smaller file.",
+          ),
+        );
+      };
+      worker.postMessage(packet);
+    });
+  }
   const response = await fetch("/api/context-war?explain=1", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(packet),
+    body,
     signal: AbortSignal.any([signal, AbortSignal.timeout(22000)]),
   });
   const data = await response.json();

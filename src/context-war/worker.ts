@@ -1,8 +1,5 @@
+import { analyze } from "./analyze";
 import { examples } from "./examples";
-import { extract } from "./extract";
-import { prove } from "./proof";
-import { explain, verify } from "./proof/inspect";
-import { guardGaps, refine } from "./semantic";
 import { packetSchema } from "./types";
 import { readImage } from "./vision";
 
@@ -58,28 +55,13 @@ export default {
         400,
       );
     }
-    const local = extract(parsed.data);
-    const { input: enriched, engine } = await refine(
-      local,
+    const detailed = searchParams.get("explain") === "1";
+    const result = await analyze(
+      parsed.data,
       env?.MODEL_API_KEY ?? "",
+      detailed,
     );
-    const inputRecords = guardGaps(enriched);
-    const additions = new Map(
-      inputRecords.records
-        .filter((r, i) => r !== local.records[i])
-        .map((r) => [r.id, r]),
-    );
-    const result = prove(inputRecords);
-    const { case_id, decision, evidence } = result;
-    const verification = verify(inputRecords, result);
-    const known = new Set(parsed.data.documents.map((d) => d.id));
-    if (
-      (!verification.valid && decision !== "insufficient_info") ||
-      evidence.length < 1 ||
-      evidence.length > 5 ||
-      new Set(evidence).size !== evidence.length ||
-      evidence.some((id) => !known.has(id))
-    )
+    if (!result)
       return json(
         {
           error:
@@ -87,42 +69,7 @@ export default {
         },
         422,
       );
-    if (searchParams.get("explain") !== "1")
-      return json({ case_id, decision, evidence });
-    // Re-extract each reduced packet so that links and superseded facts
-    // are resolved independently after the referenced record disappears.
-    const audit =
-      parsed.data.documents.length === 1
-        ? []
-        : evidence.map((id) => {
-            const trial = extract({
-              ...parsed.data,
-              documents: parsed.data.documents.filter((d) => d.id !== id),
-            });
-            // Retain only validated values from unchanged, still authoritative
-            // records. Re-resolve references instead of reusing the full answer.
-            trial.records = trial.records.map((r) => {
-              const extra = additions.get(r.id);
-              return extra?.kind === r.kind &&
-                r.supersedes.join() === extra.supersedes.join()
-                ? extra
-                : r;
-            });
-            const alternate = prove(trial);
-            const policyPresent = trial.records.some(
-              (r) => r.kind === "final" || r.kind === "draft",
-            );
-            return {
-              id,
-              decision: alternate.decision,
-              summary: alternate.summary,
-              evidence: policyPresent ? alternate.evidence : [],
-            };
-          });
-    return json({
-      ...explain(inputRecords, result, verification),
-      engine,
-      audit,
-    });
+    const { case_id, decision, evidence } = result;
+    return json(detailed ? result : { case_id, decision, evidence });
   },
 };
