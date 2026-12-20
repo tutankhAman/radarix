@@ -98,3 +98,30 @@ it("leaves both pickers blank if the records are unnamed", () => {
     ),
   ).toEqual({ students: [], drives: [] });
 });
+
+it("handles possessive headings and parenthetical student labels", () => {
+  expect(
+    read(
+      "Transcript of Neel Sharma: CGPA 7.8.",
+      "Official transcript (Asha): CGPA 7.7.",
+      "Exam cell record for José D'Souza: No active backlogs.",
+      "Priya Das's official transcript: CGPA 7.5.",
+      "Nexa Labs’ final policy: minimum CGPA of 7.",
+    ),
+  ).toEqual({
+    students: ["Neel Sharma", "Asha", "José D'Souza", "Priya Das"],
+    drives: ["Nexa Labs"],
+  });
+});
+it("does not promote administrative terms to names", () => {
+  expect(
+    read(
+      "Official transcript: Grade Point Average 7.3.",
+      "Registrar: This record is pending.",
+      "Official correction to R1: New CGPA 7.2.",
+      "Exam cell: Backlog status unknown.",
+      "Final policy: Eligible candidates must have a 7 CGPA.",
+      "Campus placement drive policy (final): Minimum CGPA 7.0.",
+    ),
+  ).toEqual({ students: [], drives: [] });
+});
