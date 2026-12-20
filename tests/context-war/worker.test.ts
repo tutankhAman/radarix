@@ -66,3 +66,22 @@ test("frontend can retrieve all demo packets", async () => {
   );
   expect(await res.json()).toEqual(examples);
 });
+test("audit each citation against the rest of the packet without changing the judge answer", async () => {
+  const res = await post(
+    {
+      ...sample,
+      documents: [
+        ...sample.documents,
+        { id: "Z", text: "Official transcript, Asha: CGPA 7.4." },
+      ],
+    },
+    "?explain=1",
+  );
+  expect(await res.json()).toMatchObject({
+    audit: [
+      { id: "D1", decision: "insufficient_info", evidence: ["D2"] },
+      { id: "D3", decision: "eligible", evidence: ["D1", "Z", "D5"] },
+      { id: "D5", decision: "insufficient_info", evidence: ["D1"] },
+    ],
+  });
+});

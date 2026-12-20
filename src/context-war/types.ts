@@ -33,6 +33,12 @@ export type Answer = {
   evidence: string[];
 };
 export type Review = Answer & {
+  audit?: {
+    id: string;
+    decision: Decision;
+    evidence: string[];
+    summary: string;
+  }[];
   summary: string;
   checks: {
     label: string;

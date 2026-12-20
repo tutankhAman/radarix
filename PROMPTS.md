@@ -28,3 +28,7 @@ Browser prompt: “All 4 Playwright tests failed after closing Inspect D3, focus
 Asked the proof agent to author “25-35 realistic distinct packets covering full published rules, varied common wording and names” without running the parser. It had seen earlier code, so this is a team evaluation, not a blind benchmark. We ran 30 labeled packets and 30 shuffled, padded versions in batches of five against the first live Worker. 60/60 earned full points. These are the same underlying 30 scenarios.
 
 The first dialog fix passed Chromium but failed WebKit. Explicit focus on the trigger repaired keyboard return. A separate simulated 503 revealed that Retry opened Asha instead of Mira. The UI now keeps the failed packet.
+
+## 18:34 IST · evidence audit
+
+Prompt: “use the FULL packet minus one cited record in each trial. This lets alternative proof surface.” A new failing API test includes an alternate transcript. The explanation route now reruns extraction and proof separately for each removal. The compact API stays unchanged. All 37 tests passed, including substitution of the backup transcript.

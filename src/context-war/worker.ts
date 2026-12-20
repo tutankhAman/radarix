@@ -64,10 +64,29 @@ export default {
         },
         422,
       );
-    return json(
-      searchParams.get("explain") === "1"
-        ? result
-        : { case_id, decision, evidence },
-    );
+    if (searchParams.get("explain") !== "1")
+      return json({ case_id, decision, evidence });
+    // Re-extract each reduced packet so that links and superseded facts
+    // are resolved independently after the referenced record disappears.
+    const audit =
+      parsed.data.documents.length === 1
+        ? []
+        : evidence.map((id) => {
+            const trial = extract({
+              ...parsed.data,
+              documents: parsed.data.documents.filter((d) => d.id !== id),
+            });
+            const alternate = prove(trial);
+            const policyPresent = trial.records.some(
+              (r) => r.kind === "final" || r.kind === "draft",
+            );
+            return {
+              id,
+              decision: alternate.decision,
+              summary: alternate.summary,
+              evidence: policyPresent ? alternate.evidence : [],
+            };
+          });
+    return json({ ...result, audit });
   },
 };
