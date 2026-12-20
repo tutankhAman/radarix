@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { action, field, label, primary } from "../archive/styles";
+import { Credentials } from "./Credentials";
+import { action, back, Flow, field, label, primary } from "./Flow";
 import {
   fields,
   kinds,
@@ -22,8 +23,8 @@ function Choices<T extends string>({
   change: (next: T[]) => void;
 }) {
   return (
-    <fieldset>
-      <legend className="mb-2 font-semibold">{title}</legend>
+    <fieldset className="min-w-0">
+      <legend className={`${label} mb-3`}>{title}</legend>
       <div className="flex flex-wrap gap-2">
         {values.map((value) => {
           const active = selected.includes(value);
@@ -32,7 +33,7 @@ function Choices<T extends string>({
               key={value}
               type="button"
               aria-pressed={active}
-              className="min-h-11 max-w-full cursor-pointer rounded-full wrap-anywhere border border-[#a3b9b1] bg-white px-4 text-sm font-medium hover:bg-[#eef6f2] aria-pressed:border-[#006556] aria-pressed:bg-[#006556] aria-pressed:text-white"
+              className="min-h-9 max-w-full cursor-pointer rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-sm wrap-anywhere text-neutral-600 transition-colors aria-pressed:hover:border-neutral-950 hover:border-neutral-400 hover:bg-neutral-50 aria-pressed:border-neutral-950 aria-pressed:text-neutral-950 pointer-coarse:min-h-11"
               onClick={() =>
                 change(
                   active
@@ -41,7 +42,6 @@ function Choices<T extends string>({
                 )
               }
             >
-              {active && <span aria-hidden="true">✓ </span>}
               {value}
             </button>
           );
@@ -70,6 +70,7 @@ export function Setup({
   cancel: () => void;
   finish: (profile: Profile) => void;
 }) {
+  const [login, showLogin] = useState(false);
   const [step, setStep] = useState(0);
   const [draft, set] = useState(initial);
   const [extra, setExtra] = useState("");
@@ -97,33 +98,19 @@ export function Setup({
     show("");
     return true;
   }
+  if (login)
+    return <Credentials create={false} cancel={() => showLogin(false)} />;
   return (
-    <main className="mx-auto w-full max-w-[740px] px-5 pt-7 pb-14 sm:pt-12">
-      <div className="mb-8 flex items-center justify-between">
-        <ol className="flex items-center gap-2 text-sm font-semibold text-[#51655d] sm:gap-5">
-          {steps.map((text, i) => (
-            <li
-              key={text}
-              aria-current={i === step ? "step" : undefined}
-              className="flex items-center gap-2 aria-current:text-[#006556]"
-            >
-              <span
-                className={`grid size-8 place-items-center rounded-full ${i <= step ? "bg-[#006556] text-white" : "bg-[#e4ebe6]"}`}
-              >
-                {i < step ? "✓" : i + 1}
-              </span>
-              <span className={step === i ? "" : "sr-only sm:not-sr-only"}>
-                {text}
-              </span>
-            </li>
-          ))}
-        </ol>
-        <button type="button" className={action} onClick={cancel}>
-          Cancel
-        </button>
-      </div>
+    <Flow
+      step={step + 1}
+      login={() => {
+        showLogin(true);
+        window.scrollTo(0, 0);
+      }}
+      sample={sample}
+    >
       <form
-        className="grid min-w-0 gap-6"
+        className="grid min-w-0 grid-cols-1 gap-8"
         onSubmit={(e) => {
           e.preventDefault();
           if (step === 1 && !add()) return;
@@ -137,12 +124,7 @@ export function Setup({
         }}
       >
         <div>
-          <h1
-            key={step}
-            ref={focusStep}
-            tabIndex={-1}
-            className="text-[clamp(30px,5vw,44px)] leading-tight font-semibold tracking-[-.045em] outline-none"
-          >
+          <h1 key={step} ref={focusStep} tabIndex={-1} className="outline-none">
             {
               [
                 "A little about you",
@@ -151,19 +133,19 @@ export function Setup({
               ][step]
             }
           </h1>
-          <p className="mt-2 text-[#50625c]">
+          <p>
             {
               [
                 "Only your graduation year is required. Sign out before leaving a shared device.",
-                "Pick as many as you like. Leave a category blank to stay open to all options.",
-                "Check your details before we curate your synthetic shortlist.",
+                "Choose as many as you like. Leave a category blank to see all options.",
+                "Check your details before we personalize your shortlist.",
               ][step]
             }
           </p>
         </div>
         {step === 0 && (
-          <div className="grid gap-5 rounded-2xl border border-[#d7ded8] bg-white p-5 font-medium sm:grid-cols-2 sm:p-7">
-            <label>
+          <div className="grid grid-cols-1 gap-5">
+            <label className={label}>
               First name
               <input
                 className={field}
@@ -174,7 +156,7 @@ export function Setup({
                 onChange={(e) => set({ ...draft, name: e.target.value })}
               />
             </label>
-            <label>
+            <label className={label}>
               Graduation year
               <select
                 className={field}
@@ -188,7 +170,7 @@ export function Setup({
                 ))}
               </select>
             </label>
-            <label>
+            <label className={label}>
               Field of study
               <select
                 className={field}
@@ -203,7 +185,7 @@ export function Setup({
                 ))}
               </select>
             </label>
-            <label>
+            <label className={label}>
               City
               <input
                 className={field}
@@ -264,7 +246,7 @@ export function Setup({
                   set({ ...draft, skills });
                 }}
               />
-              <div className="mt-3 flex gap-2">
+              <div className="mt-2 flex items-end gap-2">
                 <input
                   type="text"
                   aria-label="Add a skill"
@@ -280,17 +262,25 @@ export function Setup({
                     }
                   }}
                 />
-                <button type="button" className={action} onClick={add}>
+                <button
+                  type="button"
+                  className={`${action} min-h-11 px-2`}
+                  onClick={add}
+                >
                   Add
                 </button>
               </div>
-              {error && <p role="alert">{error}</p>}
+              {error && (
+                <p className="mt-2 text-sm text-red-700" role="alert">
+                  {error}
+                </p>
+              )}
             </div>
           </>
         )}
         {step === 2 && (
           <>
-            <div className="divide-y divide-[#d7ded8] rounded-2xl border border-[#d7ded8] bg-white px-5 sm:px-7">
+            <div className="divide-y divide-dashed divide-neutral-200">
               {[
                 [
                   [
@@ -314,14 +304,16 @@ export function Setup({
               ].map((lines, i) => (
                 <div
                   key={steps[i]}
-                  className="flex items-start justify-between gap-2 py-5"
+                  className="flex items-start justify-between gap-3 py-5 first:pt-0 last:pb-0"
                 >
                   <div className="min-w-0 wrap-anywhere">
                     <h2 className={label}>{steps[i]}</h2>
                     {lines.map((line, index) => (
                       <p
-                        className="mt-2"
-                        key={["Types", "Roles", "Work", "Skills"][index]}
+                        className="mt-1.5 text-sm leading-relaxed text-neutral-600"
+                        key={
+                          ["Types", "Roles", "Work", "Skills", "Region"][index]
+                        }
                       >
                         {line}
                       </p>
@@ -338,7 +330,7 @@ export function Setup({
                 </div>
               ))}
             </div>
-            <p className="text-sm text-[#50625c]">
+            <p className="text-sm leading-relaxed text-neutral-600">
               {sample
                 ? "This sample stays in this tab."
                 : "Radarix saves your profile on the server for 30 days after each save. Sign in on another device to use it there. Reset profile deletes these preferences."}{" "}
@@ -350,9 +342,9 @@ export function Setup({
         )}
         <div className="flex items-center justify-between gap-3">
           <button
-            className={action}
+            className={back}
             type="button"
-            onClick={() => (step ? move(step - 1) : cancel)}
+            onClick={() => (step ? move(step - 1) : cancel())}
           >
             Back
           </button>
@@ -361,11 +353,10 @@ export function Setup({
               ? "Continue"
               : editing
                 ? "Save changes"
-                : "Launch my radar"}{" "}
-            <span aria-hidden="true"> →</span>
+                : "Launch my radar"}
           </button>
         </div>
       </form>
-    </main>
+    </Flow>
   );
 }

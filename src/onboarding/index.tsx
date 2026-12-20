@@ -1,8 +1,7 @@
 import { useRef, useState } from "react";
 import { call } from "../archive/api";
 import { Live } from "../archive/Live";
-import { action, primary, warning } from "../archive/styles";
-import { Brand } from "../Brand";
+import { warning } from "../archive/styles";
 import type { Progress } from "../lib/live";
 import {
   type Account,
@@ -14,6 +13,7 @@ import {
 } from "./account";
 import { Credentials } from "./Credentials";
 import { campusIds } from "./catalog";
+import { action, JudgeLink, primary, secondary } from "./Flow";
 import { Landscape } from "./Illustration";
 import {
   blank,
@@ -174,44 +174,50 @@ function Radar({ initial }: { initial: Account }) {
       wait(false);
     }
   }
+  const inFlow = !!mode || (editing && !busy);
   return (
-    <div className="min-h-dvh bg-[#f8faf6] text-[#15372e] selection:bg-[#ceecd7]">
-      <header className="mx-auto flex min-h-20 max-w-[1240px] flex-wrap items-center justify-between gap-2 px-5 sm:px-10">
-        <div className="text-[25px]">
-          <Brand />
-        </div>
-        <nav className="flex items-center gap-1 text-sm font-semibold text-[#006556] sm:gap-5">
-          {!data?.sample &&
-            !busy &&
-            !saving &&
-            !editing &&
-            !mode &&
-            (initial.id ? (
-              <button className="py-3" type="button" onClick={logout}>
-                Sign out<span className="sr-only"> {initial.username}</span>
-              </button>
-            ) : (
-              <button
-                className="py-3"
-                type="button"
-                onClick={() => setMode("login")}
-              >
-                Sign in
-              </button>
-            ))}
-          {data && sampleStored && !editing && !busy && !saving && (
-            <a href="/discover" className="py-3 hover:underline">
-              Live discovery
-            </a>
-          )}
-          <a
-            href="/judge"
-            className="inline-flex min-h-11 items-center gap-2 hover:underline"
-          >
-            Judge evaluation <span aria-hidden="true">↗</span>
-          </a>
-        </nav>
-      </header>
+    <div
+      className={
+        inFlow || (!data && !busy)
+          ? "radar-entry flow-root min-h-dvh bg-white text-neutral-950"
+          : "min-h-dvh bg-[#f8faf6] text-[#15372e] selection:bg-[#ceecd7]"
+      }
+    >
+      {!inFlow && (
+        <header className="mx-auto flex min-h-20 max-w-[1240px] flex-wrap items-center justify-between gap-2 px-5 max-[350px]:px-3 sm:px-10">
+          <img
+            src="/radarix-logo.svg"
+            alt="Radarix"
+            width="112"
+            height="29"
+            className="w-22 max-[350px]:w-17 sm:w-28"
+          />
+          <nav className="flex flex-wrap items-center gap-3 text-neutral-700 sm:gap-6">
+            {!data?.sample &&
+              !busy &&
+              !saving &&
+              (initial.id ? (
+                <button className={action} type="button" onClick={logout}>
+                  Sign out<span className="sr-only"> {initial.username}</span>
+                </button>
+              ) : (
+                <button
+                  className={action}
+                  type="button"
+                  onClick={() => setMode("login")}
+                >
+                  Log in
+                </button>
+              ))}
+            {data && sampleStored && !editing && !busy && !saving && (
+              <a href="/discover" className="py-3 hover:underline">
+                Live discovery
+              </a>
+            )}
+            <JudgeLink />
+          </nav>
+        </header>
+      )}
       {notice && (
         <div role="alert" className={`${warning} mx-auto max-w-[740px]`}>
           {notice}
@@ -287,28 +293,20 @@ function Radar({ initial }: { initial: Account }) {
             reset={reset}
           />
         ) : (
-          <main className="mx-auto grid max-w-[1240px] items-center gap-8 px-5 pt-3 pb-10 sm:px-10 sm:pt-10 lg:min-h-[calc(100dvh-120px)] lg:grid-cols-[1fr_1fr] lg:gap-14 lg:pt-0">
-            <div className="lg:pl-4">
-              <p className="flex items-center gap-2 text-sm font-semibold tracking-wide text-[#006556]">
-                <span className="size-2 rounded-full bg-[#168362]" /> Student
-                opportunity radar
-              </p>
-              <h1 className="mt-5 text-[clamp(44px,6vw,82px)] leading-[1.01] font-semibold tracking-[-.065em]">
+          <main className="mx-auto grid max-w-[1240px] items-center gap-6 px-5 pt-10 pb-10 sm:px-10 lg:min-h-[calc(100dvh-80px)] lg:grid-cols-2 lg:gap-12 lg:pt-0 lg:pb-20">
+            <div className="mx-auto max-w-[540px] lg:mx-0">
+              <h1 className="text-[clamp(42px,6vw,76px)] leading-[1.04] font-semibold tracking-[-.03em]">
                 Find your next
-                <br />
-                <span className="font-serif font-normal tracking-[-.05em] text-[#006556] italic">
-                  opportunity.
-                </span>
+                <br /> opportunity.
               </h1>
-              <p className="mt-6 max-w-[420px] text-[17px] leading-relaxed text-[#486158] sm:text-lg">
-                Tell Radarix what you’re looking for. Get a shortlist of
-                internships, jobs and programs that fit your graduation year and
-                interests.
+              <p className="mt-6 max-w-[430px] text-base leading-relaxed text-neutral-600 sm:text-lg">
+                Get a shortlist of internships, jobs and programs that match
+                your graduation year, skills and interests.
               </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              <div className="mt-8 flex flex-wrap items-center gap-2 sm:gap-3 max-sm:[&>button]:px-3">
                 <button
                   type="button"
-                  className={`${primary} w-full sm:w-auto`}
+                  className={`${primary} gap-2`}
                   onClick={() =>
                     initial.id ? edit(true) : setMode("register")
                   }
@@ -317,21 +315,17 @@ function Radar({ initial }: { initial: Account }) {
                 </button>
                 <button
                   type="button"
-                  className={
-                    action +
-                    " w-full border border-[#96b4ab] px-4 hover:bg-[#eaf4ee] sm:w-auto"
-                  }
+                  className={secondary}
                   onClick={() => void launch(sample, true)}
                 >
                   Use sample profile
                 </button>
               </div>
-              <p className="mt-5 max-w-[410px] text-sm leading-6 text-[#50625c]">
-                Try Mira’s sample profile for the class of 2027. All listings
-                are fictional. No sign-in required.
+              <p className="mt-5 max-w-[390px] text-sm leading-relaxed text-neutral-500">
+                Try the sample without logging in. All listings are fictional.
               </p>
             </div>
-            <div className="aspect-[1.5] overflow-hidden rounded-[32px] bg-[#b6dacc] sm:aspect-[1.8] lg:aspect-square lg:rounded-[56px]">
+            <div className="mx-auto aspect-square w-full max-w-[560px]">
               <Landscape />
             </div>
           </main>
