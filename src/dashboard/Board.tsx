@@ -113,7 +113,7 @@ export function Board({
   return (
     <section
       id="opportunities"
-      className="min-w-0 scroll-mt-5 rounded-[24px] border border-[#e5e9ec] bg-white p-5 sm:px-6"
+      className="min-w-0 scroll-mt-5 max-lg:order-first rounded-[24px] border border-[#e5e9ec] bg-white p-5 sm:px-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[19px] font-semibold tracking-[-.04em]">{title}</h2>
@@ -132,33 +132,31 @@ export function Board({
           <ArrowRight size={15} />
         </button>
       </div>
-      {show && (
-        <div className="mt-3 flex flex-wrap gap-2 text-sm">
-          <label className="flex min-h-11 min-w-36 flex-1 items-center gap-2 rounded-xl border border-slate-200 px-3">
-            <Search size={17} />
-            <input
-              className="min-w-0 flex-1"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search roles, skills or companies"
-              aria-label="Search opportunities"
-              type="search"
-            />
-          </label>
-          <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3">
-            <SlidersHorizontal size={16} />
-            <select
-              aria-label="Filter opportunities"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value as Filter)}
-            >
-              {filters.map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-      )}
+      <div className="mt-3 flex flex-wrap gap-2 text-sm">
+        <label className="flex min-h-11 min-w-36 flex-1 items-center gap-2 rounded-xl border border-slate-200 px-3">
+          <Search size={17} />
+          <input
+            className="min-w-0 flex-1"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search roles, skills or companies"
+            aria-label="Search opportunities"
+            type="search"
+          />
+        </label>
+        <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3">
+          <SlidersHorizontal size={16} />
+          <select
+            aria-label="Filter opportunities"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value as Filter)}
+          >
+            {filters.map((v) => (
+              <option key={v}>{v}</option>
+            ))}
+          </select>
+        </label>
+      </div>
       {!items.length && (
         <p className="py-8 text-sm">
           No opportunities match this search.{" "}

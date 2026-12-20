@@ -163,7 +163,7 @@ export function Shortlist({
   ];
   const menu = [
     {
-      name: "Overview",
+      name: "Home",
       Icon: LayoutDashboard,
       click: () => {
         setFilter("All");
@@ -173,7 +173,7 @@ export function Shortlist({
       },
     },
     {
-      name: "Opportunities",
+      name: "Jobs",
       Icon: BriefcaseBusiness,
       click: () => browse("All"),
     },
@@ -182,10 +182,60 @@ export function Shortlist({
     {
       name: "Profile",
       Icon: UserRound,
-      click: () => show({ kind: "profile" }),
+      click: () => {
+        ask(false);
+        show({ kind: "profile" });
+      },
     },
   ];
-  const close = () => show(null);
+  const close = () => {
+    ask(false);
+    show(null);
+  };
+  const profileAction = (action: () => void) => () => {
+    if (panel) close();
+    action();
+  };
+  const profileActions = (
+    <>
+      {" "}
+      <div className="mt-3 flex flex-wrap text-[13px]">
+        <button className={link} onClick={profileAction(edit)} type="button">
+          Edit profile
+        </button>
+        {data.sample ? (
+          <button className={link} onClick={profileAction(reset)} type="button">
+            Exit sample
+          </button>
+        ) : (
+          <>
+            <button
+              className={link}
+              onClick={profileAction(trySample)}
+              type="button"
+            >
+              Use sample profile
+            </button>
+            <button className={link} onClick={() => ask(!forget)} type="button">
+              Reset profile
+            </button>
+          </>
+        )}
+      </div>
+      {forget && (
+        <div className="mt-2 rounded-xl bg-amber-50 p-3 text-sm">
+          Delete saved preferences and clear this shortlist? Your account stays
+          active.
+          <button className={link} type="button" onClick={profileAction(reset)}>
+            Forget profile
+          </button>
+          <button className={link} type="button" onClick={() => ask(false)}>
+            Keep profile
+          </button>
+        </div>
+      )}
+    </>
+  );
   const first = campus[0] ?? rows[0];
   const brief = (
     <>
@@ -214,7 +264,7 @@ export function Shortlist({
     >
       <nav
         aria-label="Dashboard"
-        className="flex justify-around gap-1 rounded-full border border-[#e6eaed] bg-white p-1.5 lg:sticky lg:top-4 lg:flex-col lg:items-center lg:gap-3 lg:rounded-[24px] lg:py-3"
+        className="flex justify-around gap-1 rounded-[22px] border border-[#e6eaed] bg-white p-1.5 lg:sticky lg:top-4 lg:flex-col lg:items-center lg:gap-3 lg:rounded-[24px] lg:py-3"
       >
         {menu.map(({ name, Icon, click }, i) => (
           <button
@@ -223,9 +273,12 @@ export function Shortlist({
             onClick={click}
             aria-label={name}
             title={name}
-            className={`grid size-11 cursor-pointer place-items-center rounded-full transition-colors ${(expanded ? i === 1 : i === 0) ? "bg-[#e2f59e] text-black" : "text-slate-600 hover:bg-slate-100"}`}
+            className={`grid h-12 min-w-0 flex-1 cursor-pointer place-items-center content-center gap-1 rounded-2xl transition-colors lg:size-11 lg:flex-none lg:rounded-full ${(expanded ? i === 1 : i === 0) ? "bg-[#e2f59e] text-black" : "text-slate-600 hover:bg-slate-100"}`}
           >
             <Icon size={20} strokeWidth={1.8} />
+            <span className="text-[11px] font-semibold tracking-tight lg:hidden">
+              {["Home", "Jobs", "Review", "History", "Profile"][i]}
+            </span>
           </button>
         ))}
       </nav>
@@ -256,8 +309,8 @@ export function Shortlist({
                 {profile.name ? `, ${profile.name}` : ""}.
               </h1>
               <p className="mt-2 text-sm font-medium text-[#203745]">
-                {campus.length} campus · {rows.length - campus.length} practice
-                opportunities
+                Class of {profile.year} · {campus.length} campus ·{" "}
+                {rows.length - campus.length} practice opportunities
               </p>
             </div>
             <button
@@ -282,6 +335,21 @@ export function Shortlist({
                   <Icon size={16} strokeWidth={1.8} />
                   {name}
                 </span>
+                <span className="mt-1 block text-xs text-[#47545b]">
+                  {run
+                    ? [
+                        "Campus feeds",
+                        `Class of ${profile.year}`,
+                        "Class of 2027",
+                        "All listings",
+                      ][i]
+                    : [
+                        "Your shortlist",
+                        "All preferences",
+                        "Your class",
+                        "All listings",
+                      ][i]}
+                </span>
                 <span className="mt-3 flex items-center justify-between">
                   <span className="text-[31px] leading-none font-semibold tracking-[-.06em] tabular-nums">
                     {value}
@@ -294,6 +362,23 @@ export function Shortlist({
             ))}
           </div>
         </section>
+        {run && status === "complete" && !campus.length && (
+          <div className="flex flex-wrap items-center gap-x-3 rounded-2xl bg-[#edf4ff] px-4 py-2 text-sm">
+            <p className="mr-auto">
+              The 2027 campus shortlist has no matches for your class.
+            </p>
+            <button
+              className={link}
+              type="button"
+              onClick={() => browse("Practice")}
+            >
+              Browse practice roles <ArrowRight size={16} />
+            </button>
+            <a className={link} href="/discover">
+              Find live roles <ArrowUpRight size={16} />
+            </a>
+          </div>
+        )}
         {status !== "complete" && (
           <p
             role="status"
@@ -427,45 +512,7 @@ export function Shortlist({
                   </p>
                 </div>
               </div>
-              <div className="mt-3 flex flex-wrap text-[13px]">
-                <button className={link} onClick={edit} type="button">
-                  Edit profile
-                </button>
-                {data.sample ? (
-                  <button className={link} onClick={reset} type="button">
-                    Exit sample
-                  </button>
-                ) : (
-                  <>
-                    <button className={link} onClick={trySample} type="button">
-                      Use sample profile
-                    </button>
-                    <button
-                      className={link}
-                      onClick={() => ask(!forget)}
-                      type="button"
-                    >
-                      Reset profile
-                    </button>
-                  </>
-                )}
-              </div>
-              {forget && (
-                <div className="mt-2 rounded-xl bg-amber-50 p-3 text-sm">
-                  Delete saved preferences and clear this shortlist? Your
-                  account stays active.
-                  <button className={link} type="button" onClick={reset}>
-                    Forget profile
-                  </button>
-                  <button
-                    className={link}
-                    type="button"
-                    onClick={() => ask(false)}
-                  >
-                    Keep profile
-                  </button>
-                </div>
-              )}
+              {panel?.kind !== "profile" && profileActions}
             </section>
           </aside>
         </div>
@@ -559,9 +606,7 @@ export function Shortlist({
                   .filter(Boolean)
                   .join(" · ") || "Open to all roles"}
               </p>
-              <button className={link} type="button" onClick={edit}>
-                Edit preferences <ArrowRight size={16} />
-              </button>
+              {profileActions}
             </>
           )}
         </Drawer>
