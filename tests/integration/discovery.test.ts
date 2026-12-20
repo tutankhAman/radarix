@@ -314,3 +314,27 @@ test("a disconnect after paid dispatch leaves a readable result", async () => {
   expect((await call(q.requestId)).status).toBe(200);
   expect(invoke).toHaveBeenCalledOnce();
 });
+test("an interrupted lease waiter still finishes its other shared provider write", async () => {
+  const client = new AbortController();
+  await db
+    .prepare(
+      "INSERT INTO discovery_sources(source,scope,lease,until_ms) VALUES('himalayas','india','other',?)",
+    )
+    .bind(Date.now() + 12000)
+    .run();
+  source.mockImplementationOnce(async () => {
+    client.abort();
+    await new Promise((resolve) => setTimeout(resolve, 650));
+    return batch();
+  });
+  const pending: Promise<unknown>[] = [];
+  await call(query(), owner, token, env, client.signal, {
+    waitUntil: (promise) => pending.push(promise),
+  });
+  await Promise.all(pending);
+  const saved = await db
+    .prepare("SELECT batch FROM discovery_sources WHERE source='jobicy'")
+    .first<{ batch: string | null }>();
+  expect(saved?.batch).toBeTruthy();
+  expect(invoke).not.toHaveBeenCalled();
+});

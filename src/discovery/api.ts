@@ -91,9 +91,13 @@ export async function discovery(req: Request, env: Env, path: string) {
         until = Date.parse(snapshot.validUntil);
         now = Date.parse(snapshot.observedAt);
       } else {
-        const batches = await Promise.all(
+        const loaded = await Promise.allSettled(
           sources.map((source) => load(DB, source, scope, req.signal)),
         );
+        const batches = loaded.map((outcome) => {
+          if (outcome.status === "rejected") throw outcome.reason;
+          return outcome.value;
+        });
         rows = batches.flatMap((batch) => batch.listings);
         coverage = batches.map(({ listings: _, ...meta }) => meta);
         now = Date.now();
