@@ -1,103 +1,72 @@
-# Radarix · Opportunity Radar
+# Radarix · Context War
 
-[Import Radarix Radar in Xpectrum](https://cloud.xpectrum.dev/import/JBw7X1CafH1JIjtneeam6Q) · [Open the synthetic demo](https://sprout-radar-probe.tutankhaman.workers.dev/judge) · [Inspect the workflow map](docs/workflow-map.md)
+[Open the live review](https://radarix-context-war.tutankhaman.workers.dev/) · [View the deployed commit ID](https://radarix-context-war.tutankhaman.workers.dev/api/version) · [Read the AI usage log](PROMPTS.md)
 
-Five listings arrive for the class of 2027. Only one is ready to recommend. Radarix shows which one, accounts for every other listing and keeps the original decision when a reviewer supplies missing evidence.
+**Asha’s CGPA drops from 7.2 to 6.9. Why does her backlog record disappear from the proof?** One verified failure is enough to rule her out. Radarix reads a placement packet, resolves conflicting records and shows which facts the decision depends on.
 
-**Evaluation** opens at `/judge`. The public Xpectrum import and daily Morning run use the fixed synthetic cases.
+## Try it in one minute
 
-[Set up a personal radar](https://sprout-radar-probe.tutankhaman.workers.dev/) or choose **Use sample profile** for a one-click tour. The [personal shortlist](docs/onboarding.md) combines compatible campus results with 72 clearly labeled practice listings. Sign in with a username and password to save preferences across devices. [Student accounts](docs/server-profiles.md) are optional for judges.
+1. Open **Draft vs. final policy**. Select D3 to inspect Asha’s transcript. D1, D3 and D5 prove eligibility. The draft and the senior’s message are excluded.
+2. Open **Test evidence**. Each row removes one citation and reruns the full remaining packet. Another document can sometimes prove the same thing.
+3. Select **Change one fact → Lower CGPA to 6.9 → Run again**. Compare the two verdicts. Reset, then remove D5 instead. Without evidence of the backlog count the decision becomes insufficient information.
+4. Try **Official correction** for a case with 30 records. Search for T1 in **All records** to see why it lost authority. **Conflicting grades** shows what happens when neither transcript wins.
+5. Use **Paste JSON** with any fictional case, then open **API** to copy the request and response. No account or API key required.
 
-For a larger example, choose **Campus roundup · 48 listings** in Next scenario or run `multiple-match` in Xpectrum. The [official-style feed](https://sprout-radar-probe.tutankhaman.workers.dev/api/feeds/multiple-match/A) and [community feed](https://sprout-radar-probe.tutankhaman.workers.dev/api/feeds/multiple-match/B) contain fictional data. See [how to check all seven criteria](docs/demo.md#seven-checks).
+## Judge API
 
-## Run it in Xpectrum
-
-1. Sign in to Xpectrum and import **Radarix Radar** into your workspace. The link gives you a copy of the published callable workflow. The public synthetic feeds require no team credentials. Runs can consume workspace credits.
-2. Open **Run**, enter `morning-five` in the `caseId` field and run once. Expand the final output's `result`. Check the [saved five-row output](docs/evidence/morning-five.json).
-3. Change only `caseId` to `feed-a-down`. The official feed returns HTTP 503. Check [the partial result](docs/evidence/feed-a-down.json) for the warning and the community listing that survives.
-
-The live schedule runs at **09:00 Asia/Kolkata** every day. It calls the same published decision workflow through an authenticated Worker. Its credential stays private. See the [schedule setup and timer proof](docs/canvas.md). The website opens without sign-in. Each tab keeps its own history. Anyone with the demo URL can start billable runs.
-
-## Where the five rows went
-
-The synthetic clock is fixed at 18 December 2026, 09:00 IST. Every source ID has one terminal decision.
-
-| Source | Outcome             | Evidence                                                                                           |
-| ------ | ------------------- | -------------------------------------------------------------------------------------------------- |
-| A-101  | Shortlisted, 50/100 | Northstar Labs accepts the class of 2027. The internship closes on 22 December.                    |
-| B-201  | Merged into A-101   | Both listings identify role NS-17. The official source wins.                                       |
-| A-102  | Excluded            | Deadline passed.                                                                                   |
-| A-103  | Excluded            | Kite Systems requires the class of 2028.                                                           |
-| B-202  | Held                | Graduation year is missing. A correction for 2027 creates a second recommendation in a linked run. |
-
-## Published checks
-
-Each link opens a normalized response from the published API. The [handwritten expectations](tests/oracle.ts) and [release tests](tests/release/evidence.test.ts) check the saved outputs against the local functions. All eight matched on 20 December 2026.
-
-| Input and actual output                                       | Expected result                     | Observed                                 |
-| ------------------------------------------------------------- | ----------------------------------- | ---------------------------------------- |
-| [morning-five](docs/evidence/morning-five.json)               | One recommendation and one question | A-101 and held B-202                     |
-| [class-2028](docs/evidence/class-2028.json)                   | Change only the audience            | A-103 replaces A-101                     |
-| [multiple-match](docs/evidence/multiple-match.json)           | Rank 42 distinct opportunities      | 32 ranked, 4 held, 6 excluded, 6 mirrors |
-| [missing-eligibility](docs/evidence/missing-eligibility.json) | Withhold an uncertain listing       | B-202 held                               |
-| [feed-a-down](docs/evidence/feed-a-down.json)                 | Preserve community results          | Partial, B-201 shortlisted               |
-| [feed-b-down](docs/evidence/feed-b-down.json)                 | Preserve official results           | Partial, A-101 shortlisted               |
-| [both-down](docs/evidence/both-down.json)                     | Report an outage                    | Unavailable, two errors                  |
-| [empty](docs/evidence/empty.json)                             | Distinguish valid empty feeds       | Complete, zero rows                      |
-
-## Edit the UI
+Use the public endpoint directly. This example reproduces the organizer’s short packet.
 
 ```sh
-bun install --frozen-lockfile
-bun run dev
+curl -sS https://radarix-context-war.tutankhaman.workers.dev/api/context-war \
+  -H 'Content-Type: application/json' \
+  --data-binary @- <<'JSON'
+{
+  "case_id": "CW-001",
+  "question": "Does Asha qualify for the Nexa drive?",
+  "documents": [
+    {"id":"D1","text":"Nexa drive policy (final): CGPA of at least 7.0 and zero active backlogs."},
+    {"id":"D2","text":"Nexa drive policy (draft): CGPA of at least 7.5."},
+    {"id":"D3","text":"Official transcript, Asha: CGPA 7.2."},
+    {"id":"D4","text":"Message from a senior: Nexa now needs a CGPA of 8.0."},
+    {"id":"D5","text":"Exam cell record, Asha: no active backlogs."}
+  ]
+}
+JSON
 ```
 
-Open `http://localhost:5173/` for [onboarding](src/onboarding/index.tsx), `http://localhost:5173/judge` for Evaluation or `http://localhost:5173/discover` for Live discovery. Edit [Archive.tsx](src/archive/Archive.tsx) or [the discovery page](src/discovery/ui/index.tsx). Vite refreshes React and Tailwind on save.
+```json
+{ "case_id": "CW-001", "decision": "eligible", "evidence": ["D1", "D3", "D5"] }
+```
 
-The dev server forwards `/api/` requests to the live demo. Starting Vite and editing components require no credentials. Searches and AI checks use real services and can spend credits.
+- `POST /api/context-war` accepts a nonempty string ID, question and 1–100 documents with unique nonempty string IDs and nonempty text. Real judging packets have 30 records. Responses preserve the case ID and contain 1–5 distinct original evidence IDs. Decisions are `eligible`, `ineligible` or `insufficient_info`.
+- Add `?explain=1` for the same decision with requirement checks, source excerpts, exclusion reasons and removal trials. `GET /api/examples` serves the three sample packets.
+- Invalid JSON, fields or duplicate IDs return HTTP 400. The body limit is 512 KiB. Oversized requests return 413. An invalid internal citation set returns 422. Errors contain an `error` message.
 
-For a local API, follow the [local account setup](docs/server-profiles.md#local-worker-setup), then run `bun run build && bun run preview` in one terminal and `bun run dev --mode worker` in a second. This uses Wrangler on port 8787 with local bindings. Protected workflows require their own configuration.
+## How the proof works
 
-## Reproduce locally
+[Extraction](src/context-war/extract/index.ts) scopes records to the student and drive. The [proof engine](src/context-war/proof/index.ts) applies corrections by field and amendments by clause. A draft alone cannot decide the case. Equal-authority values matter only if they straddle the cutoff.
 
-Use Bun 1.4.4 and Node 24. The local checks require no paid keys.
+For a rejection, Radarix picks one proven disqualifier. For a gap it cites the relevant policy and any explicit pending notice. For a conflict it includes both sources. To prove eligibility it searches combinations of records within the five-ID budget, so a single joint transcript can replace several individual records. The [Worker](src/context-war/worker.ts) checks the final IDs and serves both the judge and the interface.
+
+**Limits.** This is a deterministic English-language agent. AI assisted development and testing. Inference runs inside the Worker without model calls, storage of submitted packets or Xpectrum credentials. Use fictional data only. Unusual wording, ambiguous names, multiple competing final policies, unfamiliar criteria and nested exceptions can be misread. If a complete eligible proof cannot fit five IDs, the review flags insufficient information. The challenge assumes a relevant policy or draft exists. With neither, the fallback cites one available record and asks for review.
+
+## Reproduce the checks
+
+Use Bun 1.4.4 and a current Node installation.
 
 ```sh
+git clone --branch codex/context-war --single-branch https://github.com/tutankhAman/sprout.git
+cd sprout
 bun install --frozen-lockfile
-bun run lint
-bun run typecheck
-bun run test:unit
-bun run test:rubric
-bun run benchmark:feeds
-bun run build:nodes
-bun run test:nodes
-bun run test:integration
-bun run build
 bunx playwright install chromium webkit
-bun run test:e2e
+bun run cw:check
+bun run cw:preview
 ```
 
-Use the [rehearsal guide](docs/demo.md) for live verification, failure recovery and timing. Never put a workflow key into the browser. The [versioned manifest](workflows/manifest.json) pins compiled JavaScript and describes inputs, outputs and failure paths.
+The local review runs at `http://127.0.0.1:8795`. Stop preview before running the full check again. To grade the live deployment, run `CW_URL=https://radarix-context-war.tutankhaman.workers.dev bun run cw:score`. Substitute `cw:e2e` to run the browser suite against that URL.
 
-## Build journal
+On 20 December 2026, 109 local checks and 12 live browser tests passed. The live API earned full credit on [30 team-labeled cases](tests/context-war/holdout.ts) and 30 shuffled variants padded to 30 records. [Scoring](tests/context-war/score.ts) uses the best accepted evidence set and counts verdict points independently. The [runner](scripts/context-war.ts) sends five requests at a time. The two variants of each case share a label. These results measure our fixtures only. The organizers’ hidden tests remain unknown.
 
-| Milestone                                                          | Engineering decision and evidence                                                                           |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| [1 · Platform proof](https://github.com/tutankhAman/sprout/pull/1) | [Verify the form, timer and protected proxy](docs/bootstrap.md) before adding rules.                        |
-| [2 · Feeds](https://github.com/tutankhAman/sprout/pull/2)          | [Preserve provenance](docs/feeds.md) through normalization and duplicate resolution.                        |
-| [3 · Decisions](https://github.com/tutankhAman/sprout/pull/3)      | [Check deadlines and eligibility before scoring](docs/decisions.md). Keep uncertain records out of ranking. |
-| [4 · Archive](https://github.com/tutankhAman/sprout/pull/4)        | [Deduplicate daily calls](docs/canvas.md) and keep immutable, session-scoped review history.                |
-| [5 · Briefing](https://github.com/tutankhAman/sprout/pull/5)       | [Stream completed stages](docs/briefing.md). A dropped connection offers a read-only lookup.                |
-| 6 · Release                                                        | [Run evidence and reproduction](docs/demo.md) cover all eight public cases.                                 |
+## Pre-built disclosure
 
-## Separate experiments outside the hackathon demo
-
-**[Live discovery](https://sprout-radar-probe.tutankhaman.workers.dev/discover)** is a separate manual search. Choose India or worldwide remote and select **Discover**. Jobicy and Himalayas supply real postings. Open **Source evidence** to inspect graduation years, requirements and application dates from the board description. Xpectrum ranks confirmed matches and lists what you still need to check for other leads. See [sources, limits and private workflow setup](docs/discovery.md).
-
-**[AI profile fit](docs/fit.md)** lets you choose a Jobicy role for an on-demand check through Xpectrum and Meta Muse Ember. Expand **AI evidence** to see the wording behind each match. Profile edits and saved checks are free.
-
-## Scope and prior work
-
-The [competition brief](https://www.klymb.ai/hackathons/xpectrum-workflows#problems) describes two snapshots and a student profile. The official evaluation files were unavailable. These examples use synthetic records, sample URLs and provisional scoring. Evaluation uses no real listings or student data. Discovery uses public job boards and can personalize results with saved preferences. The digest uses a template to preserve facts and ordering. The synthetic Radar runs used zero model tokens. The separate, optional Fit workflow uses Meta model tokens. The local rubric is a development check, not an official score.
-
-[BRB](https://github.com/parazeeknova/brb) informed the adapter and URL normalization design. No BRB code, ranking logic or prebuilt workflow was imported. We built the fixtures, workflow functions, interface and tests for Radarix with Codex and Pstack. The project uses Xpectrum, Cloudflare Workers and D1, Bun, TypeScript, React, Tailwind, Vite, Drizzle, Zod, Biome, Vitest, Miniflare, Playwright, axe and GitHub Actions. See [package versions](package.json) and the [lockfile](bun.lock).
+This branch builds on Radarix Opportunity Radar at [aad2a5f](https://github.com/tutankhAman/sprout/tree/aad2a5fe1e98fda8a794311a37e013e839ee16cc). We reused the repository, radar mark, mist artwork, DM Sans, design conventions, React/Vite setup, Cloudflare tooling and testing infrastructure. The Context War packet parser, proof engine, audit and replay interface, Worker endpoint, evaluation fixtures and tests were built for this entry. The [previous product](OPPORTUNITY-RADAR.md) and its Xpectrum workflow remain separate. Use the `cw:` commands for this submission.

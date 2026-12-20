@@ -50,3 +50,7 @@ Challenge: keep the same first name while swapping the surname, use two companie
 ## 18:39 IST · deployment identity
 
 Test the public judge preflight and make the deployed Git SHA verifiable. Added a version endpoint that returns only the release identifier. A multibyte body exposed that the fallback limit counted characters instead of bytes. Test the byte size before decoding JSON. Both new checks now pass.
+
+## 18:40 IST · live checks
+
+Ran the full local release check, then replayed the 60 evaluation requests against the public URL with five requests in flight. All 60 returned the expected decision and a minimal accepted evidence set. The 95th percentile response time from this machine was 509 ms in that run. All 12 live Chromium and WebKit checks passed. Moved the older product guide to OPPORTUNITY-RADAR.md and made the Context War judge walkthrough the first page on the submission branch.
