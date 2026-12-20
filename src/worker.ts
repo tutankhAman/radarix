@@ -1,4 +1,5 @@
 import { discovery } from "./discovery/api";
+import { refreshBoards } from "./discovery/board-index";
 import type { FitEnv } from "./discovery/fit/api";
 import { type AuthEnv, login } from "./routes/api/auth";
 import { feedResponse } from "./routes/api/feeds";
@@ -6,6 +7,16 @@ import { studentProfile } from "./routes/api/profile";
 import { radar } from "./routes/api/radar";
 import { runs } from "./routes/api/runs";
 export default {
+  async scheduled(
+    { scheduledTime }: { scheduledTime: number },
+    env: {
+      DB?: import("@cloudflare/workers-types").D1Database;
+      DISCOVERY_DISABLED?: string;
+    },
+  ) {
+    if (env.DB && env.DISCOVERY_DISABLED !== "true")
+      await refreshBoards(env.DB, scheduledTime);
+  },
   fetch(
     req: Request,
     env: AuthEnv &

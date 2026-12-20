@@ -392,7 +392,7 @@ function SearchPage({ account }: { account: Account }) {
             ? "Opening saved search…"
             : pending.query.snapshotId
               ? "Comparing the same listings…"
-              : "Checking both providers…"
+              : "Checking providers…"
           : result
             ? summary(result)
             : ""}
