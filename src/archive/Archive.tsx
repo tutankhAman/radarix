@@ -214,6 +214,7 @@ export function Archive() {
   );
   const [sheet, setSheet] = useState<Item | "json" | null>(null);
   const [busy, setBusy] = useState("");
+  const [interrupted, setInterrupted] = useState<string | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [baseline, setBaseline] = useState<Run | null>(null);
   const [animate, setAnimate] = useState(false);
@@ -255,6 +256,8 @@ export function Archive() {
     }
     setError("");
     setMessage("");
+    let activeRun: string | null = null;
+    setInterrupted(null);
     setBusy(
       {
         load: "Opening saved run…",
@@ -271,18 +274,49 @@ export function Archive() {
         pending.current.set(key, requestId);
         task = { ...task, requestId };
       }
-      const response = await call(token.current, task, setProgress);
+      const response = await call(token.current, task, (state) => {
+        activeRun = state.runId;
+        setProgress(state);
+      });
       if (key) pending.current.delete(key);
+      if (task.kind === "load")
+        for (const [identity, id] of pending.current)
+          if (id === response.result.requestId)
+            pending.current.delete(identity);
       const next = response.result;
       setAnimate(task.kind === "start" || task.kind === "review");
+      const comparison = compare
+        ? run
+        : task.kind === "retry"
+          ? baseline
+          : null;
+      let parent: Run | null = null;
+      if (next.parentRunId) {
+        if (run?.runId === next.parentRunId) parent = run;
+        else if (original?.runId === next.parentRunId) parent = original;
+        else
+          try {
+            parent = (
+              await call(token.current, {
+                kind: "load",
+                runId: next.parentRunId,
+              })
+            ).result;
+          } catch {
+            setError(
+              "Couldn’t open the original for comparison. The revised result is available below.",
+            );
+          }
+      }
+      setOriginal(parent);
       navigation.push({
         view: "Briefing",
         sheet: null,
         reply: response,
-        baseline: compare ? run : null,
-        original: next.parentRunId === run?.runId ? run : original,
+        baseline: comparison,
+        original: parent,
       });
-      setBaseline(compare ? run : null);
+      setBaseline(comparison);
       setReply(response);
       setSignedIn(true);
       setView("Briefing");
@@ -298,23 +332,8 @@ export function Archive() {
           );
         }
       }
-      if (next.parentRunId) {
-        const parentId = next.parentRunId;
-        if (run?.runId === parentId) setOriginal(run);
-        else if (original?.runId !== parentId) {
-          try {
-            setOriginal(
-              (await call(token.current, { kind: "load", runId: parentId }))
-                .result,
-            );
-          } catch {
-            setError(
-              "Couldn’t open the original for comparison. The revised result is available below.",
-            );
-          }
-        }
-      }
     } catch (e) {
+      setInterrupted(activeRun);
       if (e instanceof AccessDenied) {
         navigation.clear();
         token.current = "";
@@ -381,6 +400,8 @@ export function Archive() {
               type="button"
               onClick={() => {
                 navigation.clear();
+                pending.current.clear();
+                setBaseline(null);
                 token.current = "";
                 setSignedIn(false);
                 setReply(null);
@@ -541,6 +562,15 @@ export function Archive() {
             className="my-4 rounded-lg bg-[#fceae8] px-5 py-4 text-[#a1282c]"
           >
             {error}
+            {interrupted && (
+              <button
+                type="button"
+                className={action}
+                onClick={() => open(interrupted)}
+              >
+                Check saved result
+              </button>
+            )}
           </div>
         )}
         {busy && run && <strong>Previous run</strong>}

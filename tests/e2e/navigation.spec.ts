@@ -29,6 +29,11 @@ test("keyboard, back and forward preserve evidence and comparison without paid c
   await page.goto("/archive");
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
+  await button("History").click();
+  await page.goBack();
+  await expect(
+    page.getByRole("heading", { name: "See what qualifies for your class" }),
+  ).toBeVisible();
   await page.getByLabel("Operator token").fill("synthetic");
   await button("Run radar").press("Enter");
   const sources = button("2 sources");
@@ -48,4 +53,31 @@ test("keyboard, back and forward preserve evidence and comparison without paid c
   await page.goForward();
   await expect(page.getByText(/Now eligible/)).toBeVisible();
   expect(count).toBe(2);
+});
+test("an interrupted stream offers a read-only lookup without starting another run", async ({
+  page,
+}) => {
+  const runId = crypto.randomUUID();
+  let writes = 0,
+    requestId = "";
+  await page.route("**/api/runs", (route) => {
+    writes++;
+    requestId = route.request().postDataJSON().requestId;
+    return route.fulfill({
+      contentType: "application/x-ndjson",
+      body: `${JSON.stringify({ kind: "started", requestId, runId })}\n`,
+    });
+  });
+  await page.route(`**/api/runs/${runId}`, async (route) => {
+    const { result } = await evaluateCase("morning-five");
+    return route.fulfill({
+      json: { result: { ...result, requestId, runId, archiveStatus: "saved" } },
+    });
+  });
+  await page.goto("/");
+  await page.getByLabel("Operator token").fill("synthetic");
+  await page.getByRole("button", { name: "Run radar" }).click();
+  await page.getByRole("button", { name: "Check saved result" }).click();
+  await expect(page.getByText("Saved run", { exact: true })).toBeVisible();
+  expect(writes).toBe(1);
 });

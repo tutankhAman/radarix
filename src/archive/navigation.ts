@@ -10,6 +10,18 @@ type Destination = {
 };
 
 // Only opaque navigation IDs reach browser history. Locking discards all snapshots.
+function reset(locations: Map<string, Destination>) {
+  locations.clear();
+  const radar = crypto.randomUUID();
+  locations.set(radar, {
+    view: "Briefing",
+    sheet: null,
+    reply: null,
+    baseline: null,
+    original: null,
+  });
+  history.replaceState({ radar }, "");
+}
 export function useNavigation(restore: (destination: Destination) => void) {
   const locations = useRef(new Map<string, Destination>());
   const latest = useRef(restore);
@@ -17,6 +29,7 @@ export function useNavigation(restore: (destination: Destination) => void) {
     latest.current = restore;
   });
   useEffect(() => {
+    reset(locations.current);
     function back(event: PopStateEvent) {
       const destination = locations.current.get(event.state?.radar);
       if (destination) latest.current(destination);
@@ -29,5 +42,5 @@ export function useNavigation(restore: (destination: Destination) => void) {
     locations.current.set(radar, destination);
     history.pushState({ radar }, "");
   }
-  return { push, clear: () => locations.current.clear() };
+  return { push, clear: () => reset(locations.current) };
 }
