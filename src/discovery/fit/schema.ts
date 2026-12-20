@@ -34,13 +34,9 @@ const fact = z
   .refine(
     (f) =>
       f.kind !== "experience" ||
-      (/^\d{1,2}$/.test(f.value) &&
-        new RegExp(
-          "\\b" +
-            f.value +
-            "\\b(?:\\+|\\s*[-–]\\s*\\d+)?\\s*(?:yrs?|years?)\\b",
-          "i",
-        ).test(f.quote)),
+      /\b(\d{1,2}(?:\s*[-–]\s*\d{1,2}|\+)?)\s*(?:yrs?|years?)\b/i.exec(
+        f.quote,
+      )?.[1] === f.value,
   )
   .refine((f) => f.kind !== "cohort" || /^20\d\d$/.test(f.value));
 export const extraction = z.strictObject({ facts: z.array(fact).max(10) });
