@@ -9,7 +9,7 @@ export default {
     const path = new URL(req.url).pathname;
     if (path.startsWith("/api/feeds/")) return feedResponse(path, req.method);
     if (
-      (path === "/archive" || path === "/probe") &&
+      (path === "/discover" || path === "/archive" || path === "/probe") &&
       req.method === "GET" &&
       env.ASSETS
     )
