@@ -152,3 +152,64 @@ test("current students and recent graduates are alternate audiences for one role
   );
   expect(result).toMatchObject({ blocker: false, matches: 2 });
 });
+test("graduate alternative cannot be blocked by the student option", () => {
+  const quote = "Current university students and recent graduates.";
+  const reading = verify(
+    {
+      facts: [
+        { kind: "graduate", value: "graduates", level: "required", quote },
+        { kind: "enrolled", value: "students", level: "required", quote },
+      ],
+    },
+    quote,
+    false,
+  );
+  expect(
+    assess(
+      { region: "yes" } as Lead,
+      reading,
+      { ...emptyProfile, stage: "graduate" },
+      "class-2027",
+    ).blocker,
+  ).toBe(false);
+});
+test("an independent preference cannot override a required minimum", () => {
+  const a = "3+ years of professional experience required.";
+  const b = "1+ years of Python experience preferred.";
+  const reading = verify(
+    {
+      facts: [
+        { ...fact, value: "3+", quote: a },
+        { ...fact, value: "1+", level: "preferred", quote: b },
+      ],
+    },
+    a + b,
+    false,
+  );
+  expect(
+    assess(
+      { region: "yes" } as Lead,
+      reading,
+      { ...emptyProfile, years: "1" },
+      "class-2027",
+    ).blocker,
+  ).toBe(true);
+});
+test.each(["/", "⁄"])("reject a fractional suffix after %s", (slash) => {
+  const quote = "2 year of experience required.";
+  expect(() =>
+    verify(
+      { facts: [{ ...fact, value: "2", quote }] },
+      `Require 1${slash}${quote}`,
+      false,
+    ),
+  ).toThrow();
+});
+test("retain application dates with times while masking contact numbers", async () => {
+  const { inputs, remember } = await import("../../src/discovery/fit/passages");
+  const lead = { source: "jobicy", id: "jobicy:7" } as Lead;
+  remember(lead, "Apply by 2027-01-15 17:00 IST. Call +1 555 555 1234");
+  expect(inputs([lead])[lead.id]?.text).toBe(
+    "Apply by 2027-01-15 17:00 IST. Call [redacted]",
+  );
+});

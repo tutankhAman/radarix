@@ -66,6 +66,11 @@ function signal(f: Fact, profile: Student, year: Profile): Signal {
         ? "Overlap"
         : "Check";
     case "enrolled":
+      if (
+        profile.stage === "graduate" &&
+        /\b(?:recent )?graduates?\b/i.test(f.quote)
+      )
+        return "Check";
       return profile.stage ? compare(profile.stage !== "graduate") : "Check";
     case "penultimate":
     case "final":
@@ -137,7 +142,11 @@ export function assess(
       f.level === "required" &&
       f.signal === "Different" &&
       !findings.some(
-        (other) => other.kind === f.kind && other.signal === "Overlap",
+        (other) =>
+          other.kind === f.kind &&
+          other.level === "required" &&
+          other.quote === f.quote &&
+          other.signal === "Overlap",
       ),
   );
   const incomplete =

@@ -57,7 +57,7 @@ export function verify(raw: unknown, text: string, partial: boolean): Report {
     if (offset < 0) continue;
     if (f.kind === "experience" || f.kind === "cohort") {
       const prefix = text.slice(0, offset + f.quote.indexOf(f.value));
-      if (/(?:\d[.,–—-]?|\d\s*(?:to|[-–—])\s*)$/i.test(prefix)) continue;
+      if (/(?:\d[.,–—-]?|\d\s*(?:to|[-–—/⁄])\s*)$/i.test(prefix)) continue;
     }
     facts.push(f);
   }

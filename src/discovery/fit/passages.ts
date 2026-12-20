@@ -8,7 +8,10 @@ export function remember(row: Listing, raw: unknown) {
   if (row.source !== "jobicy" || typeof raw !== "string") return;
   const { text, truncated } = visible(raw);
   const clean = text
-    .replace(/(?:\+?\d[\s().-]*){9,16}/g, "[redacted]")
+    .replace(
+      /(\b20\d\d-\d\d-\d\d\s+\d{1,2}:\d\d\b)|(?:\+?\d[\s().-]*){9,16}/g,
+      (_, timestamp: string | undefined) => timestamp ?? "[redacted]",
+    )
     .replace(/\s+/g, " ")
     .trim();
   if (!clean) return;
