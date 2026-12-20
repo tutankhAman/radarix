@@ -1,6 +1,6 @@
 # Synthetic feed rehearsal
 
-The local runner exercises two HTTP sources and the same TypeScript functions compiled for Xpectrum. The Worker only serves raw fixtures. No evaluation data, live ranking, or publication is involved. The feed workflow is unverified on Xpectrum. The earlier scheduled and callable probes remain separate.
+The local runner exercises two HTTP sources and the same TypeScript functions compiled for Xpectrum. The Worker only serves raw fixtures. No evaluation data, live ranking, or publication is involved. Sprout Radar was tested in the Xpectrum editor against the deployed Worker. It remains unpublished. The earlier scheduled and callable probes remain separate.
 
 ## Reproduce
 
@@ -24,12 +24,28 @@ bun scripts/rehearse.ts empty
 
 Inspect `sources`, `feedErrors`, `records` and `merged`. A-101 and B-201 share Northstar Labs posting NS-17. Synthetic precedence selects A-101 as the organizer listing. The selected link keeps its tracking parameter for evidence. The comparison URL omits it. B-202 has no known graduation year and needs review. A source failure creates no decisions for unseen rows.
 
-## Canvas setup awaiting live verification
+## Xpectrum editor verification
 
-1. Run `bun run build:nodes` and `bun run test:nodes`. Use the named bundles and output fields in [the manifest](../workflows/manifest.json). Bind caseId from the form to context. Use only urlA and urlB from that function. Never accept a caller URL.
-2. Configure each [API Request](https://docs.xpectrum.dev/nodes/tools) with five-second timeouts, automatic retry off and a [failure path](https://docs.xpectrum.dev/agentic-flow/error-handling). Pass initial HTTP status and error type to retry. Route 1 to one additional GET for that source. Route 0 directly onward. Both paths must allow the other source to run. Confirm how the live failure path exposes HTTP status before relying on selective retries. Never pass raw error messages into the public result.
-3. Bind each final status, body string, error type and retry count to health using the A and B suffixes. Switch on status. Unavailable ends with both errors. Otherwise pass batches to normalize and rows to merge. Return counts, records, merged links, source status and errors.
-4. Inspect a real five-row run, reverse the order of batches and compare the chosen link. Force B offline and verify the two attempts, three healthy rows and one safe error. Verify URL support in the function sandbox. Local parity tests provide the standard URL constructor.
+These are live synthetic runs from 20 December 2026 IST. Worker version `c740dcc1-6fcb-4b76-b291-3b2a448a2e3a` served the deployed snapshots. Each five-second limit applies to connection, read and write individually.
+
+| Scenario         | Steps |     Time | Result                                                       |
+| ---------------- | ----: | -------: | ------------------------------------------------------------ |
+| morning-five     |     9 |   848 ms | Five rows, four distinct, B-201 merged into A-101 by role ID |
+| feed-a-down      |     9 | 1,566 ms | Partial, B-201 and B-202 survive                             |
+| feed-b-down      |     9 | 1,596 ms | Partial, A-101, A-102 and A-103 survive                      |
+| both-down        |     7 | 1,863 ms | Unavailable, two source errors, no records emitted           |
+| empty            |     9 | 1,017 ms | Complete, zero rows and no errors                            |
+| Reversed batches |     9 |   896 ms | Identical result JSON with B-201 first in Normalize          |
+| Restored bundles |     9 | 1,000 ms | Identical result JSON after reload                           |
+
+To reproduce the canvas, use the [manifest](../workflows/manifest.json) and run `bun run build:nodes` followed by `bun run test:nodes`. The callable probe and morning schedule remain unchanged.
+
+1. Start with required short text caseId. Bind case maps approved synthetic scenarios to urlA and urlB. Unknown cases stop before any request.
+2. Connect the two [API Requests](https://docs.xpectrum.dev/nodes/tools) in sequence. Each GET uses its own validated URL. Set [retry and fallback](https://docs.xpectrum.dev/agentic-flow/error-handling) to one retry after 500 ms and fixed outputs of status_code 0, body `sprout-request-exhausted` and empty headers. This lets B run even if A fails.
+3. Map status_code and body from each request into statusA, bodyA, statusB and bodyB. Check feeds recognizes the fallback marker. The Any source switch sends status equal to unavailable directly to No sources. Otherwise Normalize receives batches and Merge receives rows. Feed results returns status, sources, feedErrors, inputCount, distinctCount, merged and records.
+4. For the reversal check, the test wrapper passed a reversed copy of batches into Normalize. Restore the original bundle afterward. All four saved JavaScript functions matched their compiled text after reload. The organizer link retained its tracking parameter and the B-202 eligibility issue remained visible.
+
+**Platform limits.** Xpectrum labeled handled outages “Completed with exceptions”. The native failure path exposed HttpRequestNodeError without a usable HTTP status for the 503. The draft therefore reports a transport error and the configured exhausted retry count. The native retry setting can retry permanent failures too. The local runner sees the actual HTTP status and retries only timeouts, 408, 429 and 5xx. Neither path returns raw error text. A successful empty snapshot stays distinct from an outage.
 
 ## Evidence and limits
 

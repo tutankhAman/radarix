@@ -1,6 +1,6 @@
 # Sprout · Opportunity Radar
 
-[Local feed rehearsal](docs/feeds.md) · [Verified probe PR](https://github.com/tutankhAman/sprout/pull/1)
+[Feed PR](https://github.com/tutankhAman/sprout/pull/2) · [Live feed evidence](docs/feeds.md) · [Verified probe PR](https://github.com/tutankhAman/sprout/pull/1)
 
 [Workflow probe](https://sprout-radar-probe.tutankhaman.workers.dev) · [Probe design](docs/probe.md) · [Canvas verification](docs/canvas.md)
 

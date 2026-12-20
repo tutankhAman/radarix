@@ -1,5 +1,5 @@
 {
-  "verified": false,
+  "verified": true,
   "checks": ["policy", "static", "unit", "nodes", "integration", "browser"],
   "echo": {
     "title": "Verify IDs",
@@ -72,7 +72,8 @@
   "verification": {
     "callable": true,
     "morning": true,
-    "feeds": false
+    "feeds": true,
+    "outage": true
   },
   "context": {
     "title": "Bind case",
@@ -94,7 +95,7 @@
     "title": "Feed A",
     "type": "API Request",
     "input": "GET urlA",
-    "output": ["status_code", "body", "error_type"],
+    "output": ["status_code", "body", "headers", "files"],
     "fallback": "status_code 0 and body sprout-request-exhausted",
     "timeoutSeconds": 5,
     "retries": 1,
@@ -104,7 +105,7 @@
     "title": "Feed B",
     "type": "API Request",
     "input": "GET urlB",
-    "output": ["status_code", "body", "error_type"],
+    "output": ["status_code", "body", "headers", "files"],
     "fallback": "status_code 0 and body sprout-request-exhausted",
     "timeoutSeconds": 5,
     "retries": 1,
@@ -119,10 +120,10 @@
     "sha256": "f67081365566adaa7f75a09ec7e96a6c0f377c7135c260b35f3e5ac5de40027d"
   },
   "availability": {
-    "title": "Any source?",
+    "title": "Any source",
     "type": "Switch",
-    "input": "status",
-    "output": ["available", "unavailable"],
+    "input": "Check feeds.status is unavailable",
+    "output": ["No sources", "Normalize"],
     "fallback": "return errors and suppress publication"
   },
   "normalize": {
@@ -144,15 +145,15 @@
   "feedOutput": {
     "title": "Feed results",
     "type": "end",
-    "input": "status sources feedErrors records merged inputCount distinctCount",
+    "input": "status sources feedErrors inputCount distinctCount merged records",
     "output": [
       "status",
       "sources",
       "feedErrors",
-      "records",
-      "merged",
       "inputCount",
-      "distinctCount"
+      "distinctCount",
+      "merged",
+      "records"
     ],
     "fallback": "no publication in feed tests"
   },
@@ -171,5 +172,19 @@
     "fallback": "zero for unknown errors",
     "sha256": "33a8171e960636ca84bff059a6e8af36ba4da8304450613e255fdb75c3abc8f5",
     "scope": "local HTTP rehearsal only"
+  },
+  "feedEvidence": {
+    "scope": "unpublished Xpectrum draft with synthetic inputs",
+    "date": "2026-12-20",
+    "workerVersion": "c740dcc1-6fcb-4b76-b291-3b2a448a2e3a",
+    "cases": [
+      "morning-five",
+      "feed-a-down",
+      "feed-b-down",
+      "both-down",
+      "empty"
+    ],
+    "reversedBatchesEqual": true,
+    "restoredBundlesEqual": true
   }
 }
