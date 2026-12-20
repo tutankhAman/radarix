@@ -1,7 +1,9 @@
 import { defineConfig } from "@playwright/test";
 
-const baseURL = process.env.CW_URL ?? "http://127.0.0.1:8795";
+const port = 18795;
+const baseURL = process.env.CW_URL ?? `http://127.0.0.1:${port}`;
 export default defineConfig({
+  workers: 3,
   testDir: "tests/e2e",
   outputDir: "artifacts/context-war/playwright",
   testMatch: "**/*.spec.ts",
@@ -9,7 +11,7 @@ export default defineConfig({
     ? {}
     : {
         webServer: {
-          command: "bun run cw:preview",
+          command: `bunx wrangler dev --local --port ${port}`,
           url: `${baseURL}/api/examples`,
         },
       }),
