@@ -63,5 +63,23 @@ test("campus dashboard supports exploring evidence and replaying an unchanged ru
   await page.reload();
   await button("Run history").click();
   await expect(panel.getByText("Open run archive")).toBeVisible();
+  await button("Close panel").click();
+  let searches = 0;
+  await page.route("**/api/discovery/**", (route) => {
+    searches++;
+    return route.abort();
+  });
+  const modes = page.getByRole("navigation", { name: "Discovery mode" });
+  const synthetic = modes.getByRole("link", { name: "Synthetic discovery" });
+  const live = modes.getByRole("link", { name: "Live discovery" });
+  await expect(synthetic).toHaveAttribute("aria-current", "page");
+  await live.click();
+  await expect(live).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText(/Sample profile · Class of 2027/)).toBeVisible();
+  await synthetic.focus();
+  await page.keyboard.press("Enter");
+  await expect(synthetic).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText(/32 campus/i)).toBeVisible();
+  expect(searches).toBe(0);
   expect(calls).toBe(2);
 });

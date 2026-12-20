@@ -3,6 +3,7 @@ import { call } from "../archive/api";
 import { Live } from "../archive/Live";
 import { action, primary, warning } from "../archive/styles";
 import { Brand } from "../Brand";
+import { DiscoveryMode, modeHeader } from "../DiscoveryMode";
 import type { Progress } from "../lib/live";
 import {
   type Account,
@@ -174,13 +175,17 @@ function Radar({ initial }: { initial: Account }) {
       wait(false);
     }
   }
+  const showModes = data && sampleStored && !editing && !busy && !saving;
   return (
     <div className="min-h-dvh bg-[#f8faf6] text-[#15372e] selection:bg-[#ceecd7]">
-      <header className="mx-auto flex min-h-20 max-w-[1240px] flex-wrap items-center justify-between gap-2 px-5 sm:px-10">
+      <header
+        className={`mx-auto max-w-[1240px] sm:px-10 ${showModes ? modeHeader + " px-4" : "flex min-h-20 flex-wrap items-center justify-between gap-2 px-5"}`}
+      >
         <div className="text-[25px]">
           <Brand />
         </div>
-        <nav className="flex items-center gap-1 text-sm font-semibold text-[#006556] sm:gap-5">
+        {showModes && <DiscoveryMode current="/" />}
+        <nav className="flex flex-wrap items-center justify-end gap-2 text-sm font-semibold text-[#006556] sm:gap-5">
           {!data?.sample &&
             !busy &&
             !saving &&
@@ -199,11 +204,6 @@ function Radar({ initial }: { initial: Account }) {
                 Sign in
               </button>
             ))}
-          {data && sampleStored && !editing && !busy && !saving && (
-            <a href="/discover" className="py-3 hover:underline">
-              Live discovery
-            </a>
-          )}
           <a
             href="/judge"
             className="inline-flex min-h-11 items-center gap-2 hover:underline"

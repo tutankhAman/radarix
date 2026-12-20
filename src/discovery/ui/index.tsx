@@ -12,6 +12,7 @@ import {
   action as secondary,
 } from "../../archive/styles";
 import { Brand } from "../../Brand";
+import { DiscoveryMode, modeHeader } from "../../DiscoveryMode";
 import { type Account, WithProfile } from "../../onboarding/account";
 import {
   cohorts,
@@ -35,33 +36,27 @@ const select = `${field} cursor-pointer appearance-none bg-[url("data:image/svg+
 
 function Masthead({ reset }: { reset: (() => void) | null }) {
   return (
-    <header className="flex min-h-17 flex-wrap items-center gap-x-6 gap-y-1 border-b border-[#d7ded8] py-2">
-      <div className="mr-auto flex items-center gap-2.5 text-[19px] font-bold tracking-[-0.04em]">
+    <header className={modeHeader}>
+      <div className="text-[25px]">
         <Brand />
       </div>
-      <nav
-        className="order-3 flex w-full items-center gap-2 sm:order-none sm:w-auto"
-        aria-label="Mode"
-      >
+      <DiscoveryMode current="/discover" />
+      <div className="flex flex-wrap items-center justify-end gap-x-2 text-sm font-semibold text-[#006556] sm:gap-x-5">
         <a
           href="/archive"
-          className="inline-flex min-h-11 items-center rounded-lg px-3 text-[15px] font-semibold text-[#006556] hover:bg-[#e1f2ec]"
+          className="inline-flex min-h-11 items-center hover:underline"
         >
-          Evaluation
+          Evaluation{" "}
+          <span aria-hidden="true" className="ml-1">
+            ↗
+          </span>
         </a>
-        <a
-          href="/discover"
-          aria-current="page"
-          className="inline-flex min-h-11 items-center rounded-md bg-[#e1f2ec] px-3 text-[15px] font-semibold text-[#006556] inset-shadow-[0_-2px_#006556]"
-        >
-          Live discovery
-        </a>
-      </nav>
-      {reset && (
-        <button type="button" className={secondary} onClick={reset}>
-          Reset
-        </button>
-      )}
+        {reset && (
+          <button type="button" className={secondary} onClick={reset}>
+            Reset
+          </button>
+        )}
+      </div>
     </header>
   );
 }
