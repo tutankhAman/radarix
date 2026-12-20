@@ -430,6 +430,7 @@ function SearchPage({ account }: { account: Account }) {
       )}
       {result && Date.now() < expires(result) && (
         <Results
+          preferences={prefs}
           key={result.requestId}
           fitPanel={
             <Fit
