@@ -125,3 +125,75 @@ test("recovers from a network failure without mutating local evidence", async ()
   const input = read(rule, record);
   expect(await refine(input, testKey)).toEqual({ engine: "fallback", input });
 });
+
+test.each([
+  ["scale maximum", { ...item, quote: record, value: 10 }],
+  [
+    "earlier unrelated value",
+    {
+      ...item,
+      quote: "8 books. Overall weighted grade average 7.4.",
+      value: 8,
+    },
+  ],
+])(
+  "rejects the %s even if included in the same quotation",
+  async (_, candidate) => {
+    const input = read(
+      rule,
+      `Official transcript for Asha: ${candidate.quote}`,
+    );
+    mock([candidate]);
+    expect(await refine(input, testKey)).toEqual({ engine: "fallback", input });
+  },
+);
+test("does not accept a cropped quote that hides a negation", async () => {
+  const fragment = "academic index below 7";
+  const input = read(
+    `Nexa policy (final): students with ${fragment} are not eligible.`,
+    grade,
+  );
+  mock([{ id: "D1", key: "cgpa", value: 7, op: "<", quote: fragment }]);
+  expect(await refine(input, testKey)).toEqual({ engine: "fallback", input });
+});
+test("ignores irrelevant academic details requested only by a draft", async () => {
+  const request = mock([]);
+  const input = read(
+    "Nexa drive policy (final): zero active backlogs.",
+    "Nexa draft policy: CGPA 7.0.",
+    record,
+  );
+  expect(await refine(input, testKey)).toEqual({ engine: "local", input });
+  expect(request).not.toHaveBeenCalled();
+});
+test("rejects the entire update when one response item has duplicate or fabricated evidence", async () => {
+  for (const second of [item, { ...item, id: "unknown" }]) {
+    const input = read(rule, record);
+    mock([item, second]);
+    expect(await refine(input, testKey)).toEqual({ engine: "fallback", input });
+  }
+});
+test("rejects an inconsistent positive condition", async () => {
+  const text =
+    "Nexa final policy: applicants with a cumulative academic index below 7 are not eligible.";
+  const input = read(text, grade);
+  mock([{ id: "D1", key: "cgpa", op: "<", value: 7, quote: text }]);
+  expect(await refine(input, testKey)).toEqual({ engine: "fallback", input });
+});
+test("keeps already verified values immutable", async () => {
+  const input = read(
+    rule,
+    "Official transcript, Asha: CGPA 6.5, overall weighted grade average 7.4.",
+  );
+  const request = mock([item]);
+  expect(await refine(input, testKey)).toEqual({ engine: "local", input });
+  expect(request).not.toHaveBeenCalled();
+});
+test("never clears an unknown clause for a different requirement", async () => {
+  const text =
+    "Nexa final policy: a weighted grade average of 7 is required and a diving certificate is required.";
+  const input = read(text, grade);
+  mock([{ id: "D1", key: "cgpa", op: ">=", value: 7, quote: text }]);
+  const result = await refine(input, testKey);
+  expect(prove(result.input).decision).toBe("insufficient_info");
+});
