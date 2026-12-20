@@ -35,6 +35,7 @@ import {
   changes,
   closing,
   date,
+  fullOverlap,
   matchesSnapshot,
   reference,
 } from "../dashboard/model";
@@ -94,7 +95,7 @@ export function Shortlist({
   const added = new Set((delta?.added ?? []).map((r) => r.sourceId ?? ""));
   const rows = rank(profile, ids);
   const campus = rows.filter((m) => m.job.source === "Campus");
-  const overlaps = rows.filter((m) => !m.missing.length);
+  const overlaps = new Set(rows.filter((m) => fullOverlap(m, profile)));
   const soon = rows
     .filter(closing)
     .sort((a, b) => Date.parse(a.job.deadline) - Date.parse(b.job.deadline));
@@ -137,7 +138,7 @@ export function Shortlist({
         }
       : {
           name: "Full overlap",
-          value: overlaps.length,
+          value: overlaps.size,
           Icon: CircleCheck,
           click: () => browse("Full overlap"),
         },
@@ -316,6 +317,7 @@ export function Shortlist({
               query={query}
               setQuery={setQuery}
               rows={rows}
+              overlaps={overlaps}
               expanded={expanded}
               filter={filter}
               setFilter={setFilter}

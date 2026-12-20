@@ -20,6 +20,7 @@ export type SampleDay = {
   unique: number;
   matched: number;
   partial: boolean;
+  unavailable: boolean;
   simulated: boolean;
 };
 export function timeline(run?: Run): SampleDay[] {
@@ -31,7 +32,8 @@ export function timeline(run?: Run): SampleDay[] {
         raw: run.inputCount,
         unique: run.distinctCount,
         matched: run.shortlist.length,
-        partial: run.status !== "complete",
+        partial: run.status === "partial",
+        unavailable: run.status === "unavailable",
         simulated: false,
       };
     const partial = i === 8 || i === 18;
@@ -42,7 +44,15 @@ export function timeline(run?: Run): SampleDay[] {
         );
     const unique = raw - 3 - ((i * 13) % 7);
     const matched = unique - 7 - ((i * 17) % 6);
-    return { at, raw, unique, matched, partial, simulated: true };
+    return {
+      at,
+      raw,
+      unique,
+      matched,
+      partial,
+      unavailable: false,
+      simulated: true,
+    };
   });
 }
 export function changes(current: Run, previous: Run) {
@@ -59,5 +69,20 @@ export function matchesSnapshot(data: Saved, r: Run) {
   const ids = campusIds(r);
   return (
     ids.length === data.ids.length && data.ids.every((id) => ids.includes(id))
+  );
+}
+
+export function fullOverlap(
+  { missing, job, reasons }: Match,
+  p: Saved["profile"],
+) {
+  const city = p.city.trim().toLowerCase();
+  return (
+    missing.length === 0 &&
+    (!city || job.city?.toLowerCase() === city) &&
+    (!p.field || reasons.includes(p.field)) &&
+    p.skills.every((skill) =>
+      job.skills.some((value) => value.toLowerCase() === skill.toLowerCase()),
+    )
   );
 }

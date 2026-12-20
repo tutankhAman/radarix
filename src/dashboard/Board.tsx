@@ -55,6 +55,7 @@ export type Filter =
   "All" | "Campus" | "Practice" | "Closing soon" | "Full overlap";
 export function Board({
   rows,
+  overlaps,
   query,
   setQuery,
   filter,
@@ -65,6 +66,7 @@ export function Board({
   added,
 }: {
   rows: Match[];
+  overlaps: Set<Match>;
   query: string;
   setQuery: (value: string) => void;
   filter: Filter;
@@ -76,12 +78,12 @@ export function Board({
 }) {
   const term = query.toLowerCase().trim();
   const items = rows.filter((entry) => {
-    const { job, missing } = entry;
+    const { job } = entry;
     return (
       (filter === "All" ||
         filter === job.source ||
         (filter === "Closing soon" && closing(entry)) ||
-        (filter === "Full overlap" && !missing.length)) &&
+        (filter === "Full overlap" && overlaps.has(entry))) &&
       [
         job.title,
         job.host,

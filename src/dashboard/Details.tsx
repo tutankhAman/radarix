@@ -177,6 +177,11 @@ export function DaySummary({ day }: { day: SampleDay }) {
         {day.raw - day.unique} duplicates left {day.unique} distinct
         opportunities. {day.unique - day.matched} did not enter the shortlist.
       </p>
+      {day.unavailable && (
+        <p className="rounded-xl bg-amber-50 p-3 text-amber-900">
+          Neither campus feed responded. No listings could be screened.
+        </p>
+      )}
       {day.partial && (
         <p className="rounded-xl bg-amber-50 p-3 text-amber-900">
           A feed was unavailable. This day has partial coverage.

@@ -117,7 +117,7 @@ export function Activity({
             <button
               key={d.at}
               type="button"
-              aria-label={`Open ${date(d.at)} digest, ${d.raw} discovered, ${d.unique} unique, ${d.matched} matched${d.partial ? ", feed issue" : ""}`}
+              aria-label={`Open ${date(d.at)} digest, ${d.raw} discovered, ${d.unique} unique, ${d.matched} matched${d.unavailable ? ", both feeds unavailable" : d.partial ? ", feed issue" : ""}`}
               className="absolute top-0 h-full -translate-x-1/2 cursor-pointer rounded-sm hover:bg-sky-100/15"
               style={{
                 left: `${left}%`,
@@ -140,7 +140,7 @@ export function Activity({
                     className="absolute left-1/2 size-[10px] -translate-1/2 rounded-full border-2 border-white"
                   />
                 ))}
-              {d.partial && (
+              {(d.partial || d.unavailable) && (
                 <TriangleAlert
                   aria-hidden="true"
                   size={14}
@@ -164,11 +164,9 @@ export function Activity({
           <div
             role="tooltip"
             className="pointer-events-none absolute top-2 z-10 grid w-36 gap-1 rounded-xl bg-[#172629] p-3 text-xs text-white shadow-lg"
-            style={
-              point < range / 2
-                ? { left: `${(point * 100) / (range - 1) + 3}%` }
-                : { right: `${(1 - point / (range - 1)) * 100 + 3}%` }
-            }
+            style={{
+              left: `clamp(0px, calc(${(point * 100) / (range - 1)}% - 4.5rem), 100% - 9rem)`,
+            }}
           >
             <strong>
               {date(selected.at)} ·{" "}
@@ -180,6 +178,7 @@ export function Activity({
                 <b>{selected[key]}</b>
               </span>
             ))}
+            {selected.unavailable && <span>Both feeds unavailable</span>}
             {selected.partial && <span>Feed interruption</span>}
           </div>
         )}
