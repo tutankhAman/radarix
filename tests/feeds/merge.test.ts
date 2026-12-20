@@ -138,3 +138,28 @@ test("a weak mirror cannot attach arbitrarily when two roles share all fallback 
     result.records.find((r) => r.chosen.sourceId === "1")?.conflicts,
   ).toContain("identity");
 });
+test("a claimed URL outranks weaker fields in every priority order", () => {
+  const first = { ...A.jobs[0], id: "1", location: "Paris" };
+  const mirror = {
+    ...first,
+    id: "2",
+    role: null,
+    url: "https://example.org/third",
+  };
+  const third = {
+    ...mirror,
+    id: "3",
+    role: "NS-18",
+    title: "Design Internship",
+  };
+  const input = normalize({
+    batches: [{ feed: "A", rows: [first, mirror, third] }],
+  });
+  for (const preferred of ["A:1", "A:2", "A:3"]) {
+    const result = main({ ...input, priorities: { [preferred]: 0 } });
+    const group = result.records.find((r) => r.memberIds.includes("A:2"));
+    expect(group?.memberIds.slice().sort()).toEqual(["A:2", "A:3"]);
+    expect(group?.reason).toBe("url");
+    expect(group?.conflicts).toContain("title");
+  }
+});

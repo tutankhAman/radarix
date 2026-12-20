@@ -3,11 +3,9 @@ import type { Listing } from "./normalize";
 
 type Reason = "roleId" | "url" | "fields";
 type Group = {
-  chosen: Listing;
   members: Listing[];
-  conflicts: string[];
-  reason: Reason | "unique";
   roleId: string | null;
+  disputed: boolean;
 };
 function fold(value: string | null) {
   return value?.normalize("NFC").toLowerCase() ?? null;
@@ -52,98 +50,98 @@ export function main({
   const ordered = [...rows].sort(
     (a, b) => rank(a) - rank(b) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0),
   );
-  // Discover conflicting IDs before a higher-priority mirror can claim a weak key.
-  const claims = new Map<string, string | null>();
-  const prepared = ordered.map((row) => ({ row, candidates: keys(row) }));
-  for (const { row, candidates } of prepared) {
-    if (!row.roleId) continue;
-    for (const [kind, key] of candidates) {
-      if (kind === "roleId") continue;
-      const previous = claims.get(key);
-      claims.set(
-        key,
-        previous === undefined || previous === row.roleId ? row.roleId : null,
-      );
+  const owners = new Map<string, Group>();
+  const reasons = new Map<string, Reason>();
+  const order = new Map(ordered.map((row, i) => [row.key, i]));
+  const position = (row: Listing) => order.get(row.key) ?? Infinity;
+  const prepared = ordered.map((row) => {
+    owners.set(row.key, {
+      members: [row],
+      roleId: row.roleId,
+      disputed: false,
+    });
+    return { row, keys: new Map(keys(row)) };
+  });
+
+  // Resolve every stronger signal across both sources before considering the next.
+  for (const kind of ["roleId", "url", "fields"] as const) {
+    const buckets = new Map<string, Listing[]>();
+    for (const entry of prepared) {
+      const key = entry.keys.get(kind);
+      if (!key) continue;
+      const bucket = buckets.get(key);
+      if (bucket) bucket.push(entry.row);
+      else buckets.set(key, [entry.row]);
     }
-  }
-  const groups: Group[] = [];
-  const merged: { key: string; canonicalId: string; reason: Reason }[] = [];
-  const index = new Map<string, Group | null>();
-  for (const { row, candidates } of prepared) {
-    const disputedUrl = candidates.some(
-      ([kind, key]) => kind === "url" && claims.get(key) === null,
-    );
-    const disputedFields = candidates.some(
-      ([kind, key]) => kind === "fields" && claims.get(key) === null,
-    );
-    let group: Group | undefined;
-    let reason: Reason | "unique" = "unique";
-    for (const [kind, key] of candidates) {
-      if (claims.get(key) === null || (disputedUrl && kind === "fields"))
-        continue;
-      const hit = index.get(key);
-      if (!hit || (row.roleId && hit.roleId && row.roleId !== hit.roleId))
-        continue;
-      group = hit;
-      reason = kind;
-      break;
-    }
-    if (!group || reason === "unique") {
-      group = {
-        chosen: row,
-        members: [row],
-        reason,
-        roleId: row.roleId,
-        conflicts: [...row.issues],
-      };
-      groups.push(group);
-    } else {
-      group.members.push(row);
-      merged.push({ key: row.key, canonicalId: group.chosen.key, reason });
-      group.roleId ??= row.roleId;
-      if (group.reason === "unique") group.reason = reason;
-      for (const field of [
-        "type",
-        "eligibility",
-        "deadline",
-        "title",
-      ] as const) {
-        const a = fact(group.chosen, field),
-          b = fact(row, field);
-        if (
-          a != null &&
-          b != null &&
-          a !== b &&
-          !group.conflicts.includes(field)
-        )
-          group.conflicts.push(field);
+    for (const bucket of buckets.values()) {
+      if (bucket.length < 2) continue;
+      const groups = new Set<Group>();
+      const ids = new Set<string>();
+      for (const row of bucket) {
+        const group = owners.get(row.key);
+        if (!group || group.disputed) continue;
+        groups.add(group);
+        if (group.roleId) ids.add(group.roleId);
       }
-    }
-    if (
-      (disputedUrl || (!row.roleId && disputedFields && reason === "unique")) &&
-      !group.conflicts.includes("identity")
-    )
-      group.conflicts.push("identity");
-    for (const [, key] of candidates) {
-      if (!index.has(key)) index.set(key, group);
-      else if (index.get(key) !== group) index.set(key, null);
+      if (groups.size < 2) continue;
+      if (ids.size > 1) {
+        for (const group of groups)
+          if (kind === "url" || !group.roleId) group.disputed = true;
+        continue;
+      }
+      const members = [...groups]
+        .flatMap((group) => group.members)
+        .sort((a, b) => position(a) - position(b));
+      const joined: Group = {
+        members,
+        disputed: false,
+        roleId: ids.values().next().value ?? null,
+      };
+      for (const group of groups) {
+        const head = group.members[0];
+        if (head && head !== members[0]) reasons.set(head.key, kind);
+      }
+      for (const row of members) owners.set(row.key, joined);
     }
   }
-  const records = groups.map(({ chosen, members, conflicts, reason }) => ({
-    canonicalId: chosen.key,
-    chosen,
-    members,
-    memberIds: members.map((m) => m.key),
-    reason,
-    conflicts,
-    selection:
-      members.length === 1
-        ? "single source"
-        : members.some((m) => rank(m) === rank(chosen) && m !== chosen)
-          ? "stable source key"
-          : "source priority",
-    reviewRequired: conflicts.length > 0,
-  }));
+  const merged: { key: string; canonicalId: string; reason: Reason }[] = [];
+  const records = ordered.flatMap((chosen) => {
+    const group = owners.get(chosen.key);
+    if (!group || group.members[0] !== chosen) return [];
+    const { members } = group;
+    const conflicts = [...chosen.issues];
+    if (group.disputed) conflicts.push("identity");
+    for (const field of ["type", "eligibility", "deadline", "title"] as const) {
+      const values = new Set(
+        members.map((row) => fact(row, field)).filter((value) => value != null),
+      );
+      if (values.size > 1 && !conflicts.includes(field)) conflicts.push(field);
+    }
+    for (const member of members.slice(1)) {
+      const reason = reasons.get(member.key);
+      if (!reason) throw Error("Missing match evidence");
+      merged.push({ key: member.key, canonicalId: chosen.key, reason });
+    }
+    const mirror = members[1];
+    const reason = mirror ? reasons.get(mirror.key) : "unique";
+    return [
+      {
+        canonicalId: chosen.key,
+        chosen,
+        members,
+        memberIds: members.map((m) => m.key),
+        reason,
+        conflicts,
+        selection:
+          members.length === 1
+            ? "single source"
+            : members.some((m) => rank(m) === rank(chosen) && m !== chosen)
+              ? "stable source key"
+              : "source priority",
+        reviewRequired: conflicts.length > 0,
+      },
+    ];
+  });
   return {
     records,
     merged,
