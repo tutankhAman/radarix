@@ -1,18 +1,18 @@
 # Context War architecture and data flow
 
-Radarix has two entry points. A judge posts a complete packet to a Cloudflare Worker. A reviewer builds a packet in a React application and asks for a detailed explanation. Both execute [analyze](../src/context-war/analyze.ts). A browser Web Worker runs the same function locally for large interactive reviews.
+Radarix has two entry points. A judge posts a complete packet to a Cloudflare Worker. A reviewer builds a packet in a React application and asks for a detailed explanation. Both execute [analyze](../src/analyze.ts). A browser Web Worker runs the same function locally for large interactive reviews.
 
-[Product and scoring](context.md) · [Interaction guide](ui-ux.md) · [Source tree](../src/context-war)
+[Product and scoring](context.md) · [Interaction guide](ui-ux.md) · [Source tree](../src)
 
 ## Runtime boundaries
 
 | Boundary            | Responsibility                                                                                            | Implementation                                                                                                                                             |
 | ------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Browser             | File reading, selection of student and drive, editable drafts, batch coordination, charts, review history | [React entry point](../src/context-war/ui/main.tsx), [imports](../src/context-war/import/ImportCases.tsx), [workspace](../src/context-war/ui/workspace.ts) |
-| Cloudflare Worker   | HTTP validation, model credentials, judge responses and detailed reviews                                  | [Router](../src/context-war/worker.ts), [deployment config](../wrangler.context-war.json)                                                                  |
-| Shared TypeScript   | Zod contracts, record classification, rule application, proof selection and explanation                   | [Types](../src/context-war/types.ts), [analysis](../src/context-war/analyze.ts)                                                                            |
-| Browser Web Worker  | Detailed analysis off the main thread, without a model credential                                         | [Large review](../src/context-war/ui/large-review.ts)                                                                                                      |
-| Meta Muse Ember 1.1 | Page transcription, question suggestions and selected ambiguous measurements                              | [Vision](../src/context-war/vision.ts), [questions](../src/context-war/question.ts), [semantic extraction](../src/context-war/semantic.ts)                 |
+| Browser             | File reading, selection of student and drive, editable drafts, batch coordination, charts, review history | [React entry point](../src/app/main.tsx), [imports](../src/import/ImportCases.tsx), [workspace](../src/app/workspace.ts) |
+| Cloudflare Worker   | HTTP validation, model credentials, judge responses and detailed reviews                                  | [Router](../src/worker.ts), [deployment config](../wrangler.json)                                                                  |
+| Shared TypeScript   | Zod contracts, record classification, rule application, proof selection and explanation                   | [Types](../src/types.ts), [analysis](../src/analyze.ts)                                                                            |
+| Browser Web Worker  | Detailed analysis off the main thread, without a model credential                                         | [Large review](../src/app/large-review.ts)                                                                                                      |
+| Meta Muse Ember 1.1 | Page transcription, question suggestions and selected ambiguous measurements                              | [Vision](../src/vision.ts), [questions](../src/question.ts), [semantic extraction](../src/semantic.ts)                 |
 
 Vite builds the web application into `dist-context-war`. Wrangler serves those assets and sends `/api/*` to the Worker first. The Worker does not store review packets in a server database. The hosted application needs no separate VPS.
 
@@ -59,11 +59,11 @@ Errors carry an `error` string. The judge handler allows cross-origin requests a
 
 ## From files to packets
 
-1. [Read files](../src/context-war/import/parse.ts). Enforce 100 MiB per file and a separate expanded-text guard. JSON can supply packets, a batch or bare records. Combine non-JSON documents in the selection into one additional case. Named sections such as `[D1]` and `T2:` provide IDs. Otherwise use the filename as the starting point.
-2. [Read digital PDF text](../src/context-war/import/pdf.ts) page by page with PDF.js. Render a page for transcription if it has no usable text or only a page number. For [DOCX](../src/context-war/import/docx.ts), fflate and saxes read the main Word document XML. Embedded images in a Word file do not automatically take the PDF scan path.
-3. [Prepare drafts](../src/context-war/import/draft.ts). Preserve supplied questions and IDs, generate missing case IDs and infer student and drive candidates. Let the reviewer resolve ambiguity. Validate the edited packets, including duplicate case IDs within a batch, before evaluation.
-4. [Choose the execution path](../src/context-war/ui/workspace.ts) per packet. At most 100 records **and** at most 512 KiB of serialized JSON use the hosted explanation endpoint. Exceeding either threshold sends the packet to the browser Web Worker. The 100-record routing threshold belongs to the UI. The public API enforces its own byte limit.
-5. [Coordinate the batch](../src/context-war/ui/main.tsx) in groups of up to four concurrent evaluations. Wait for the group before advancing. Check every returned case ID, decision and citation set against the corresponding input before attempting to save the batch. A failed evaluation aborts the run. An IndexedDB write failure keeps completed results in the tab and warns the user to export them.
+1. [Read files](../src/import/parse.ts). Enforce 100 MiB per file and a separate expanded-text guard. JSON can supply packets, a batch or bare records. Combine non-JSON documents in the selection into one additional case. Named sections such as `[D1]` and `T2:` provide IDs. Otherwise use the filename as the starting point.
+2. [Read digital PDF text](../src/import/pdf.ts) page by page with PDF.js. Render a page for transcription if it has no usable text or only a page number. For [DOCX](../src/import/docx.ts), fflate and saxes read the main Word document XML. Embedded images in a Word file do not automatically take the PDF scan path.
+3. [Prepare drafts](../src/import/draft.ts). Preserve supplied questions and IDs, generate missing case IDs and infer student and drive candidates. Let the reviewer resolve ambiguity. Validate the edited packets, including duplicate case IDs within a batch, before evaluation.
+4. [Choose the execution path](../src/app/workspace.ts) per packet. At most 100 records **and** at most 512 KiB of serialized JSON use the hosted explanation endpoint. Exceeding either threshold sends the packet to the browser Web Worker. The 100-record routing threshold belongs to the UI. The public API enforces its own byte limit.
+5. [Coordinate the batch](../src/app/reviewBatch.ts) in groups of up to four concurrent evaluations. Wait for the group before advancing. Check every returned case ID, decision and citation set against the corresponding input before attempting to save the batch. A failed evaluation aborts the run. An IndexedDB write failure keeps completed results in the tab and warns the user to export them.
 
 A large upload can still make requests for scanned pages or a missing question before local evaluation. The local route only removes the remote measurement pass. Available memory, document expansion and browser storage constrain large reviews even without a fixed UI case count.
 
@@ -81,10 +81,10 @@ A successful semantic call uses the `hybrid` engine mode. The other modes are `l
 
 ## How the engine produces a review
 
-1. [Extract](../src/context-war/extract/index.ts) the question scope and classify each record as final, draft, amendment, official, correction or other. Keep the original ID, source excerpt, clauses, facts and replacement links.
-2. [Refine](../src/context-war/semantic.ts) selected measurements. Check model output against supported fields, source IDs, literal text and allowed values. Preserve detected but unresolved policy thresholds as gaps.
-3. [Prove](../src/context-war/proof/index.ts) the decision. Resolve amended clauses and corrected facts. A conclusive failure of a mandatory condition is sufficient for rejection. For a supported either/or condition, one verified pass satisfies it and rejection requires both routes to fail. When a branch changes the cutoff, resolve the branch only if it can affect the outcome. Otherwise check for missing or conflicting evidence and search for a joint proof of all passes within five IDs.
-4. [Verify](../src/context-war/proof/inspect.ts) the proof. Analysis rejects failed verification for a definitive verdict. Every verdict, including an unresolved one, must pass the ID count, uniqueness and membership checks.
+1. [Extract](../src/extract/index.ts) the question scope and classify each record as final, draft, amendment, official, correction or other. Keep the original ID, source excerpt, clauses, facts and replacement links.
+2. [Refine](../src/semantic.ts) selected measurements. Check model output against supported fields, source IDs, literal text and allowed values. Preserve detected but unresolved policy thresholds as gaps.
+3. [Prove](../src/proof/index.ts) the decision. Resolve amended clauses and corrected facts. A conclusive failure of a mandatory condition is sufficient for rejection. For a supported either/or condition, one verified pass satisfies it and rejection requires both routes to fail. When a branch changes the cutoff, resolve the branch only if it can affect the outcome. Otherwise check for missing or conflicting evidence and search for a joint proof of all passes within five IDs.
+4. [Verify](../src/proof/inspect.ts) the proof. Analysis rejects failed verification for a definitive verdict. Every verdict, including an unresolved one, must pass the ID count, uniqueness and membership checks.
 5. For a detailed response, remove each cited record in turn from the full packet and re-extract the remainder. Retain validated additions only where the record kind and replacement links still match. Recompute the verdict without another model call. The audit can reveal an alternative proof. A single-record packet has no removal trials.
 
 ## Persistence and sharing
@@ -97,4 +97,4 @@ The workspace writes entries to the `reviews` store in the browser’s `radarix-
 
 Run `bun install --frozen-lockfile` and `bunx playwright install chromium webkit` from the project root. Start `bun run cw:preview` on port 8795. For hot reload, run `bun run cw:dev` in another terminal. The Vite proxy sends API calls to the preview.
 
-Run `bun run cw:check` with the preview stopped, or set `CW_URL` to a running instance. The command covers lint, type checking, Context War tests, scoring, a production build and browser journeys. Use [Worker tests](../tests/context-war/worker.test.ts) for HTTP behavior, [hybrid tests](../tests/context-war/hybrid.test.ts) for model boundaries and [workspace tests](../tests/context-war/workspace.test.ts) for browser state.
+Run `bun run cw:check` with the preview stopped, or set `CW_URL` to a running instance. The command covers lint, type checking, Context War tests, scoring, a production build and browser journeys. Use [Worker tests](../tests/integration/worker.test.ts) for HTTP behavior, [hybrid tests](../tests/integration/hybrid.test.ts) for model boundaries and [workspace tests](../tests/unit/workspace.test.ts) for browser state.

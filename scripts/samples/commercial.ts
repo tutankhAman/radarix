@@ -1,15 +1,12 @@
 // Regenerate all three formats with: bun scripts/samples/commercial.ts
 import { mkdir, writeFile } from "node:fs/promises";
+import { chromium } from "@playwright/test";
 import { strToU8, zipSync } from "fflate";
-import { chromium } from "playwright";
-import type { Packet } from "../../src/context-war/types";
+import type { Packet } from "../../src/types";
 import { intake } from "./records";
 
 type Row = Packet["documents"][number];
-const directory = new URL(
-  "../../src/context-war/samples/commercial/",
-  import.meta.url,
-);
+const directory = new URL("../../src/samples/commercial/", import.meta.url);
 const escapeText = (value: string) =>
   value
     .replaceAll("&", "&amp;")

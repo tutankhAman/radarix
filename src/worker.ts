@@ -1,67 +1,78 @@
-import { discovery } from "./discovery/api";
-import { refreshBoards } from "./discovery/board-index";
-import type { FitEnv } from "./discovery/fit/api";
-import { type AuthEnv, login } from "./routes/api/auth";
-import { feedResponse } from "./routes/api/feeds";
-import { studentProfile } from "./routes/api/profile";
-import { radar } from "./routes/api/radar";
-import { runs } from "./routes/api/runs";
+import { analyze } from "./analyze";
+import { examples } from "./examples";
+import { suggestQuestion } from "./question";
+import { packetSchema } from "./types";
+import { readImage } from "./vision";
+
+const headers = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "POST, GET, OPTIONS",
+  "access-control-allow-headers": "Content-Type",
+  "cache-control": "no-store",
+  "x-content-type-options": "nosniff",
+};
+function json(data: unknown, status = 200) {
+  return Response.json(data, { status, headers });
+}
 export default {
-  async scheduled(
-    { scheduledTime }: { scheduledTime: number },
-    env: {
-      DB?: import("@cloudflare/workers-types").D1Database;
-      DISCOVERY_DISABLED?: string;
-    },
-  ) {
-    if (env.DB && env.DISCOVERY_DISABLED !== "true")
-      await refreshBoards(env.DB, scheduledTime);
-  },
-  fetch(
-    req: Request,
-    env: AuthEnv &
-      FitEnv & {
-        DISCOVERY_API_KEY?: string;
-        DISCOVERY_DISABLED?: string;
-        ASSETS?: { fetch(req: Request): Promise<Response> };
-      },
-    ctx?: { waitUntil(promise: Promise<unknown>): void },
-  ) {
-    const path = new URL(req.url).pathname;
-    if (path.startsWith("/api/auth/")) return login(req, env, path);
-    if (path === "/api/profile") return studentProfile(req, env);
-    if (path.startsWith("/api/discovery/")) {
-      const response = discovery(req, env, path);
-      // Finish shared cache writes and any already-paid run even after a disconnect.
-      if (req.method === "POST") ctx?.waitUntil(response);
-      return response;
+  async fetch(
+    request: Request,
+    env?: { RELEASE?: string; MODEL_API_KEY?: string },
+  ): Promise<Response> {
+    const { pathname, searchParams } = new URL(request.url);
+    if (request.method === "OPTIONS")
+      return new Response(null, { status: 204, headers });
+    if (pathname === "/api/version" && request.method === "GET")
+      return json({ commit: env?.RELEASE ?? "local" });
+    if (pathname === "/api/examples" && request.method === "GET")
+      return json(examples);
+    if (pathname === "/api/suggest-question")
+      return suggestQuestion(request, env?.MODEL_API_KEY ?? "");
+    if (pathname === "/api/read-image")
+      return readImage(request, env?.MODEL_API_KEY ?? "");
+    if (pathname !== "/api/context-war")
+      return json({ error: "Unknown endpoint" }, 404);
+    if (request.method !== "POST")
+      return json({ error: "Use POST with a JSON packet." }, 405);
+    const maxLength = 512 * 1024;
+    if (Number(request.headers.get("content-length")) > maxLength)
+      return json({ error: "Packet too large." }, 413);
+    const raw = await request.arrayBuffer();
+    if (raw.byteLength > maxLength)
+      return json({ error: "Packet too large." }, 413);
+    let input: unknown;
+    try {
+      input = JSON.parse(new TextDecoder().decode(raw));
+    } catch {
+      return json({ error: "Check that your packet is valid JSON." }, 400);
     }
-    if (path.startsWith("/api/feeds/")) return feedResponse(path, req.method);
-    if (
-      (path === "/judge" ||
-        path === "/discover" ||
-        path === "/archive" ||
-        path === "/probe") &&
-      req.method === "GET" &&
-      env.ASSETS
-    )
-      return env.ASSETS.fetch(new Request(new URL("/", req.url)));
-    if (
-      (path === "/api/runs" && req.headers.has("x-sprout-session")) ||
-      /^\/api\/(runs|reviews|archive)\//.test(path)
-    )
-      return radar(req, env, path);
-    switch (path) {
-      case "/api/health":
-        return req.method === "GET"
-          ? Response.json({ status: "ok" })
-          : new Response(null, { status: 405 });
-      case "/api/runs":
-        return req.method === "POST"
-          ? runs(req, env)
-          : new Response(null, { status: 405 });
-      default:
-        return new Response(null, { status: 404 });
+    const parsed = packetSchema.safeParse(input);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      return json(
+        {
+          error: issue
+            ? `${issue.path.join(".") || "Packet"}: ${issue.message}`
+            : "Invalid packet.",
+        },
+        400,
+      );
     }
+    const detailed = searchParams.get("explain") === "1";
+    const result = await analyze(
+      parsed.data,
+      env?.MODEL_API_KEY ?? "",
+      detailed,
+    );
+    if (!result)
+      return json(
+        {
+          error:
+            "No supported proof fits the citation limit. Review the packet.",
+        },
+        422,
+      );
+    const { case_id, decision, evidence } = result;
+    return json(detailed ? result : { case_id, decision, evidence });
   },
 };

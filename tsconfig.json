@@ -5,11 +5,13 @@
     "moduleResolution": "Bundler",
     "types": ["node", "vite/client"],
     "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
     "skipLibCheck": true,
     "noEmit": true,
     "jsx": "react-jsx"
   },
-  "include": ["src", "scripts", "tests", "workflows", "*.ts"]
+  "include": ["src", "scripts", "tests", "*.ts"]
 }

@@ -2,7 +2,7 @@
 
 **Problem** — Context War
 
-**Public source** — [Context War source](src/context-war)
+**Public source** — [Context War source](src)
 
 **Live URL** — [Radarix](https://radarix-context-war.tutankhaman.workers.dev/)
 
@@ -12,7 +12,7 @@
 
 Radarix resolves conflicting campus records into a decision with at most five citations. Choose New review → Nila Menon → Evaluate case. Nila’s original transcript fails the 7.50 threshold. The corrected 7.51 clears it. Open Evidence → Minimal proof to inspect the four deciding documents, then remove R4 to see why it matters. Select Kabir Das for a downward grade correction or Leela Sen for conflicting official grades. Try 8 cases opens a second demonstration with 240 records.
 
-Use deployed commit cc048a89a7e5b03c912e365614cdc33cff57ed9a. The judge endpoint is POST /api/context-war and requires no sign-in. The earlier Opportunity Radar implementation is documented in [the project journal](OPPORTUNITY-RADAR.md). We reused its repository, branding, dashboard, chart, progress layout, React/Vite setup, Cloudflare tooling and test infrastructure. We built the placement parser, proof engine, document imports, evidence map, scenario tools, judge API and evaluation suite for Context War. Xpectrum remains separate. AI tools assisted development. Meta Muse Ember 1.1 reads scans, suggests questions and extracts ambiguous measurements. The rules engine applies corrections, determines eligibility and selects citations. All demonstration records are fictional.
+Use deployed commit cc048a89a7e5b03c912e365614cdc33cff57ed9a. The judge endpoint is POST /api/context-war and requires no sign-in. The earlier Opportunity Radar implementation is documented in [the project journal](https://github.com/tutankhAman/sprout/blob/9d6f7bdc04a19a60a1729cced73333b91bf1f683/OPPORTUNITY-RADAR.md). We reused its repository, branding, dashboard, chart, progress layout, React/Vite setup, Cloudflare tooling and test infrastructure. We built the placement parser, proof engine, document imports, evidence map, scenario tools, judge API and evaluation suite for Context War. Xpectrum remains separate. AI tools assisted development. Meta Muse Ember 1.1 reads scans, suggests questions and extracts ambiguous measurements. The rules engine applies corrections, determines eligibility and selects citations. All demonstration records are fictional.
 
 ## Release checks
 

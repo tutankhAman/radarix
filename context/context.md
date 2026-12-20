@@ -2,7 +2,7 @@
 
 A placement officer has a policy, conflicting student records and a question. **Does this student qualify for this drive, and which five records or fewer prove it?** Radarix returns a decision and the IDs of the records that justify it. A reviewer can inspect those records, test a correction and see whether the outcome changes.
 
-[Architecture and data flow](architecture-and-flow.md) · [Reviewer experience](ui-ux.md) · [Run the project](../README.md#reproduce-the-checks)
+[Architecture and data flow](architecture-and-flow.md) · [Reviewer experience](ui-ux.md) · [Run the project](../README.md#reproduce-the-deployed-build)
 
 ## What counts as a good answer
 
@@ -18,7 +18,7 @@ Each answer must preserve the case ID and cite one to five distinct IDs from the
 
 ## Work through one case
 
-Asha asks whether she qualifies for Nexa. The [sample packet](../src/context-war/examples.ts) contains five records.
+Asha asks whether she qualifies for Nexa. The [sample packet](../src/examples.ts) contains five records.
 
 | ID  | Record                                                               | Effect                             |
 | --- | -------------------------------------------------------------------- | ---------------------------------- |
@@ -42,25 +42,25 @@ Asha asks whether she qualifies for Nexa. The [sample packet](../src/context-war
 
 Suppose Orion sets a minimum CGPA of 8.0, with 7.5 for ECE students. Riya’s 7.8 requires branch evidence. A verified ECE record makes her eligible, a verified CSE record rules her out, and a missing branch leaves the case unresolved. At 8.2 she clears both cutoffs, so branch evidence adds nothing to this proof.
 
-Now suppose the policy accepts **either** CGPA of 8.0 **or** a placement test score of 85. A 7.2 transcript alone cannot prove rejection. A test score of 84 establishes the second failure. A score of 85 qualifies her without the transcript. The [adversarial tests](../tests/context-war/adversarial.test.ts) check these cases in both record orders and ensure another student’s grade cannot fill a gap in a shared register.
+Now suppose the policy accepts **either** CGPA of 8.0 **or** a placement test score of 85. A 7.2 transcript alone cannot prove rejection. A test score of 84 establishes the second failure. A score of 85 qualifies her without the transcript. The [adversarial tests](../tests/unit/adversarial.test.ts) check these cases in both record orders and ensure another student’s grade cannot fill a gap in a shared register.
 
 ## Try all three outcomes with documents
 
-Open **New review → Upload files** and choose a sample. Each pairs the same [Meridian policy PDF](../src/context-war/samples/commercial/meridian-policy.pdf) with a different Word register. The two files produce 30 records through the normal import path. The cutoff is 7.50.
+Open **New review → Upload files** and choose a sample. Each pairs the same [Meridian policy PDF](../src/samples/commercial/meridian-policy.pdf) with a different Word register. The two files produce 30 records through the normal import path. The cutoff is 7.50.
 
 | Register                                                                   | Deciding facts                                                               | Expected result          | Evidence       |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------ | -------------- |
-| [Nila Menon](../src/context-war/samples/commercial/meridian-register.docx) | An official correction raises 7.48 to 7.51. The remaining requirements pass. | Eligible                 | P3, R4, R5, R6 |
-| [Kabir Das](../src/context-war/samples/commercial/meridian-kabir.docx)     | A correction lowers 7.54 to 7.49.                                            | Ineligible               | P3, R4         |
-| [Leela Sen](../src/context-war/samples/commercial/meridian-leela.docx)     | Two equally authoritative records report 7.63 and 7.46.                      | Insufficient information | P3, R3, R4     |
+| [Nila Menon](../src/samples/commercial/meridian-register.docx) | An official correction raises 7.48 to 7.51. The remaining requirements pass. | Eligible                 | P3, R4, R5, R6 |
+| [Kabir Das](../src/samples/commercial/meridian-kabir.docx)     | A correction lowers 7.54 to 7.49.                                            | Ineligible               | P3, R4         |
+| [Leela Sen](../src/samples/commercial/meridian-leela.docx)     | Two equally authoritative records report 7.63 and 7.46.                      | Insufficient information | P3, R3, R4     |
 
-Open **Evidence → Minimal proof** and inspect the trial without R4. The [commercial tests](../tests/context-war/commercial.test.ts) check the actual file readers in both orders, the inferred question, the cited IDs and the effect of removing R4. **Try 8 cases** loads a separate [JSON batch](../src/context-war/samples/commercial/meridian-batch.json) with 240 records.
+Open **Evidence → Minimal proof** and inspect the trial without R4. The [commercial tests](../tests/integration/commercial.test.ts) check the actual file readers in both orders, the inferred question, the cited IDs and the effect of removing R4. **Try 8 cases** loads a separate [JSON batch](../src/samples/commercial/meridian-batch.json) with 240 records.
 
 ## How to measure quality
 
-The [local scorer](../tests/context-war/score.ts) gives a valid answer 40 points for the correct decision and up to 60 for evidence overlap. For each accepted proof, calculate twice the number of shared IDs divided by the sum of the two set sizes. Multiply the best ratio by 60. Verdict and evidence credit are independent. An invalid answer scores zero.
+The [local scorer](../src/evaluation/score.ts) gives a valid answer 40 points for the correct decision and up to 60 for evidence overlap. For each accepted proof, calculate twice the number of shared IDs divided by the sum of the two set sizes. Multiply the best ratio by 60. Verdict and evidence credit are independent. An invalid answer scores zero.
 
-For Asha, the three correct citations earn 100 with the right decision. Returning only D1 and D3 earns 88. Returning all five earns 85. The [scoring tests](../tests/context-war/score.test.ts) pin these examples. Extra citations can hurt even when every necessary record is present.
+For Asha, the three correct citations earn 100 with the right decision. Returning only D1 and D3 earns 88. Returning all five earns 85. The [scoring tests](../tests/unit/score.test.ts) pin these examples. Extra citations can hurt even when every necessary record is present.
 
 Use **Evaluation** to compare cases that differ by one fact and inspect their reversed record order. The command-line suites also exercise padded packets and separately authored cases. These are internal checks. They do not predict a hidden judge score.
 
