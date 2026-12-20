@@ -1,14 +1,12 @@
 # Sprout · Opportunity Radar
 
-[Import Sprout Radar in Xpectrum](https://cloud.xpectrum.dev/import/JBw7X1CafH1JIjtneeam6Q) · [Open the live demo](https://sprout-radar-probe.tutankhaman.workers.dev/) · [Inspect the workflow map](docs/workflow-map.md)
+[Import Sprout Radar in Xpectrum](https://cloud.xpectrum.dev/import/JBw7X1CafH1JIjtneeam6Q) · [Open the synthetic demo](https://sprout-radar-probe.tutankhaman.workers.dev/judge) · [Inspect the workflow map](docs/workflow-map.md)
 
 Five listings arrive for the class of 2027. Only one is ready to recommend. Sprout shows which one, accounts for every other listing and keeps the original decision when a reviewer supplies missing evidence.
 
 **Evaluation** opens by default. The public Xpectrum import and daily Morning run use the fixed synthetic cases.
 
-**[Live discovery](https://sprout-radar-probe.tutankhaman.workers.dev/discover)** is a separate manual search. Choose India or worldwide remote and select **Discover**. Jobicy and Himalayas supply real postings. Open **Source evidence** to inspect graduation years, requirements and application dates from the board description. Xpectrum ranks confirmed matches and lists what you still need to check for other leads. See [sources, limits and private workflow setup](docs/discovery.md).
-
-**[AI profile fit](docs/fit.md)** lets you choose a Jobicy role for an on-demand check through Xpectrum and Meta Muse Ember. Expand **AI evidence** to see the wording behind each match. Profile edits and saved checks are free.
+For a larger example, choose **Campus roundup · 48 listings** in Next scenario or run `multiple-match` in Xpectrum. The [official-style feed](https://sprout-radar-probe.tutankhaman.workers.dev/api/feeds/multiple-match/A) and [community feed](https://sprout-radar-probe.tutankhaman.workers.dev/api/feeds/multiple-match/B) contain fictional data. See [how to check all seven criteria](docs/demo.md#seven-checks).
 
 ## Run it in Xpectrum
 
@@ -34,16 +32,16 @@ The synthetic clock is fixed at 18 December 2026, 09:00 IST. Every source ID has
 
 Each link opens a normalized response from the published API. The [handwritten expectations](tests/oracle.ts) and [release tests](tests/release/evidence.test.ts) check the saved outputs against the local functions. All eight matched on 20 December 2026.
 
-| Input and actual output                                       | Expected result                     | Observed                   |
-| ------------------------------------------------------------- | ----------------------------------- | -------------------------- |
-| [morning-five](docs/evidence/morning-five.json)               | One recommendation and one question | A-101 and held B-202       |
-| [class-2028](docs/evidence/class-2028.json)                   | Change only the audience            | A-103 replaces A-101       |
-| [multiple-match](docs/evidence/multiple-match.json)           | Break a score tie consistently      | A-104, A-106, A-105        |
-| [missing-eligibility](docs/evidence/missing-eligibility.json) | Withhold an uncertain listing       | B-202 held                 |
-| [feed-a-down](docs/evidence/feed-a-down.json)                 | Preserve community results          | Partial, B-201 shortlisted |
-| [feed-b-down](docs/evidence/feed-b-down.json)                 | Preserve official results           | Partial, A-101 shortlisted |
-| [both-down](docs/evidence/both-down.json)                     | Report an outage                    | Unavailable, two errors    |
-| [empty](docs/evidence/empty.json)                             | Distinguish valid empty feeds       | Complete, zero rows        |
+| Input and actual output                                       | Expected result                     | Observed                                 |
+| ------------------------------------------------------------- | ----------------------------------- | ---------------------------------------- |
+| [morning-five](docs/evidence/morning-five.json)               | One recommendation and one question | A-101 and held B-202                     |
+| [class-2028](docs/evidence/class-2028.json)                   | Change only the audience            | A-103 replaces A-101                     |
+| [multiple-match](docs/evidence/multiple-match.json)           | Rank 42 distinct opportunities      | 32 ranked, 4 held, 6 excluded, 6 mirrors |
+| [missing-eligibility](docs/evidence/missing-eligibility.json) | Withhold an uncertain listing       | B-202 held                               |
+| [feed-a-down](docs/evidence/feed-a-down.json)                 | Preserve community results          | Partial, B-201 shortlisted               |
+| [feed-b-down](docs/evidence/feed-b-down.json)                 | Preserve official results           | Partial, A-101 shortlisted               |
+| [both-down](docs/evidence/both-down.json)                     | Report an outage                    | Unavailable, two errors                  |
+| [empty](docs/evidence/empty.json)                             | Distinguish valid empty feeds       | Complete, zero rows                      |
 
 ## Edit the UI
 
@@ -90,8 +88,14 @@ Use the [rehearsal guide](docs/demo.md) for live verification, failure recovery 
 | [5 · Briefing](https://github.com/tutankhAman/sprout/pull/5)       | [Stream completed stages](docs/briefing.md). A dropped connection offers a read-only lookup.                |
 | 6 · Release                                                        | [Run evidence and reproduction](docs/demo.md) cover all eight public cases.                                 |
 
+## Separate experiments outside the hackathon demo
+
+**[Live discovery](https://sprout-radar-probe.tutankhaman.workers.dev/discover)** is a separate manual search. Choose India or worldwide remote and select **Discover**. Jobicy and Himalayas supply real postings. Open **Source evidence** to inspect graduation years, requirements and application dates from the board description. Xpectrum ranks confirmed matches and lists what you still need to check for other leads. See [sources, limits and private workflow setup](docs/discovery.md).
+
+**[AI profile fit](docs/fit.md)** lets you choose a Jobicy role for an on-demand check through Xpectrum and Meta Muse Ember. Expand **AI evidence** to see the wording behind each match. Profile edits and saved checks are free.
+
 ## Scope and prior work
 
-The [competition brief](https://klymb.ai/learn/hackathon?event=xpectrum-workflows) describes two snapshots and a student profile. The official evaluation files were unavailable. These examples use synthetic records, sample URLs and provisional scoring. Evaluation uses no real listings or student data. Discovery uses public job boards and preset profiles. The digest uses deterministic wording because the workspace offered no configured model. The synthetic Radar runs used zero model tokens. The separate, optional Fit workflow uses Meta model tokens. The local rubric is a development check, not an official score.
+The [competition brief](https://www.klymb.ai/hackathons/xpectrum-workflows#problems) describes two snapshots and a student profile. The official evaluation files were unavailable. These examples use synthetic records, sample URLs and provisional scoring. Evaluation uses no real listings or student data. Discovery uses public job boards and preset profiles. The digest uses a template to preserve facts and ordering. The synthetic Radar runs used zero model tokens. The separate, optional Fit workflow uses Meta model tokens. The local rubric is a development check, not an official score.
 
 [BRB](https://github.com/parazeeknova/brb) informed the adapter and URL normalization design. No BRB code, ranking logic or prebuilt workflow was imported. We built the fixtures, workflow functions, interface and tests for Sprout with Codex and Pstack. The project uses Xpectrum, Cloudflare Workers and D1, Bun, TypeScript, React, Tailwind, Vite, Drizzle, Zod, Biome, Vitest, Miniflare, Playwright, axe and GitHub Actions. See [package versions](package.json) and the [lockfile](bun.lock).
