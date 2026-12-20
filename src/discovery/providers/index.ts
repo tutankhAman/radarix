@@ -121,8 +121,9 @@ export async function fetchSource(
       url,
       second: false,
       prior: 0,
+      knownTotal: 0,
     }));
-    for (const { url, second, prior } of queue) {
+    for (const { url, second, prior, knownTotal } of queue) {
       secondPage = second;
       limit.throwIfAborted();
       const response = await fetch(url, {
@@ -144,7 +145,7 @@ export async function fetchSource(
         page.jobs.length >= pageSize ||
         !!page.hasMore ||
         !!cursor ||
-        (page.totalCount ?? 0) > prior + page.jobs.length;
+        Math.max(knownTotal, page.totalCount ?? 0) > prior + page.jobs.length;
       if (
         !second &&
         (source === "himalayas"
@@ -155,7 +156,12 @@ export async function fetchSource(
         if (source === "jobicy" && cursor)
           next.searchParams.set("cursor", cursor);
         else next.searchParams.set("page", "2");
-        queue.push({ url: next.href, second: true, prior: page.jobs.length });
+        queue.push({
+          url: next.href,
+          second: true,
+          prior: page.jobs.length,
+          knownTotal: page.totalCount ?? 0,
+        });
       } else truncated ||= more;
       truncated ||= page.jobs.length > pageSize;
       const rows = await Promise.all(

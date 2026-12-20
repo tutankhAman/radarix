@@ -97,7 +97,7 @@ test("Himalayas uses seconds and unchanged links, one identity despite overlappi
   const request = pages(
     { jobs: [post], totalCount: 500 },
     { jobs: [post] },
-    { jobs: [], totalCount: 500 },
+    { jobs: [] },
   );
   const result = await fetchSource("himalayas", "india", signal);
   expect(result).toMatchObject({
