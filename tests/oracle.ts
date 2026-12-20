@@ -3,6 +3,12 @@ const five = ["A:A-101", "A:A-102", "A:A-103", "B:B-201", "B:B-202"];
 export const cases = [
   {
     caseId: "morning-five",
+    reasons: {
+      "A-102": "EXPIRED",
+      "A-103": "INELIGIBLE",
+      "B-201": "DUPLICATE",
+      "B-202": "ELIGIBILITY_MISSING",
+    },
     scores: [["A-101", 50]],
     held: ["B-202"],
     errors: [],
@@ -11,6 +17,12 @@ export const cases = [
   },
   {
     caseId: "class-2028",
+    reasons: {
+      "A-101": "INELIGIBLE",
+      "A-102": "EXPIRED",
+      "B-201": "DUPLICATE",
+      "B-202": "ELIGIBILITY_MISSING",
+    },
     scores: [["A-103", 50]],
     held: ["B-202"],
     errors: [],
@@ -19,6 +31,7 @@ export const cases = [
   },
   {
     caseId: "multiple-match",
+    reasons: {},
     scores: [
       ["A-104", 83.33],
       ["A-106", 83.33],
@@ -31,6 +44,7 @@ export const cases = [
   },
   {
     caseId: "missing-eligibility",
+    reasons: { "B-202": "ELIGIBILITY_MISSING" },
     scores: [],
     held: ["B-202"],
     errors: [],
@@ -39,6 +53,7 @@ export const cases = [
   },
   {
     caseId: "feed-a-down",
+    reasons: { "B-202": "ELIGIBILITY_MISSING" },
     scores: [["B-201", 50]],
     held: ["B-202"],
     errors: ["A"],
@@ -47,6 +62,7 @@ export const cases = [
   },
   {
     caseId: "feed-b-down",
+    reasons: { "A-102": "EXPIRED", "A-103": "INELIGIBLE" },
     scores: [["A-101", 50]],
     held: [],
     errors: ["B"],
@@ -55,11 +71,20 @@ export const cases = [
   },
   {
     caseId: "both-down",
+    reasons: {},
     scores: [],
     held: [],
     errors: ["A", "B"],
     count: 0,
     keys: [],
   },
-  { caseId: "empty", scores: [], held: [], errors: [], count: 0, keys: [] },
+  {
+    caseId: "empty",
+    reasons: {},
+    scores: [],
+    held: [],
+    errors: [],
+    count: 0,
+    keys: [],
+  },
 ];

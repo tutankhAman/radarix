@@ -27,7 +27,7 @@ function invoke(name: NodeName, input: unknown) {
   expect(createHash("sha256").update(js).digest("hex")).toBe(node.sha256);
   const result = runInNewContext(
     `${js}main(input)`,
-    { input: structuredClone(input), URL },
+    { input: JSON.parse(JSON.stringify(input)), URL },
     { timeout: 1000 },
   );
   expect(Object.keys(result).sort()).toEqual([...node.output].sort());
@@ -51,6 +51,7 @@ test.each(cases)("compiled decision path · $caseId", async (expected) => {
     bodyA: a.body,
     bodyB: b.body,
   });
+  for (const batch of batches) batch.rows.reverse();
   const { rows } = invoke("normalize", { batches: batches.reverse() });
   const { records, merged, inputCount } = invoke("merge", { rows });
   const { dated } = invoke("deadline", { records, referenceTime });
@@ -76,6 +77,11 @@ test.each(cases)("compiled decision path · $caseId", async (expected) => {
   expect(result.shortlist.map((r) => [r.sourceId, r.fitScore])).toEqual(
     expected.scores,
   );
+  expect(
+    Object.fromEntries(
+      result.omissions.map((row) => [row.sourceId, row.reasonCode]),
+    ),
+  ).toEqual(expected.reasons);
   expect(result.reviewQueue.map((r) => r.sourceId)).toEqual(expected.held);
   expect(result.records.map((r) => r.key).sort()).toEqual(expected.keys);
   expect(result.feedErrors.map((e) => e.feed)).toEqual(expected.errors);
