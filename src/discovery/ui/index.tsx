@@ -306,7 +306,8 @@ function SearchPage({ account }: { account: Account }) {
                   : "Browser profile"}{" "}
               · Class of {prefs.year}
               {prefs.field && ` · ${prefs.field}`}
-              {prefs.skills.length > 0 && ` · ${prefs.skills.length} skills`}
+              {prefs.skills.length > 0 &&
+                ` · ${prefs.skills.length} ${prefs.skills.length === 1 ? "skill" : "skills"}`}
             </span>
           )}
         </div>
