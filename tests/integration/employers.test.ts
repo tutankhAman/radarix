@@ -320,3 +320,24 @@ test("bounds work on a tiny but excessively long employer array", async () => {
     pagesRead: 0,
   });
 });
+
+test("fetches the requested tenant and rejects a different configured employer", async () => {
+  const request = respond({
+    jobs: [
+      {
+        ...greenhouse,
+        absolute_url: "https://job-boards.eu.greenhouse.io/groww/jobs/42",
+      },
+      greenhouse,
+    ],
+  });
+  const result = await fetchSource("greenhouse", "india", signal, "groww");
+  expect(request).toHaveBeenCalledWith(
+    "https://boards-api.greenhouse.io/v1/boards/groww/jobs",
+    expect.anything(),
+  );
+  expect(result).toMatchObject({
+    rejected: 1,
+    listings: [{ id: "greenhouse:groww:42", company: "Groww" }],
+  });
+});

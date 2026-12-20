@@ -1,26 +1,8 @@
 import { z } from "zod";
-import type { Listing, Scope, Source } from "../contracts";
+import type { Listing, Scope } from "../contracts";
+import { boards, defaults, type Employer } from "./boards";
 import { safeLink } from "./links";
 import { described, skills, text, timestamp } from "./normalize";
-
-export const employers = {
-  greenhouse: {
-    company: "Canonical",
-    url: "https://boards-api.greenhouse.io/v1/boards/canonical/jobs",
-  },
-  ashby: {
-    company: "Sarvam",
-    url: "https://api.ashbyhq.com/posting-api/job-board/sarvam",
-  },
-  lever: {
-    company: "FamPay",
-    url: "https://api.lever.co/v0/postings/fampay?mode=json",
-  },
-} satisfies Record<
-  Exclude<Source, "jobicy" | "himalayas">,
-  { company: string; url: string }
->;
-type Employer = keyof typeof employers;
 
 const greenhouse = z
   .object({
@@ -125,30 +107,41 @@ function inIndia(location: string) {
   return parts.length === 1 && city.test(parts[0] ?? "");
 }
 
-// Employer feeds contain every role. Skip valid out-of-scope jobs separately from malformed records.
-export function employerListing(
-  source: Employer,
-  input: unknown,
-  scope: Scope,
-): Listing | null | undefined {
-  const parsed = { greenhouse, ashby, lever }[source].safeParse(input);
-  if (!parsed.success) return null;
-  const r = parsed.data;
-  if (!r.listed) return;
-  if (!safeLink(source, r.url) || !r.url.endsWith(`/${r.id}`)) return null;
-  const role = classify(r.title, r.intern);
-  if (!role) return;
-  const place = r.location
+export function inScope(location: string, scope: Scope) {
+  const place = location
     .replace(/^remote \((.+)\)$/i, "$1")
     .replace(/^(?:home based|remote)\s*[-,:]\s*/i, "")
     .replace(/\s*(?:\((?:remote|hybrid|on-site)\)|[-,:]\s*remote)$/i, "");
   const worldwide = /^(worldwide|anywhere|global)$/i.test(place);
   const india = place.split(/\s*[/;]\s*/).every(inIndia);
-  if (!worldwide && !(scope === "india" && india)) return;
+  return worldwide || (scope === "india" && india);
+}
+
+// Employer feeds contain every role. Skip valid out-of-scope jobs separately from malformed records.
+export function employerListing(
+  source: Employer,
+  input: unknown,
+  scope: Scope,
+  tenant = defaults[source],
+): Listing | null | undefined {
+  const parsed = { greenhouse, ashby, lever }[source].safeParse(input);
+  if (!parsed.success) return null;
+  const r = parsed.data;
+  if (!r.listed) return;
+  if (
+    !safeLink(source, r.url, tenant) ||
+    !r.url.split("?")[0]?.endsWith(`/${r.id}`)
+  )
+    return null;
+  const role = classify(r.title, r.intern);
+  if (!role) return;
+  if (!inScope(r.location, scope)) return;
+  const company = boards[source][tenant];
+  if (!company) return null;
   return {
     source,
-    id: `${source}:${r.id}`,
-    company: employers[source].company,
+    id: `${source}:${tenant}:${r.id}`,
+    company,
     title: r.title,
     location: r.location,
     url: r.url,

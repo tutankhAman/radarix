@@ -1,7 +1,8 @@
 import { z } from "zod";
 import type { Batch, Listing, Scope, Source } from "../contracts";
 import { sameInput } from "../fit/passages";
-import { employerListing, employers } from "./employers";
+import { boardUrl, defaults } from "./boards";
+import { employerListing } from "./employers";
 import { himalayas, jobicy } from "./normalize";
 
 const pageSize = 20;
@@ -15,9 +16,9 @@ const envelope = z.object({
   success: z.literal(true).optional(),
 });
 
-function urls(source: Source, scope: Scope) {
+function urls(source: Source, scope: Scope, tenant?: string) {
   if (source !== "jobicy" && source !== "himalayas")
-    return [employers[source].url];
+    return [boardUrl(source, tenant ?? defaults[source])];
   if (source === "jobicy") {
     const root = `https://jobicy.com/api/jobs?count=${pageSize}&geo=${scope === "india" ? "india,anywhere" : "anywhere"}`;
     return [`${root}&level=entry-level,junior`, `${root}&type=internship`];
@@ -80,6 +81,7 @@ export async function fetchSource(
   source: Source,
   scope: Scope,
   signal: AbortSignal,
+  tenant?: string,
 ): Promise<Batch> {
   const checkedAt = new Date().toISOString();
   const limit = AbortSignal.any([signal, AbortSignal.timeout(7000)]);
@@ -125,7 +127,7 @@ export async function fetchSource(
     };
   }
   try {
-    const queue = urls(source, scope).map((url) => ({
+    const queue = urls(source, scope, tenant).map((url) => ({
       url,
       number: 1,
       prior: 0,
@@ -153,7 +155,7 @@ export async function fetchSource(
       const page = await read(response, source);
       if (!page) return finish("rejected");
       const rows = employer
-        ? page.jobs.map((row) => employerListing(source, row, scope))
+        ? page.jobs.map((row) => employerListing(source, row, scope, tenant))
         : await Promise.all(
             page.jobs
               .slice(0, pageSize)
