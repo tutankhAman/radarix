@@ -1,6 +1,8 @@
 import type { Clause, Fact } from "../types";
 import { compare, numeric, pending, segments } from "./numeric";
 
+import { status } from "./status";
+
 const fields = [
   {
     key: "cgpa",
@@ -77,9 +79,14 @@ function categories(
   const names = branchNames(text);
   const last = names.at(-1);
   if (last) {
-    const excluded =
-      /\b(?:except|excluding|excludes?|barred|not (?:eligible|allowed|permitted)|ineligible)\b/i.test(
-        text,
+    const excluded = text
+      .split(/[;,.]/)
+      .some(
+        (part) =>
+          branchNames(part).length > 0 &&
+          /\b(?:except|excluding|excludes?|barred|not (?:eligible|allowed|permitted)|ineligible)\b/i.test(
+            part,
+          ),
       );
     if (isRule)
       clauses.push({
@@ -162,15 +169,21 @@ export function parse(text: string, isRule: boolean) {
       pending.test(piece)
     )
       facts.push({ key: "cgpa", value: null });
-    if (
-      !matched &&
+    if (matched) continue;
+    const condition = status(piece, isRule);
+    if (condition) {
+      const { key, label, value } = condition;
+      if (!isRule) facts.push({ key, value });
+      else if (value !== null) clauses.push({ key, label, value, op: "=" });
+    } else if (
       isRule &&
-      /\b(?:internship|certificate|projects?|bond|experience|disciplinary|passport|placement test)\b/i.test(
+      /\b(?:must|required|mandatory|needs?|requires?|completed?|compulsory|only)\b/i.test(
         piece,
       ) &&
-      /\b(?:must|required|mandatory|needs?|requires?|valid|completed?)\b/i.test(
+      !/\b(?:branches?|batch|graduation|class of|cohort|all students|drive policy only)\b/i.test(
         piece,
-      )
+      ) &&
+      !branchNames(piece).length
     ) {
       clauses.push({
         key: "unknown",
