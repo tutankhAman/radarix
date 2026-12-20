@@ -4,14 +4,18 @@ Open [Discovery](https://sprout-radar-probe.tutankhaman.workers.dev/discover) wi
 
 ## What the numbers mean
 
-The Worker requests one page each for internships and early-career jobs per board, with up to 20 rows per query. It checks HTTPS destinations, payload sizes, timestamps and provider links. Repeated hits for the same posting are counted separately from rejected input. Conflicting versions of a provider record are rejected. A partial query leaves the usable results visible. Empty and unavailable are distinct. Counts cover this sample only.
+The Worker checks internships and early-career jobs on each board. It reads both first pages before requesting a second page for either filter, with a maximum of 20 records per page. Jobicy supplies a continuation cursor. Himalayas uses numbered pages, so even a short first page can trigger a second request. A rate limit stops further calls to that board. The coverage panel counts successful pages across both filters and flags partial searches.
+
+One Xpectrum invocation screens at most 80 distinct source records. Each board gets 40 places and the other board can use any unfilled places. Within a board earlier pages take priority. The panel reports overflow separately from listings excluded by the workflow. A wider search does not establish class eligibility.
+
+The Worker checks HTTPS destinations, payload sizes, timestamps and provider links. Repeated hits for the same posting are counted separately from rejected input. Conflicting versions of a provider record are rejected. A partial query leaves the usable results visible. Empty and unavailable are distinct. Counts cover this sample only.
 
 - [Jobicy](https://jobicy.com/jobs-rss-feed) provides posting dates, roles and geographic labels. APAC alone leaves India eligibility open.
 - [Himalayas](https://himalayas.app/api) provides update times, country and time zone restrictions. Worldwide requires unrestricted access. The app links directly to each provider and preserves the original application link. See the [Himalayas terms](https://himalayas.app/terms).
 - The provider integrations do not supply verified graduation cohorts or employer deadlines. A board expiry only limits how long a listing can be displayed. Expect unranked leads with verification questions and explicit exclusions. Class comparison is available only when cohort evidence exists.
 - Discovery v1 checks matching posting identifiers or exact links. Similar titles alone never merge. Confirmed rows would score the percentage of TypeScript, SQL and Python matched in title or tags. Ties use recency then input order. Unverified rows use recency alone with stable ties.
 
-On 20 December 2026 the protected preview screened 40 India listings after six overlapping hits. All 40 required verification. The worldwide sample contained 26 listings. Eight were excluded and 18 required verification. The samples may overlap and change over time. No listing payloads are included in this repository.
+The original one-page preview on 20 December 2026 screened 40 India listings after six overlapping hits. All 40 required verification. The worldwide sample contained 26 listings. Eight were excluded and 18 required verification. The expanded two-page preview later screened 78 India listings after removing eight overlaps. Worldwide it screened 46 listings and excluded 19 for location restrictions. The remaining 27 needed verification. The samples may overlap and change over time. No listing payloads are included in this repository.
 
 ## Private setup
 
