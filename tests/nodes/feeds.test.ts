@@ -8,9 +8,10 @@ import { main as context } from "../../workflows/nodes/context";
 import { main as health } from "../../workflows/nodes/health";
 import { main as merge } from "../../workflows/nodes/merge";
 import { main as normalize } from "../../workflows/nodes/normalize";
+import { main as retry } from "../../workflows/nodes/retry";
 
 function check<T>(
-  name: "context" | "health" | "merge" | "normalize",
+  name: "context" | "retry" | "health" | "merge" | "normalize",
   input: T,
   fn: (input: T) => unknown,
 ) {
@@ -26,6 +27,7 @@ function check<T>(
   expect(Object.keys(result).sort()).toEqual([...node.output].sort());
 }
 test("pinned feed functions match their TypeScript and declared canvas outputs", () => {
+  check("retry", { status: 503 }, retry);
   check("context", { caseId: "morning-five" }, context);
   const input = {
     bodyA: JSON.stringify(A),

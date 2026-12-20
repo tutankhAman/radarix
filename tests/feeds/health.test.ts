@@ -31,6 +31,8 @@ test("malformed envelopes are distinct from a timeout or a server failure", () =
   }
   const result = main({
     errorA: "TimeoutError",
+    retriesA: 1,
+    retriesB: 1,
     statusB: 503,
     bodyB: "private",
   });

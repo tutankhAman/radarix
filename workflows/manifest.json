@@ -95,26 +95,26 @@
     "type": "API Request",
     "input": "GET urlA",
     "output": ["status_code", "body", "error_type"],
-    "fallback": "continue with error_type after one retry",
+    "fallback": "pass status or error_type to retry decision",
     "timeoutSeconds": 5,
-    "retries": 1
+    "retries": 0
   },
   "fetch-b": {
     "title": "Feed B",
     "type": "API Request",
     "input": "GET urlB",
     "output": ["status_code", "body", "error_type"],
-    "fallback": "continue with error_type after one retry",
+    "fallback": "pass status or error_type to retry decision",
     "timeoutSeconds": 5,
-    "retries": 1
+    "retries": 0
   },
   "health": {
     "title": "Check feeds",
     "type": "Custom Function",
-    "input": "statusA bodyA errorA statusB bodyB errorB",
+    "input": "statusA bodyA errorA statusB bodyB errorB retriesA retriesB",
     "output": ["status", "batches", "feedErrors", "sources"],
     "fallback": "isolate malformed envelopes and failed requests",
-    "sha256": "0f0f1625bf1c07df927ce0e2ebb2042fb82e2f180bb3ea1040a30a0f1474960f"
+    "sha256": "808e77eba7132a6c6b828887e3b85ef81a779eed931535ba629abbe0fddf5ff3"
   },
   "availability": {
     "title": "Any source?",
@@ -160,5 +160,35 @@
     "input": "status feedErrors",
     "output": ["status", "feedErrors"],
     "fallback": "stop before normalization"
+  },
+  "retry": {
+    "title": "Retry transient",
+    "type": "Custom Function",
+    "input": "status error",
+    "output": ["retry"],
+    "fallback": "zero for unknown errors",
+    "sha256": "33a8171e960636ca84bff059a6e8af36ba4da8304450613e255fdb75c3abc8f5"
+  },
+  "retry-a": {
+    "title": "Retry A",
+    "type": "API Request",
+    "input": "GET urlA only if retry equals 1",
+    "output": ["status_code", "body", "error_type"],
+    "fallback": "return to health without further retry",
+    "timeoutSeconds": 5,
+    "retries": 0
+  },
+  "retry-b": {
+    "title": "Retry B",
+    "type": "API Request",
+    "input": "GET urlB only if retry equals 1",
+    "output": ["status_code", "body", "error_type"],
+    "fallback": "return to health without further retry",
+    "timeoutSeconds": 5,
+    "retries": 0
+  },
+  "conditional": {
+    "fetch-a": ["retry", "retry-a"],
+    "fetch-b": ["retry", "retry-b"]
   }
 }

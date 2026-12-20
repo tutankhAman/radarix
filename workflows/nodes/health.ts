@@ -5,8 +5,11 @@ import {
   object,
 } from "../../src/contracts/feed";
 
-type Inputs = Partial<Record<`${"status" | "body" | "error"}${Feed}`, unknown>>;
+type Inputs = Partial<
+  Record<`${"status" | "body" | "error" | "retries"}${Feed}`, unknown>
+>;
 function read(input: Inputs, feed: Feed): Batch | FeedError {
+  const retries = input[`retries${feed}`] === 1 ? 1 : 0;
   const status = input[`status${feed}`];
   const error = input[`error${feed}`];
   const body = input[`body${feed}`];
@@ -17,13 +20,12 @@ function read(input: Inputs, feed: Feed): Batch | FeedError {
     status < 200 ||
     status >= 300
   ) {
-    // The two API nodes use one automatic retry before the failure branch.
     if (typeof error === "string" && /timeout/i.test(error))
       return {
         feed,
         kind: "timeout",
-        retries: 1,
-        message: "Source timed out after retry",
+        retries,
+        message: "Source timed out",
       };
     if (
       error === "HTTPResponseCodeError" ||
@@ -32,20 +34,20 @@ function read(input: Inputs, feed: Feed): Batch | FeedError {
       return {
         feed,
         kind: "http",
-        retries: 1,
-        message: "Source returned an HTTP error after retry",
+        retries,
+        message: "Source returned an HTTP error",
       };
     return {
       feed,
       kind: "transport",
-      retries: 1,
-      message: "Request failed after retry",
+      retries,
+      message: "Request failed",
     };
   }
   const invalid: FeedError = {
     feed,
     kind: "payload",
-    retries: 0,
+    retries,
     message: "Source returned an invalid snapshot",
   };
   if (typeof body !== "string" || body.length > 2000000) return invalid;

@@ -48,3 +48,22 @@ test("a transient timeout recovers once while a malformed response is never retr
     feedErrors: [{ feed: "B", kind: "payload", retries: 0 }],
   });
 });
+
+test("permanent errors stop once and malformed retries retain attempt counts", async () => {
+  const calls = { A: 0, B: 0 };
+  const result = await inspectFeeds("morning-five", async (url) => {
+    if (url.endsWith("/A")) {
+      calls.A++;
+      return new Response(null, { status: 400 });
+    }
+    calls.B++;
+    return calls.B === 1
+      ? new Response(null, { status: 503 })
+      : new Response("bad");
+  });
+  expect(calls).toEqual({ A: 1, B: 2 });
+  expect(result.feedErrors).toMatchObject([
+    { kind: "http", retries: 0 },
+    { kind: "payload", retries: 1 },
+  ]);
+});

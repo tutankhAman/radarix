@@ -7,6 +7,7 @@ for (const name of [
   "echo",
   "scheduled",
   "context",
+  "retry",
   "health",
   "normalize",
   "merge",
