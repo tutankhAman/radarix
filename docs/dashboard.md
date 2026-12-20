@@ -1,6 +1,6 @@
 # Student dashboard
 
-The supplied reference is a mood and layout guide. Use the existing header, a slim navigation rail, a panoramic library photograph, translucent pastel metrics, a yellow Run radar action and compact white cards. Preserve the parallel landing and account work by replacing only the shortlist and adding dashboard components in an isolated worktree.
+The supplied reference is a mood and layout guide. Use the existing header, a slim navigation rail, a light panoramic gradient with soft color transitions, translucent pastel metrics, a yellow Run radar action and compact white cards. Preserve the parallel landing and account work by replacing only the shortlist and adding dashboard components in an isolated worktree.
 
 - Before a run, show real available catalog choices. Separate the fixed 2027 campus decisions from additional practice matches. Never invent a run for a student without a campus snapshot.
 - During a run, use Xpectrum events to show feed arrival, merging, eligibility and ranking. The browser waits for real stages. A skipped or unavailable feed must remain visible.
