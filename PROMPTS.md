@@ -90,3 +90,7 @@ Reused the later dashboard's geometry, icon set, gradient asset and activity cha
 ## Dashboard and Meta integration
 
 The user confirmed the graph dashboard with a screenshot and authorized the existing Meta provider for ambiguous fictional cases. Tested a policy with “no unresolved courses” against “one uncleared course”. Fixed a Worker redirect option that prevented the provider call. Require source-backed measurements, retain the rules engine for decisions, flag unresolved policy language and reuse verified facts during evidence removal. Exercised JSON batches, plain text, manual entry, saved cases, exports, sharing and scenarios across both browser engines.
+
+## Verification before deployment
+
+Extended accessibility checks to the chart dashboard, uploader and evidence map. Resolved mismatched accessible names in both browser engines. Added failing tests for ambiguous measurement edits and provider outages, then restricted suggested rewrites to a single occurrence and requested policy clarification when the threshold is unknown. Check proof consistency before sending a decisive compact verdict. All 249 unit checks passed. Ran the 1,000-case generated benchmark including 500 flips, plus the 60-request scoring suite. The original opportunity app passed its unit, integration, feed, node, build and 78 browser checks.

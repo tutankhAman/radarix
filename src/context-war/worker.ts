@@ -1,7 +1,7 @@
 import { examples } from "./examples";
 import { extract } from "./extract";
 import { prove } from "./proof";
-import { explain } from "./proof/inspect";
+import { explain, verify } from "./proof/inspect";
 import { guardGaps, refine } from "./semantic";
 import { packetSchema } from "./types";
 
@@ -68,8 +68,10 @@ export default {
     );
     const result = prove(inputRecords);
     const { case_id, decision, evidence } = result;
+    const verification = verify(inputRecords, result);
     const known = new Set(parsed.data.documents.map((d) => d.id));
     if (
+      (!verification.valid && decision !== "insufficient_info") ||
       evidence.length < 1 ||
       evidence.length > 5 ||
       new Set(evidence).size !== evidence.length ||
@@ -114,6 +116,10 @@ export default {
               evidence: policyPresent ? alternate.evidence : [],
             };
           });
-    return json({ ...explain(inputRecords, result), engine, audit });
+    return json({
+      ...explain(inputRecords, result, verification),
+      engine,
+      audit,
+    });
   },
 };

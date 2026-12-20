@@ -37,3 +37,13 @@ test("show a specific request for missing evidence and both conflicting IDs", as
   expect(partial.guidance?.[0]?.text).toMatch(/backlog/i);
   expect((await inspect(dev)).guidance?.[0]?.text).toMatch(/T1.*T2/);
 });
+test("avoid a suggested rewrite when two measurements have the same value", async () => {
+  const review = await inspect({
+    ...mira,
+    documents: mira.documents.map((d) =>
+      d.id === "T2" ? { ...d, text: `${d.text} Earlier reading: 7.3.` } : d,
+    ),
+  });
+  expect(review.guidance?.[0]?.text).toContain("0.2");
+  expect(review.guidance?.[0]?.trial).toBeUndefined();
+});

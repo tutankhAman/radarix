@@ -274,7 +274,7 @@ export async function refine(input: Extracted, key: string): Promise<Result> {
     const response = await fetch("https://api.meta.ai/v1/chat/completions", {
       method: "POST",
       redirect: "manual",
-      signal: AbortSignal.timeout(4200),
+      signal: AbortSignal.timeout(5600),
       headers: {
         "content-type": "application/json",
         authorization: `Bearer ${key}`,

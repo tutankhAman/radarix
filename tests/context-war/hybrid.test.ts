@@ -68,5 +68,8 @@ test("model outage cannot silently erase the unresolved course requirement", asy
   expect(await response.json()).toMatchObject({
     decision: "insufficient_info",
     engine: "fallback",
+    guidance: [
+      expect.objectContaining({ text: expect.stringMatching(/policy/i) }),
+    ],
   });
 });

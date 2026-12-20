@@ -89,6 +89,18 @@ function guide(
       continue;
     }
     if (status === "missing") {
+      if (
+        records.some((r) =>
+          r?.clauses.some(
+            (c) => c.label === label && c.key.startsWith("unresolved-"),
+          ),
+        )
+      ) {
+        items.push({
+          text: `Ask the placement office to clarify the policy for ${label.toLowerCase()} before checking student records.`,
+        });
+        continue;
+      }
       items.push({
         text:
           label === "Final policy"
@@ -111,11 +123,14 @@ function guide(
     ) {
       const target = clause.value;
       const delta = Number(Math.abs(actual - target).toFixed(6));
-      const text = source.quote.replace(/\b\d+(?:\.\d+)?\b/g, (n) =>
-        Number(n) === actual ? String(target) : n,
-      );
+      let matches = 0;
+      const text = source.quote.replace(/\b\d+(?:\.\d+)?\b/g, (n) => {
+        if (Number(n) !== actual) return n;
+        matches++;
+        return String(target);
+      });
       const advice = `${label} would need to ${actual < target ? "increase" : "decrease"} by ${delta}, from ${actual} to ${target}.`;
-      if (text !== source.quote) {
+      if (matches === 1 && text !== source.quote) {
         const trial = prove(
           extract({
             ...input.packet,
@@ -143,11 +158,15 @@ function guide(
   }
   return items;
 }
-export function explain(input: Extracted, review: Review): Review {
+export function explain(
+  input: Extracted,
+  review: Review,
+  verification = verify(input, review),
+): Review {
   const table = new Map(input.records.map((r) => [r.id, r]));
   return {
     ...review,
-    verification: verify(input, review),
+    verification,
     guidance: guide(input, review),
     records: review.records.map((r) => {
       const raw = table.get(r.id);
