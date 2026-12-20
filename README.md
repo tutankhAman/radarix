@@ -1,5 +1,7 @@
 # Sprout · Opportunity Radar
 
+[Decision rehearsal](docs/decisions.md) · [Synthetic expectations](tests/oracle.ts)
+
 [Feed PR](https://github.com/tutankhAman/sprout/pull/2) · [Live feed evidence](docs/feeds.md) · [Verified probe PR](https://github.com/tutankhAman/sprout/pull/1)
 
 [Workflow probe](https://sprout-radar-probe.tutankhaman.workers.dev) · [Probe design](docs/probe.md) · [Canvas verification](docs/canvas.md)
