@@ -33,6 +33,7 @@ const env = {
   PROBE_TOKEN: token,
   RADAR_API_KEY: "test",
   ARCHIVE_SECRET: "s".repeat(42),
+  SCHEDULE_TOKEN: "m".repeat(42),
   LIMIT: { limit: async () => ({ success: true }) },
 };
 const owner = crypto.randomUUID();
@@ -130,5 +131,31 @@ test("an unsaved result can be stored once without another upstream call", async
     expect(await (await send(path, body)).json()).toMatchObject({
       result: { runId: reply.result.runId, archiveStatus: "saved" },
     });
+  expect(fn).toHaveBeenCalledTimes(1);
+});
+
+test("scheduled calls bind the same clock, deduplicate a slot, and reject a different policy", async () => {
+  const fn = mock();
+  const path = "archive/morning";
+  const input = {
+    slot: new Date(Math.floor(Date.now() / 60000) * 60000).toISOString(),
+    caseId: "morning-five",
+    policyVersion: "synthetic-v1",
+    profileId: "class-2027",
+    referenceTime: "2026-12-18T09:00:00+05:30",
+  };
+  expect((await send(path, input)).status).toBe(401);
+  const schedule = (body: object) => send(path, body, owner, "m".repeat(42));
+  expect((await schedule({ ...input, policyVersion: "other" })).status).toBe(
+    400,
+  );
+  const reply = await (await schedule(input)).json();
+  expect(reply.result).toMatchObject({
+    caseId: "morning-five",
+    archiveStatus: "saved",
+    scheduledFor: input.slot,
+  });
+  expect(await (await schedule(input)).json()).toEqual(reply);
+  expect((await send(`runs/${reply.result.runId}`)).status).toBe(404);
   expect(fn).toHaveBeenCalledTimes(1);
 });

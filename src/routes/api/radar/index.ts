@@ -4,11 +4,13 @@ import { scenarios } from "../../../contracts/feed";
 import { type Review, type Snapshot, Store } from "../../../db/store";
 import type { Bindings } from "../runs";
 import { type Pending, seal, unseal } from "./retry";
+import { schedule } from "./schedule";
 import { validateRun } from "./validate";
 export type RadarEnv = Bindings & {
   DB?: D1Database;
   RADAR_API_KEY?: string;
   ARCHIVE_SECRET?: string;
+  SCHEDULE_TOKEN?: string;
 };
 const uuid = z.uuid();
 const launch = z.strictObject({ requestId: uuid, caseId: z.enum(scenarios) });
@@ -86,13 +88,22 @@ async function handle(req: Request, env: RadarEnv, path: string) {
     !LIMIT
   )
     return fail(503);
+  const morning = path === "/api/archive/morning";
   const session = uuid.safeParse(req.headers.get("x-sprout-session"));
-  if (
-    !session.success ||
-    req.headers.get("authorization") !== `Bearer ${PROBE_TOKEN}`
-  )
-    return fail(401);
-  const owner = session.data;
+  const auth = req.headers.get("authorization");
+  let owner: string;
+  if (morning) {
+    if (
+      !env.SCHEDULE_TOKEN ||
+      env.SCHEDULE_TOKEN.length < 32 ||
+      auth !== `Bearer ${env.SCHEDULE_TOKEN}`
+    )
+      return fail(401);
+    owner = "morning";
+  } else {
+    if (!session.success || auth !== `Bearer ${PROBE_TOKEN}`) return fail(401);
+    owner = session.data;
+  }
   const store = new Store(DB);
   const [, , resource, item] = path.split("/");
   if (path.split("/").length > 4) return fail(404);
@@ -131,10 +142,15 @@ async function handle(req: Request, env: RadarEnv, path: string) {
     if (!pending) return fail(400);
     return save(store, ARCHIVE_SECRET, owner, pending);
   }
-  if (req.method !== "POST") return fail(405);
+  if (req.method !== (morning ? "PUT" : "POST")) return fail(405);
   let review: Review | undefined;
   let requestId: string, caseId: string;
-  if (resource === "reviews" && item) {
+  let slot: Awaited<ReturnType<typeof schedule>> = null;
+  if (morning) {
+    slot = await schedule(body);
+    if (!slot) return fail(400);
+    ({ caseId, requestId } = slot);
+  } else if (resource === "reviews" && item) {
     const input = amendment.safeParse(body);
     if (!input.success) return fail(400);
     const { requestId: id, ...fields } = input.data;
@@ -142,8 +158,7 @@ async function handle(req: Request, env: RadarEnv, path: string) {
     if (item !== "B%3AB-202" && item !== "B:B-202") return fail(404);
     const original = await store.get(owner, fields.parentRunId);
     if (
-      !original ||
-      original.caseId !== "morning-five" ||
+      original?.caseId !== "morning-five" ||
       !original.reviewQueue.some((r) => r.key === "B:B-202")
     )
       return fail(404);
@@ -154,19 +169,21 @@ async function handle(req: Request, env: RadarEnv, path: string) {
     if (!input.success) return fail(400);
     ({ caseId, requestId } = input.data);
   } else return fail(404);
-  const fingerprint = JSON.stringify([caseId, review ?? null]);
+  const fingerprint =
+    slot?.fingerprint ?? JSON.stringify([caseId, review ?? null]);
   const state = await store.reserve(owner, requestId, fingerprint, review);
   if (typeof state !== "string") return json({ result: state });
   if (state !== "new") return fail(409);
   let snapshot: Snapshot;
   try {
-    if (!(await LIMIT.limit({ key: "radar" })).success) {
+    if (!(await LIMIT.limit({ key: morning ? "morning" : "radar" })).success) {
       await store.release(owner, requestId);
       return fail(429);
     }
     const result = await invoke(RADAR_API_KEY, caseId);
     snapshot = {
       ...result,
+      ...(slot ? { scheduledFor: slot.scheduledFor } : {}),
       requestId,
       parentRunId: review?.parentRunId ?? null,
     };
