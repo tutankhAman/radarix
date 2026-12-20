@@ -2,6 +2,7 @@ import { A, B } from "../fixtures/morning-five";
 import { main as bind } from "../workflows/nodes/context";
 import { main as deadline } from "../workflows/nodes/deadline";
 import { main as eligibility } from "../workflows/nodes/eligibility";
+import { main as health } from "../workflows/nodes/health";
 import { main as merge } from "../workflows/nodes/merge";
 import { main as normalize } from "../workflows/nodes/normalize";
 import { main as output } from "../workflows/nodes/output";
@@ -29,9 +30,17 @@ const batches = [
     })),
   },
 ];
+const snapshots = {
+  statusA: 200,
+  statusB: 200,
+  bodyA: JSON.stringify({ jobs: batches[0]?.rows }),
+  bodyB: JSON.stringify({ listings: batches[1]?.rows }),
+};
 function sample(full: boolean) {
   const start = performance.now();
-  const { rows } = normalize({ batches });
+  const { rows } = normalize({
+    batches: full ? health(snapshots).batches : batches,
+  });
   const result = merge({ rows });
   if (full) {
     const context = bind({ caseId: "morning-five" });
