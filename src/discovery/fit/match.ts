@@ -149,12 +149,22 @@ export function assess(
           other.signal === "Overlap",
       ),
   );
+  const checks = [
+    ...new Set(
+      findings
+        .filter(
+          (f) =>
+            f.level === "unclear" ||
+            (f.level !== "preferred" && f.signal !== "Overlap"),
+        )
+        .map((f) => names[f.kind]),
+    ),
+  ];
   const incomplete =
     report.partial ||
-    findings.some((f) => f.level === "unclear") ||
+    checks.length > 0 ||
     lead.region !== "yes" ||
     lead.details?.state !== "read" ||
-    lead.details.conflict ||
-    findings.some((f) => f.level !== "preferred" && f.signal !== "Overlap");
-  return { findings, matches, blocker, incomplete };
+    lead.details.conflict;
+  return { findings, matches, blocker, incomplete, checks };
 }

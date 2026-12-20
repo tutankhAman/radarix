@@ -124,7 +124,13 @@ export function Fit({
     .flatMap((lead) => {
       const reading = data?.options[lead.id];
       return reading
-        ? [{ lead, ...assess(lead, reading, student, result.profileId) }]
+        ? [
+            {
+              lead,
+              partial: reading.partial,
+              ...assess(lead, reading, student, result.profileId),
+            },
+          ]
         : [];
     })
     .sort(
@@ -232,66 +238,82 @@ export function Fit({
             ? `${ranked.length} checked · Ordered by profile overlap. Verify eligibility and deadlines separately.`
             : ""}
       </div>
-      {ranked.map(({ lead, matches, findings, blocker, incomplete }) => (
-        <article
-          key={lead.id}
-          className="mt-3 rounded-lg border border-[#c9d6d1] bg-white p-4"
-        >
-          <h3 className="font-semibold">{lead.title}</h3>
-          <p className="text-sm">
-            {lead.company} · {lead.location}
-          </p>
-          <p className="mt-2 font-semibold text-[#005548]">
-            {matches} {matches === 1 ? "overlap" : "overlaps"}
-            {blocker ? " · Possible mismatch" : ""}
-          </p>
-          {incomplete && (
-            <p className="text-sm">
-              Some evidence is incomplete or needs verification.
-            </p>
-          )}
-          {!findings.length ? (
-            <p>No supported conditions found.</p>
-          ) : (
-            <details>
-              <summary className="cursor-pointer py-3 font-semibold text-[#006556]">
-                AI evidence · {findings.length}
-              </summary>
-              <ul className="divide-y divide-[#d7ded8] text-sm">
-                {[...new Set(findings.map((f) => f.quote))].map((quote) => (
-                  <li key={quote} className="py-3">
-                    {findings
-                      .filter((f) => f.quote === quote)
-                      .map((f) => (
-                        <p key={JSON.stringify(f)}>
-                          <strong
-                            className={
-                              f.signal === "Overlap" ? "text-[#006556]" : ""
-                            }
-                          >
-                            {names[f.kind]} · {f.value} · {f.signal}
-                          </strong>{" "}
-                          · {f.level}
-                        </p>
-                      ))}
-                    <blockquote className="mt-1 border-l-2 border-[#bdd8cd] pl-3">
-                      {quote}
-                    </blockquote>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-          <a
-            href={lead.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center font-semibold text-[#006556] underline"
+      {ranked.map(
+        ({ lead, checks, partial, matches, findings, blocker, incomplete }) => (
+          <article
+            key={lead.id}
+            className="mt-3 rounded-lg border border-[#c9d6d1] bg-white p-4"
           >
-            Verify on Jobicy ↗
-          </a>
-        </article>
-      ))}
+            <h3 className="font-semibold">{lead.title}</h3>
+            <p className="text-sm">
+              {lead.company} · {lead.location}
+            </p>
+            <p className="mt-2 font-semibold text-[#005548]">
+              {matches} {matches === 1 ? "overlap" : "overlaps"}
+              {blocker ? " · Possible mismatch" : ""}
+            </p>
+            {partial && (
+              <p className="text-sm">
+                Selected excerpts only. Read the full listing for additional
+                requirements.
+              </p>
+            )}
+            {incomplete && (
+              <p className="text-sm">
+                {lead.region !== "yes"
+                  ? "Confirm the employer accepts applicants in your location. "
+                  : null}
+                {lead.details?.conflict
+                  ? "Ask the employer to clarify conflicting requirements. "
+                  : null}
+                {checks.length > 0 && (
+                  <>Review the quoted requirements for {checks.join(", ")}.</>
+                )}
+              </p>
+            )}
+            {!findings.length ? (
+              <p>No supported conditions found.</p>
+            ) : (
+              <details>
+                <summary className="cursor-pointer py-3 font-semibold text-[#006556]">
+                  AI evidence · {findings.length}
+                </summary>
+                <ul className="divide-y divide-[#d7ded8] text-sm">
+                  {[...new Set(findings.map((f) => f.quote))].map((quote) => (
+                    <li key={quote} className="py-3">
+                      {findings
+                        .filter((f) => f.quote === quote)
+                        .map((f) => (
+                          <p key={JSON.stringify(f)}>
+                            <strong
+                              className={
+                                f.signal === "Overlap" ? "text-[#006556]" : ""
+                              }
+                            >
+                              {names[f.kind]} · {f.value} · {f.signal}
+                            </strong>{" "}
+                            · {f.level}
+                          </p>
+                        ))}
+                      <blockquote className="mt-1 border-l-2 border-[#bdd8cd] pl-3">
+                        {quote}
+                      </blockquote>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+            <a
+              href={lead.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center font-semibold text-[#006556] underline"
+            >
+              Verify on Jobicy ↗
+            </a>
+          </article>
+        ),
+      )}
       <button
         type="button"
         className={action}
