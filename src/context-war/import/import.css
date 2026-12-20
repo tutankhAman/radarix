@@ -1,0 +1,236 @@
+dialog.ri {
+  width: min(94vw, 670px);
+  max-height: min(92dvh, 850px);
+  padding: 0;
+  border: 0;
+  background: white;
+  color: #172724;
+  margin: auto;
+  border-radius: 20px;
+  box-shadow: 0 24px 100px #061d1933;
+  --pad: clamp(16px, 4vw, 30px);
+}
+dialog.ri[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.ri::backdrop {
+  background: #06292266;
+  backdrop-filter: blur(3px);
+}
+.ri > * {
+  margin: 0;
+}
+.ri .ri-title {
+  padding: 18px var(--pad) 10px;
+  flex: none;
+}
+.ri h2 {
+  font-size: 24px;
+  letter-spacing: -0.04em;
+}
+.ri .ri-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px var(--pad) 24px;
+}
+.ri fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.ri button {
+  border-radius: 9px;
+  min-height: 42px;
+  font-size: 15px;
+  font-weight: 620;
+  justify-content: center;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: #006556;
+}
+.ri button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ri button:hover {
+  background: #eef6f3;
+}
+.ri .ri-line {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.ri .ri-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #f2f5f4;
+  border-radius: 12px;
+  padding: 4px;
+  margin-bottom: 22px;
+}
+.ri .ri-options button {
+  font-size: 14px;
+  padding: 6px;
+  color: #55635e;
+}
+.ri .ri-options button[aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 4px #15312a21;
+  color: #064a40;
+}
+.ri .ri-target {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1.5px dashed #90b5a9;
+  border-radius: 14px;
+  padding: 32px 12px;
+  background: linear-gradient(#fbfefd, #f1faf7);
+  font-size: 17px;
+}
+.ri .ri-target > * {
+  pointer-events: none;
+}
+.ri .ri-target:hover,
+.ri .ri-target[data-drag="true"] {
+  background: #e4f5ef;
+  border-color: #006556;
+}
+.ri .ri-target small {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 430;
+  color: #52665f;
+}
+.ri .ri-target svg {
+  margin-bottom: 5px;
+}
+.ri a,
+.ri u {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: #006556;
+  font-weight: 620;
+}
+.ri p,
+.ri .ri-guide,
+.ri .ri-bottom {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #52665f;
+}
+.ri .ri-guide {
+  margin-top: 19px;
+  display: grid;
+  gap: 8px;
+}
+.ri .ri-guide .ri-line {
+  justify-content: flex-start;
+  margin-top: 6px;
+}
+.ri .ri-bottom {
+  flex: none;
+  padding: 14px var(--pad);
+  border-top: 1px solid #e1eae6;
+}
+.ri .ri-bottom span {
+  text-align: right;
+}
+.ri .ri-submit {
+  background: #006556;
+  color: white;
+  padding: 11px 19px;
+  flex: none;
+}
+.ri .ri-submit:hover {
+  background: #004e43;
+}
+.ri .ri-remove {
+  font-size: 14px;
+  color: #8a3c2c;
+  flex: none;
+}
+.ri .ri-remove:hover {
+  background: #fcf1ef;
+}
+.ri [role="alert"] {
+  padding: 10px 16px;
+  margin: 0 var(--pad) 12px;
+  font-size: 14px;
+  max-height: 16dvh;
+  overflow: auto;
+}
+.ri label,
+.ri h3 {
+  font-size: 15px;
+  font-weight: 630;
+  min-width: 0;
+}
+.ri input,
+.ri textarea,
+.ri select {
+  padding: 10px 12px;
+  margin: 0;
+  border: 1px solid #bdccc6;
+  border-radius: 9px;
+  min-width: 0;
+  width: 100%;
+  color: #172724;
+  line-height: 1.5;
+  font-weight: 400;
+  font-size: 16px;
+}
+.ri input[hidden] {
+  display: none;
+}
+.ri textarea {
+  resize: vertical;
+}
+.ri label > * {
+  margin: 6px 0;
+}
+.ri .ri-fields,
+.ri .ri-doc {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(100px, 1fr) minmax(0, 3fr);
+  margin: 18px 0;
+}
+.ri .ri-doc {
+  grid-template-columns: 100px minmax(0, 1fr) auto;
+  align-items: start;
+  margin: 10px 0;
+}
+@media (max-width: 560px) {
+  .ri .ri-options button {
+    font-size: 13px;
+  }
+  .ri .ri-fields {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .ri .ri-doc {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    padding-top: 10px;
+    border-top: 1px solid #e3e8e6;
+  }
+  .ri .ri-doc textarea {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .ri .ri-bottom p,
+  .ri .ri-bottom span {
+    font-size: 12px;
+  }
+  .ri .ri-bottom button {
+    font-size: 14px;
+    padding: 10px;
+  }
+}

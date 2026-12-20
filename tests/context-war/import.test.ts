@@ -7,14 +7,15 @@ import {
   validateCases,
 } from "../../src/context-war/import/parse";
 
-const sample = examples[0]!;
+const sample = examples[0];
+if (!sample) throw Error("Missing example");
 const file = (name: string, text: string) => ({
   name,
   size: text.length,
   text: async () => text,
 });
 it("reads individual or batched cases, stripping a BOM and preserving exact IDs", () => {
-  expect(parseJSON("\ufeff" + JSON.stringify(sample))).toEqual([sample]);
+  expect(parseJSON(`\ufeff${JSON.stringify(sample)}`)).toEqual([sample]);
   expect(parseJSON(JSON.stringify(examples))).toEqual(examples);
   expect(() => parseJSON("[]")).toThrow(/one case/);
   expect(() => parseJSON("no")).toThrow(/JSON/);
