@@ -23,6 +23,8 @@ choose **new review → try 8 cases**. radarix checks 240 records across eight a
 
 for a closer look, choose **new review → nila menon**. radarix reads a policy pdf and a word register. the cutoff is 7.50. her transcript says 7.48, but an official correction raises it to 7.51.
 
+![nila menon qualifies for meridian analytics. four cited records establish her corrected cgpa, backlog status and graduation year.](docs/nila-review.png)
+
 - **evidence** connects the correction to the original grade and narrows 30 records to four citations.
 - **test evidence** removes each citation in turn and reruns the case. without the correction, the original grade applies and nila falls below the cutoff.
 - **scenario lab** lets you change a fact and compare both verdicts and their citations. the saved review stays intact.
