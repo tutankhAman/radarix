@@ -242,3 +242,33 @@ test("ignore stale results at narrow width and never repeat a run automatically"
   await expect(page.getByText("Northstar Labs")).toHaveCount(0);
   expect(requests).toBe(1);
 });
+
+test("a lost response reuses the request until a confirmed success", async ({
+  page,
+}) => {
+  const ids: string[] = [];
+  await page.route("**/api/runs", async (route) => {
+    const { requestId } = route.request().postDataJSON();
+    ids.push(requestId);
+    if (ids.length === 1) return route.abort();
+    return route.fulfill({
+      json: {
+        result: {
+          ...assemble(sample()).result,
+          runId: crypto.randomUUID(),
+          requestId,
+          archiveStatus: "saved",
+        },
+      },
+    });
+  });
+  await start(page);
+  await expect(page.getByRole("alert")).toContainText("connection");
+  const run = page.getByRole("button", { name: "Run radar" });
+  await run.click();
+  await expect(page.getByText("Saved run", { exact: true })).toBeVisible();
+  expect(ids[1]).toBe(ids[0]);
+  await run.click();
+  await expect.poll(() => ids.length).toBe(3);
+  expect(ids[2]).not.toBe(ids[0]);
+});

@@ -215,6 +215,7 @@ export function Archive() {
   const [error, setError] = useState("");
   const [signedIn, setSignedIn] = useState(false);
   const token = useRef("");
+  const pending = useRef(new Map<string, string>());
   const password = useRef<HTMLInputElement>(null);
   const run = reply?.result ?? null;
   const newest = entries[0];
@@ -241,7 +242,15 @@ export function Archive() {
       }[task.kind],
     );
     try {
+      let key: string | undefined;
+      if (task.kind === "start" || task.kind === "review") {
+        key = JSON.stringify({ ...task, requestId: undefined });
+        const requestId = pending.current.get(key) ?? task.requestId;
+        pending.current.set(key, requestId);
+        task = { ...task, requestId };
+      }
       const response = await call(token.current, task);
+      if (key) pending.current.delete(key);
       const next = response.result;
       setReply(response);
       setSignedIn(true);
@@ -282,7 +291,7 @@ export function Archive() {
       setError(
         e instanceof Problem
           ? e.message
-          : "We lost the connection. This run may still finish. Check History before trying again.",
+          : "We lost the connection. Try the same request again to recover its result.",
       );
     } finally {
       setBusy("");
