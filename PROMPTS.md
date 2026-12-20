@@ -150,3 +150,7 @@ The first question generation call could abstain or truncate. Changed the prompt
 The anonymous live API returned the exact official eligible proof D1, D3, D5 for the five-record example and for a shuffled 30-record version. Lowering CGPA to 6.9 returned ineligible with D1, D3. An unfamiliar weighted-grade phrase returned a verified hybrid decision. In the live UI, Meta returned “Does Nila Menon qualify for the Meridian Analytics drive?” and Tab accepted it. The live image reader recovered a policy from the image-only PDF.
 
 Lint, typecheck, build, 335 tests and all 66 local browser checks passed. A fresh anonymous checkout installed and built the release and passed 335 tests. All 60 live scoring requests and the 24-case regression suite received full internal points. The parallel live browser run passed 65/66. One Chromium upload/export/share check exceeded its five-second verdict wait. The same journey passed on a separate run in both browser engines. These checks do not predict the organizers’ hidden scores.
+
+## New review and contrasting sample decisions
+
+Place the AI label and Tab shortcut directly below the question, preserve typing and tap acceptance, and match the dashboard’s mist gradient and compact controls. Show three sample applicants in New review. Pair the common Meridian policy PDF with one of three Word registers, then run the same file reader and review as an upload. Check both file orders, source citations and how removing R4 affects the verdict. Label only model-supplied questions as AI suggestions.

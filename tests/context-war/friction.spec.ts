@@ -99,18 +99,23 @@ test("a missing question routes to the correct case and field without losing edi
     page.getByRole("heading", { name: "Batch results" }),
   ).toBeVisible();
 });
-test("try the bundled PDF and DOCX without downloading either", async ({
-  page,
-}) => {
-  await page.getByRole("button", { name: "Try sample files" }).click();
-  await expect(page.getByLabel("Question", { exact: true })).toHaveAttribute(
-    "placeholder",
-    "Does Nila Menon qualify for the Meridian Analytics drive?",
-  );
-  await expect(page.locator(".ri-doc")).toHaveCount(30);
-  await page.getByRole("button", { name: "Evaluate case" }).click();
-  await expect(page.getByTestId("verdict")).toHaveText("Eligible");
-});
+for (const [name, verdict] of [
+  ["Nila Menon", "Eligible"],
+  ["Kabir Das", "Ineligible"],
+  ["Leela Sen", "Insufficient information"],
+] as const)
+  test(`try the bundled PDF and DOCX for ${name}`, async ({ page }) => {
+    await page
+      .getByRole("button", { name: new RegExp(`${name}.*${verdict}`) })
+      .click();
+    await expect(page.getByLabel("Question", { exact: true })).toHaveAttribute(
+      "placeholder",
+      `Does ${name} qualify for the Meridian Analytics drive?`,
+    );
+    await expect(page.locator(".ri-doc")).toHaveCount(30);
+    await page.getByRole("button", { name: "Evaluate case" }).click();
+    await expect(page.getByTestId("verdict")).toHaveText(verdict);
+  });
 
 test("supply a missing file from a decision and keep the original review", async ({
   page,

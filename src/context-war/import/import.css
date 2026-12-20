@@ -6,7 +6,7 @@ dialog.ri {
   background: white;
   color: #172724;
   margin: auto;
-  border-radius: 20px;
+  border-radius: 26px;
   box-shadow: 0 24px 100px #061d1933;
   --pad: clamp(16px, 4vw, 30px);
 }
@@ -22,11 +22,11 @@ dialog.ri::backdrop {
   margin: 0;
 }
 .ri .ri-title {
-  padding: 18px var(--pad) 10px;
+  padding: 22px var(--pad) 12px;
   flex: none;
 }
 .ri h2 {
-  font-size: 24px;
+  font-size: 27px;
   letter-spacing: -0.04em;
 }
 .ri .ri-body {
@@ -71,7 +71,7 @@ dialog.ri::backdrop {
   background: #f2f5f4;
   border-radius: 12px;
   padding: 4px;
-  margin-bottom: 22px;
+  margin-bottom: 16px;
 }
 .ri .ri-options button {
   font-size: 14px;
@@ -88,10 +88,13 @@ dialog.ri::backdrop {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  border: 1.5px dashed #90b5a9;
-  border-radius: 14px;
-  padding: 32px 12px;
-  background: linear-gradient(#fbfefd, #f1faf7);
+  border: 1px dashed #8ba8b6;
+  border-radius: 18px;
+  padding: 24px 12px;
+  color: #12252a;
+  background:
+    linear-gradient(#ffffffb8, #ffffff80),
+    url("/radarix-mist.webp") center / cover;
   font-size: 17px;
 }
 .ri .ri-target > * {
@@ -99,7 +102,7 @@ dialog.ri::backdrop {
 }
 .ri .ri-target:hover,
 .ri .ri-target[data-drag="true"] {
-  background: #e4f5ef;
+  box-shadow: inset 0 0 0 2px #00655633;
   border-color: #006556;
 }
 .ri .ri-target small {
@@ -109,7 +112,12 @@ dialog.ri::backdrop {
   color: #52665f;
 }
 .ri .ri-target svg {
-  margin-bottom: 5px;
+  box-sizing: content-box;
+  padding: 11px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 5px 16px #22304812;
+  margin-bottom: 4px;
 }
 .ri a,
 .ri u {
@@ -126,7 +134,7 @@ dialog.ri::backdrop {
   color: #52665f;
 }
 .ri .ri-guide {
-  margin-top: 19px;
+  margin-top: 14px;
   display: grid;
   gap: 8px;
 }
@@ -144,9 +152,11 @@ dialog.ri::backdrop {
   text-align: right;
 }
 .ri .ri-submit {
-  background: #006556;
+  background: #101b20;
+  border-radius: 30px;
+  gap: 6px;
   color: white;
-  padding: 11px 19px;
+  padding: 11px 21px;
   flex: none;
 }
 .ri .ri-submit:hover {
@@ -204,15 +214,41 @@ dialog.ri::backdrop {
   margin: 18px 0;
 }
 .ri .ri-doc {
-  grid-template-columns: 100px minmax(0, 1fr) auto;
+  grid-template-columns: 78px minmax(0, 1fr) auto;
   align-items: start;
   margin: 10px 0;
 }
 @media (max-width: 560px) {
+  .ri .ri-options {
+    grid-template-columns: 1.1fr 1fr 0.8fr;
+    margin-bottom: 12px;
+  }
   .ri .ri-options button {
+    padding: 4px 1px;
+    min-height: 36px;
     font-size: 13px;
   }
+  .ri .ri-title {
+    padding: 14px var(--pad) 4px;
+  }
+  .ri .ri-target {
+    padding: 14px 6px;
+    gap: 5px;
+    font-size: 15px;
+  }
+  .ri .ri-target small {
+    font-size: 12px;
+  }
+  .ri .ri-target svg {
+    padding: 7px;
+    margin: 0;
+  }
+  .ri .ri-guide {
+    margin-top: 8px;
+    gap: 4px;
+  }
   .ri .ri-fields {
+    margin: 8px 0;
     grid-template-columns: 1fr;
     gap: 8px;
   }
@@ -267,16 +303,96 @@ dialog.ri::backdrop {
   background: #006556;
   color: white;
 }
-.ri .ri-guide .ri-demo {
+.ri .ri-guide .ri-examples {
   justify-content: space-between;
-  padding: 16px;
-  background: #eef7f3;
-  color: #153b33;
-  border-radius: 15px;
-  gap: 10px;
+  margin: 0;
+  color: #142529;
 }
-.ri .ri-demo strong {
-  font-size: 16px;
+.ri .ri-examples h3 {
+  font-size: 17px;
+  letter-spacing: -0.035em;
+}
+.ri .ri-examples button {
+  gap: 5px;
+  font-size: 13px;
+  padding: 6px;
+}
+.ri-samples {
+  border: 1px solid #e0e6eb;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.ri .ri-sample {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  gap: 13px;
+  padding: 13px 16px;
+  text-align: left;
+  width: 100%;
+  border-radius: 0;
+  color: #132529;
+  letter-spacing: -0.02em;
+}
+.ri .ri-sample + .ri-sample {
+  border-top: 1px solid #edf0f4;
+}
+.ri .ri-sample > svg {
+  color: #56657b;
+}
+.ri-badge {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+}
+.ri-nila {
+  color: #006455;
+  background: #dcf5eb;
+}
+.ri-kabir {
+  color: #a24020;
+  background: #ffebdf;
+}
+.ri-leela {
+  color: #5940ad;
+  background: #edeaff;
+}
+.ri .ri-person small,
+.ri-outcome {
+  font-size: 13px;
+  font-weight: 500;
+  color: #526077;
+  letter-spacing: 0;
+}
+.ri .ri-person small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+}
+.ri-outcome {
+  color: #25394b;
+}
+@media (max-width: 560px) {
+  .ri .ri-sample {
+    grid-template-columns: auto 1fr auto;
+    gap: 0 10px;
+    padding: 9px 12px;
+  }
+  .ri-badge,
+  .ri-sample > svg {
+    grid-row: 1 / 3;
+  }
+  .ri-sample > svg {
+    grid-column: 3;
+  }
+  .ri .ri-person small {
+    display: none;
+  }
+  .ri-outcome {
+    grid-column: 2;
+    font-size: 12px;
+  }
 }
 .ri .ri-guide summary {
   cursor: pointer;
@@ -290,37 +406,45 @@ dialog.ri::backdrop {
 .ri .ri-resume {
   background: #eef7f3;
 }
-@media (max-width: 560px) {
-  .ri .ri-fields {
-    margin: 10px 0;
-  }
-  .ri .ri-guide .ri-demo {
-    padding: 12px;
-  }
-  .ri .ri-demo-controls {
-    width: 100%;
-    justify-content: space-between;
-    flex-wrap: wrap;
-  }
+.ri .ri-title button {
+  border-radius: 50%;
+  background: #f3f6f7;
+  color: #26363d;
+  min-height: 36px;
+  padding: 9px;
 }
-
-.ri .ri-demo-controls {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
+.ri .ri-title button:hover {
+  background: #e5ecef;
+}
+.ri .ri-doc .ri-remove {
+  color: #596880;
+}
+.ri .ri-doc .ri-remove:hover {
+  color: #a24020;
+}
+.ri .ri-doc input {
+  background: #f5f8fa;
+  font-weight: 600;
+}
+.ri .ri-doc textarea {
+  font-size: 15px;
+  field-sizing: content;
+  min-height: 4.5em;
+  max-height: 12em;
+}
+.ri .ri-doc :is(input, textarea):not(:focus) {
+  border-color: #dfe6ed;
 }
 .ri-question {
-  position: relative;
   min-width: 0;
 }
-.ri-question textarea {
+.ri .ri-question textarea {
   display: block;
   margin-top: 6px;
   resize: vertical;
 }
-.ri-question textarea::placeholder {
-  color: #64756f;
+.ri .ri-question textarea::placeholder {
+  color: #60706c;
   opacity: 1;
 }
 .ri .ri-accept {

@@ -1,6 +1,17 @@
+import {
+  ArrowUpRight,
+  CircleCheck,
+  CircleHelp,
+  CircleX,
+  CloudUpload,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import intake from "../samples/commercial/meridian-batch.json";
 import batch from "../samples/commercial/meridian-batch.json?url";
+import kabir from "../samples/commercial/meridian-kabir.docx?url";
+import leela from "../samples/commercial/meridian-leela.docx?url";
 import policy from "../samples/commercial/meridian-policy.pdf?url";
 import transcript from "../samples/commercial/meridian-register.docx?url";
 import type { Packet } from "../types";
@@ -35,6 +46,30 @@ const blank = (): Draft => ({
 const sampleJSON = JSON.stringify(intake[0], null, 2);
 const sampleText =
   intake[0]?.documents.map((d) => `[${d.id}] ${d.text}`).join("\n\n") ?? "";
+const samples = {
+  nila: {
+    name: "Nila Menon",
+    outcome: "Eligible",
+    icon: CircleCheck,
+    url: transcript,
+    file: "meridian-register.docx",
+  },
+  kabir: {
+    name: "Kabir Das",
+    outcome: "Ineligible",
+    icon: CircleX,
+    url: kabir,
+    file: "meridian-kabir.docx",
+  },
+  leela: {
+    name: "Leela Sen",
+    outcome: "Insufficient information",
+    icon: CircleHelp,
+    url: leela,
+    file: "meridian-leela.docx",
+  },
+};
+type Sample = keyof typeof samples;
 const methods = ["Upload files", "Paste JSON", "Manual"] as const;
 type Method = (typeof methods)[number];
 const download = (raw: string) =>
@@ -194,10 +229,11 @@ export function ImportCases({
       }
     }
   }
-  function files(list: FileList | File[] | "sample" | "batch", append = false) {
+  function files(list: FileList | File[] | Sample | "batch", append = false) {
     if (!list.length) return;
     const chosen = typeof list === "string" ? [] : Array.from(list);
-    const total = list === "sample" ? 2 : list === "batch" ? 1 : chosen.length;
+    const total =
+      typeof list === "string" ? (list === "batch" ? 1 : 2) : chosen.length;
     void attempt(async () => {
       const signal = job.current?.signal;
       if (!signal) return;
@@ -219,7 +255,7 @@ export function ImportCases({
             chosen.push(
               ...(await Promise.all([
                 load(policy, "policy.pdf"),
-                load(transcript, "transcript.docx"),
+                load(samples[list].url, samples[list].file),
               ])),
             );
         }
@@ -358,14 +394,7 @@ export function ImportCases({
           onClick={onClose}
           disabled={busy}
         >
-          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-            <path
-              d="M4 4l12 12M16 4L4 16"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-          </svg>
+          <X size={18} aria-hidden="true" />
         </button>
       </div>
       <div className="ri-body" ref={body}>
@@ -417,19 +446,7 @@ export function ImportCases({
                   files(event.dataTransfer.files);
                 }}
               >
-                <svg
-                  width="36"
-                  height="36"
-                  viewBox="0 0 32 32"
-                  aria-hidden="true"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  fill="none"
-                >
-                  <path d="M5 19v5q0 3 3 3h16q3 0 3-3v-5M16 20V4m-6 6 6-6 6 6" />
-                </svg>
+                <CloudUpload size={25} aria-hidden="true" />
                 <span>
                   Drop files here or <u>choose files</u>
                 </span>
@@ -447,23 +464,34 @@ export function ImportCases({
                     Resume previous preview
                   </button>
                 )}
-                <div className="ri-line ri-demo">
-                  <div>
-                    <strong>Meridian Analytics</strong>
-                    <p>30 records · Policy PDF + Word register</p>
-                  </div>
-                  <div className="ri-demo-controls">
-                    <button type="button" onClick={() => files("batch")}>
-                      Try 8 cases
-                    </button>
-                    <button
-                      type="button"
-                      className="ri-submit"
-                      onClick={() => files("sample")}
-                    >
-                      Try sample files
-                    </button>
-                  </div>
+                <div className="ri-line ri-examples">
+                  <h3>Sample cases</h3>
+                  <button type="button" onClick={() => files("batch")}>
+                    Try 8 cases <ArrowUpRight size={15} aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="ri-samples">
+                  {(Object.keys(samples) as Sample[]).map((key) => {
+                    const { name, outcome, icon: Icon } = samples[key];
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        className="ri-sample"
+                        onClick={() => files(key)}
+                      >
+                        <span className={`ri-badge ri-${key}`}>
+                          <Icon size={19} aria-hidden="true" />
+                        </span>
+                        <span className="ri-person">
+                          {name}
+                          <small>PDF + DOCX · 30 records</small>
+                        </span>
+                        <span className="ri-outcome">{outcome}</span>
+                        <ArrowUpRight size={17} aria-hidden="true" />
+                      </button>
+                    );
+                  })}
                 </div>
                 <details>
                   <summary>File formats and sample downloads</summary>
@@ -479,13 +507,18 @@ export function ImportCases({
                     automatically.
                   </p>
                   <div className="ri-line">
-                    <span>Sample pair</span>
-                    <a download="meridian-policy.pdf" href={policy}>
-                      Policy PDF ↓
-                    </a>
-                    <a download="meridian-register.docx" href={transcript}>
-                      Register DOCX ↓
-                    </a>
+                    <span>
+                      Pair the{" "}
+                      <a download="meridian-policy.pdf" href={policy}>
+                        policy PDF
+                      </a>{" "}
+                      with one register
+                    </span>
+                    {Object.values(samples).map(({ file, url, name }) => (
+                      <a key={file} download={file} href={url}>
+                        {name.split(" ")[0]} DOCX ↓
+                      </a>
+                    ))}
                   </div>
                   <div className="ri-line">
                     <span>Cases</span>
@@ -670,7 +703,7 @@ export function ImportCases({
                       update({ documents: docs.filter((_, j) => j !== i) })
                     }
                   >
-                    Remove
+                    <Trash2 size={16} aria-hidden="true" />
                   </button>
                 </div>
               ))}
