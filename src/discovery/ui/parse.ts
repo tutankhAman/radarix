@@ -1,13 +1,29 @@
 import { z } from "zod";
 import { type Discovery, sources } from "../contracts";
+import { fields } from "../evidence";
 import { safeLink } from "../providers/links";
 
 const instant = z.iso.datetime({ offset: true });
 const source = z.enum(sources);
 const count = z.int().nonnegative();
+const finding = z.strictObject({
+  field: z.enum(fields),
+  value: z.string().min(1).max(120),
+  quote: z.string().min(1).max(200),
+  strength: z.enum(["required", "preferred", "explicit", "unclear"]),
+});
+const details = z.strictObject({
+  state: z.enum(["read", "missing", "truncated"]),
+  closing: z.enum(["instant", "date", "rolling", "unknown", "conflict"]),
+  date: z.iso.date().nullable(),
+  open: z.boolean(),
+  conflict: z.boolean(),
+  findings: z.array(finding).max(12),
+});
 const lead = z
   .object({
     source,
+    details: details.optional(),
     id: z.string().min(1),
     company: z.string(),
     title: z.string(),
@@ -20,12 +36,27 @@ const lead = z
     cohorts: z.array(z.int()).nullable(),
     skills: z.array(z.string()),
     role: z.enum(["internship", "entry-level", "junior"]),
-    action: z.enum(["confirmed", "review", "expired", "excluded", "duplicate"]),
+    action: z.enum([
+      "confirmed",
+      "likely",
+      "review",
+      "expired",
+      "excluded",
+      "duplicate",
+    ]),
     reasons: z.array(z.string()),
     score: z.number().nullable(),
     duplicateOf: z.string().nullable(),
   })
-  .refine((item) => safeLink(item.source, item.url));
+  .refine((item) => safeLink(item.source, item.url))
+  .refine((row) => row.action === "confirmed" || row.score === null)
+  .refine(
+    (row) =>
+      !row.details ||
+      ((row.details.closing === "instant") === (row.deadline !== null) &&
+        (row.details.closing === "date") === (row.details.date !== null) &&
+        (row.details.state !== "missing" || !row.details.findings.length)),
+  );
 const coverage = z.object({
   source,
   checkedAt: instant,
@@ -71,6 +102,8 @@ export function parseDiscovery(value: unknown): Discovery | null {
   if (
     result.leads.some(
       (item) =>
+        (result.policyVersion === "discovery-v2" && !item.details) ||
+        (item.action === "likely" && !item.details) ||
         !active.has(item.source) ||
         !item.id.startsWith(`${item.source}:`) ||
         (item.action === "duplicate" &&

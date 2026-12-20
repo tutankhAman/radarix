@@ -8,6 +8,7 @@ import {
   sources,
 } from "../contracts";
 import { expires } from "./client";
+import { closingLabel, Evidence } from "./Evidence";
 
 const providers = {
   jobicy: { name: "Jobicy", url: "https://jobicy.com/" },
@@ -23,6 +24,7 @@ const statusText: Record<Coverage["status"], string> = {
 };
 const labels: Record<Action, string> = {
   confirmed: "Confirmed matches",
+  likely: "Likely matches",
   review: "Needs verification",
   duplicate: "Duplicates",
   expired: "Expired",
@@ -30,6 +32,7 @@ const labels: Record<Action, string> = {
 };
 const dispositions = [
   "confirmed",
+  "likely",
   "review",
   "expired",
   "excluded",
@@ -174,9 +177,15 @@ function LeadRow({ item }: { item: Lead }) {
         <strong>
           {providers[item.source].name} · {item.id}
         </strong>
+        {item.details && (
+          <p className="mt-1 text-sm text-[#50625c]">
+            {closingLabel(item, local)}
+          </p>
+        )}
         {item.reasons.map((reason) => (
           <p key={reason}>{reason}</p>
         ))}
+        <Evidence item={item} />
       </li>
     );
   return (
@@ -203,13 +212,10 @@ function LeadRow({ item }: { item: Lead }) {
         ))}
         {item.duplicateOf && <p>Duplicate of {item.duplicateOf}</p>}
       </div>
+      <Evidence item={item} />
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4">
         <div className="text-sm text-[#50625c]">
-          <p>
-            {item.deadline
-              ? `Apply by ${local(item.deadline)}`
-              : "Application deadline unknown"}
-          </p>
+          <p>{closingLabel(item, local)}</p>
           {item.expiresAt && (
             <p>Board listing expires {local(item.expiresAt)}</p>
           )}
@@ -283,8 +289,8 @@ export function Results({
             result.leads.length > 0 &&
             !result.leads.some((row) => row.cohorts?.length) && (
               <span className="mb-2 block">
-                No graduation years were supplied. Both classes have the same
-                results.
+                No specific graduation years to compare. Both classes have the
+                same results.
               </span>
             )}
           Checked {local(result.observedAt)} · Available until{" "}
@@ -327,6 +333,21 @@ export function Results({
           if (action === "confirmed")
             return (
               <div key={action} className="mt-5">
+                {list}
+              </div>
+            );
+          if (action === "likely")
+            return (
+              <div key={action} className="mt-6">
+                <div className="mb-3 rounded-lg bg-[#e1f2ec] px-4 py-3 text-[#005548]">
+                  <h3 className="font-semibold">
+                    Likely matches · {rows.length}
+                  </h3>
+                  <p className="text-sm">
+                    These leads are unranked. Verify the application window
+                    before applying.
+                  </p>
+                </div>
                 {list}
               </div>
             );
