@@ -27,7 +27,7 @@ export default defineConfig(({ command, mode }) => {
         ],
       },
       proxy: {
-        "/api/profile": {
+        "^/api/(profile|auth/)": {
           target,
           changeOrigin: true,
           configure(proxy) {

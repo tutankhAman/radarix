@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { schema } from "../../onboarding/profile";
-import type { RadarEnv } from "./radar";
+import { type AuthEnv, auth, bounded, sameSite } from "./auth";
 
 const age = 30 * 86400;
 const write = z.strictObject({
@@ -8,12 +8,12 @@ const write = z.strictObject({
   revision: z.uuid().nullable(),
 });
 const remove = z.strictObject({ revision: z.uuid() });
-function reply(value: unknown, status = 200, cookie?: string) {
+function reply(value: unknown, status = 200) {
   const headers = new Headers({
     "cache-control": "private, no-store",
     vary: "Cookie",
   });
-  if (cookie) headers.set("set-cookie", cookie);
+
   return Response.json(value, { status, headers });
 }
 async function digest(token: string) {
@@ -25,37 +25,19 @@ async function digest(token: string) {
     b.toString(16).padStart(2, "0"),
   ).join("");
 }
-export async function studentProfile(req: Request, env: RadarEnv) {
+export async function studentProfile(req: Request, env: AuthEnv) {
   const { method, headers } = req;
-  const url = new URL(req.url);
-  const local =
-    url.protocol === "http:" &&
-    ["127.0.0.1", "localhost"].includes(url.hostname);
-  const name = local ? "sprout-local" : "__Host-sprout-student";
-  const cookie = (token: string) =>
-    `${name}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${token ? age : 0}${local ? "" : "; Secure"}`;
+  if (!sameSite(req)) return reply(null, 403);
   if (!["GET", "PUT", "DELETE"].includes(method)) return reply(null, 405);
-  const origin = headers.get("origin");
-  if (
-    headers.get("x-sprout-profile") !== "1" ||
-    (origin !== null && origin !== url.origin) ||
-    (headers.get("sec-fetch-site") ?? "same-origin") !== "same-origin"
-  )
-    return reply(null, 403);
-  const raw = headers
-    .get("cookie")
-    ?.split(";")
-    .map((v) => v.trim())
-    .find((v) => v.startsWith(`${name}=`))
-    ?.slice(name.length + 1);
-  const token = z.uuid().safeParse(raw).data;
-  if (!token && method === "GET") return reply(null);
+  if (!headers.has("cookie")) return reply(null, method === "GET" ? 200 : 401);
   const db = env.DB;
   if (!db) return reply(null, 503);
   try {
+    const session = await auth(req, env).api.getSession({ headers });
+    if (!session) return reply(null, method === "GET" ? 200 : 401);
+    const identity = { id: session.user.id, username: session.user.username };
+    const owner = await digest(identity.id);
     const now = Date.now();
-    const secret = token ?? crypto.randomUUID();
-    const owner = await digest(secret);
     if (method === "GET") {
       const row = await db
         .prepare(
@@ -63,39 +45,35 @@ export async function studentProfile(req: Request, env: RadarEnv) {
         )
         .bind(owner, now)
         .first<{ profile: string; revision: string }>();
-      return reply(
-        row
+      return reply({
+        ...identity,
+        saved: row
           ? {
               profile: schema.parse(JSON.parse(row.profile)),
               revision: row.revision,
             }
           : null,
-      );
+      });
     }
-    if (headers.get("content-type")?.split(";")[0] !== "application/json")
-      return reply(null, 415);
-    const length = Number(headers.get("content-length"));
-    if (!Number.isInteger(length) || length < 1 || length > 8192)
-      return reply(null, 413);
+    if (headers.get("x-sprout-user") !== identity.id) return reply(null, 409);
+    if (!bounded(req)) return reply(null, 413);
     const body: unknown = await req.json().catch(() => null);
     if (method === "DELETE") {
       const parsed = remove.safeParse(body);
       if (!parsed.success) return reply(null, 400);
-      if (!token) return reply(null, 409);
+
       const deleted = await db
         .prepare(
           "DELETE FROM student_profiles WHERE owner_hash=? AND revision=?",
         )
         .bind(owner, parsed.data.revision)
         .run();
-      return deleted.meta.changes
-        ? reply(null, 200, cookie(""))
-        : reply(null, 409);
+      return deleted.meta.changes ? reply(null) : reply(null, 409);
     }
     const parsed = write.safeParse(body);
     if (!parsed.success) return reply(null, 400);
     const { profile, revision } = parsed.data;
-    if (!token && revision) return reply(null, 409);
+
     if (
       env.LIMIT &&
       !(
@@ -124,7 +102,7 @@ export async function studentProfile(req: Request, env: RadarEnv) {
       stmt,
     ]);
     if (!changed?.meta.changes) return reply(null, 409);
-    return reply({ profile, revision: next }, 200, cookie(secret));
+    return reply({ profile, revision: next });
   } catch {
     return reply(null, 503);
   }
