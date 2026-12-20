@@ -20,7 +20,9 @@
     "cw:preview": "wrangler dev --local --config wrangler.context-war.json --port 8795",
     "cw:test": "vitest run tests/context-war --exclude \"**/*.spec.ts\" --mode worker",
     "cw:e2e": "playwright test --config playwright.context-war.ts",
-    "cw:deploy": "bun run cw:build && wrangler deploy --config wrangler.context-war.json"
+    "cw:score": "bun scripts/context-war.ts",
+    "cw:check": "bun run lint && bun run typecheck && bun run cw:test && bun run cw:score && bun run cw:build && bun run cw:e2e",
+    "cw:deploy": "bun run cw:build && wrangler deploy --config wrangler.context-war.json --var RELEASE:$(git rev-parse HEAD)"
   },
   "dependencies": {
     "better-auth": "1.7.31",

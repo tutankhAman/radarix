@@ -46,3 +46,7 @@ Ran axe on the open evidence audit and edit dialog. The first run flagged the th
 ## 18:38 IST · adversarial pairs
 
 Challenge: keep the same first name while swapping the surname, use two companies with a shared prefix, quote an official record inside a personal message, and introduce a waiver. Seven of sixteen cases failed initially. A first attempt at multi-word names regressed the organizer sample by interpreting “the Nexa” as the company. Excluding the article fixed that regression. An explicit waiver now removes its own condition, and a separate failing requirement can still disqualify the student. A fieldless numeric correction inherits a field only from one unambiguous referenced record. All 107 checks passed and the 60-run evaluation remained at 100.
+
+## 18:39 IST · deployment identity
+
+Test the public judge preflight and make the deployed Git SHA verifiable. Added a version endpoint that returns only the release identifier. A multibyte body exposed that the fallback limit counted characters instead of bytes. Test the byte size before decoding JSON. Both new checks now pass.

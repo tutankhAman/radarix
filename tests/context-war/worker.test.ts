@@ -124,3 +124,21 @@ test("equal-authority contradictions inside a record cannot create duplicate cit
     evidence: ["D1", "D3"],
   });
 });
+test("preflight permits judge clients and release reports only its commit", async () => {
+  const res = await worker.fetch(new Request(endpoint, { method: "OPTIONS" }));
+  expect(res.status).toBe(204);
+  expect(res.headers.get("access-control-allow-origin")).toBe("*");
+  const env = { RELEASE: "a".repeat(40), other: "private" };
+  expect(
+    await (
+      await worker.fetch(new Request("https://radarix.test/api/version"), env)
+    ).json(),
+  ).toEqual({ commit: env.RELEASE });
+});
+test("enforces the byte limit with or without Content-Length", async () => {
+  const request = new Request(endpoint, {
+    method: "POST",
+    body: "क".repeat(180000),
+  });
+  expect((await worker.fetch(request)).status).toBe(413);
+});

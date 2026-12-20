@@ -14,10 +14,12 @@ function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers });
 }
 export default {
-  async fetch(request: Request): Promise<Response> {
+  async fetch(request: Request, env?: { RELEASE?: string }): Promise<Response> {
     const { pathname, searchParams } = new URL(request.url);
     if (request.method === "OPTIONS")
       return new Response(null, { status: 204, headers });
+    if (pathname === "/api/version" && request.method === "GET")
+      return json({ commit: env?.RELEASE ?? "local" });
     if (pathname === "/api/examples" && request.method === "GET")
       return json(examples);
     if (pathname !== "/api/context-war")
@@ -27,12 +29,12 @@ export default {
     const maxLength = 512 * 1024;
     if (Number(request.headers.get("content-length")) > maxLength)
       return json({ error: "Packet too large." }, 413);
-    const raw = await request.text();
-    if (raw.length > maxLength)
+    const raw = await request.arrayBuffer();
+    if (raw.byteLength > maxLength)
       return json({ error: "Packet too large." }, 413);
     let input: unknown;
     try {
-      input = JSON.parse(raw);
+      input = JSON.parse(new TextDecoder().decode(raw));
     } catch {
       return json({ error: "Check that your packet is valid JSON." }, 400);
     }
