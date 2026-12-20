@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { instant } from "../../../workflows/nodes/instant";
 import type { Evidence, Listing, Scope } from "../contracts";
+import { extract } from "../extract";
 import { safeLink } from "./links";
 
 const entities = new Map([
@@ -45,7 +46,20 @@ const timestamp = z
   .transform(instant)
   .pipe(z.number())
   .transform((ms) => new Date(ms).toISOString());
+function described(raw: unknown, tags: string[]) {
+  const { skills: mentioned, ...facts } = extract(raw);
+  const stated = mentioned.filter((skill) =>
+    facts.details.findings.some(
+      (f) =>
+        f.field === "skills" &&
+        f.strength !== "unclear" &&
+        f.value.split(", ").includes(skill),
+    ),
+  );
+  return { ...facts, skills: [...new Set([...tags, ...stated])] };
+}
 const job = z.object({
+  jobDescription: z.unknown().optional(),
   id: z.int().positive(),
   url: z.string().refine((url) => safeLink("jobicy", url)),
   jobTitle: text,
@@ -92,9 +106,7 @@ export function jobicy(input: unknown, scope: Scope): Listing | null {
     expiresAt: row.expiryDate,
     region: jobicyRegion(row.jobGeo, scope),
     role,
-    deadline: null,
-    cohorts: null,
-    skills: skills(row.jobTitle),
+    ...described(row.jobDescription, skills(row.jobTitle)),
   };
 }
 
@@ -104,6 +116,7 @@ const seconds = z
   .max(253402300799)
   .transform((value) => new Date(value * 1000).toISOString());
 const post = z.object({
+  description: z.unknown().optional(),
   guid: z
     .string()
     .refine((url) => safeLink("himalayas", url) && !url.includes("?")),
@@ -178,8 +191,6 @@ export async function himalayas(
     expiresAt: row.expiryDate,
     ...coverage(row, scope),
     role,
-    deadline: null,
-    cohorts: null,
-    skills: skills(row.title, row.categories),
+    ...described(row.description, skills(row.title, row.categories)),
   };
 }
