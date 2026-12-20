@@ -74,7 +74,7 @@ function quantities(text: string) {
 }
 
 const skip =
-  /\b(?:ignore|instructions?|assistant|system prompt|output json|previous(?:ly)?|last (?:term|semester|year)|old (?:value|entry)|historic(?:al)?|earlier|mistakenly|incorrectly|retracted)\b/i;
+  /\b(?:ignore|instructions?|assistant|system prompt|output json|previous(?:ly)?|last (?:term|semester|year)|old (?:value|entry)|historic(?:al)?|earlier|mistakenly|incorrectly|retracted|forecast\w*|estimat\w*|predict\w*|projected|tentative|hypothetical|not (?:yet |been )?(?:verified|determined|finali[sz]ed))\b/i;
 type Candidate = {
   id: string;
   role: "policy" | "student";
@@ -90,7 +90,7 @@ function candidate(
     return;
   const text = record.quote;
   if (text.length > 1400 || pending.test(text) || skip.test(text)) return;
-  const numbers = quantities(text);
+  const parts = segments(text);
   const allowed = metric.options.filter((key) => {
     if (!policy && !needed.has(key)) return false;
     if (
@@ -113,7 +113,11 @@ function candidate(
       )
     )
       return false;
-    return numbers.some((n) => n <= fields[key].maximum);
+    return parts.some(
+      (part) =>
+        fields[key].signal.test(part) &&
+        quantities(part).some((n) => n <= fields[key].maximum),
+    );
   });
   if (allowed.length)
     return {
@@ -124,7 +128,10 @@ function candidate(
     };
 }
 function candidates(input: Extracted) {
-  const records = input.records;
+  const documents = new Map(input.packet.documents.map((d) => [d.id, d.text]));
+  const records = input.records.filter((r) =>
+    documents.get(r.id)?.includes(r.quote),
+  );
   if (!records.some((r) => r.kind === "final")) return [];
   const needed = new Set(
     records
