@@ -64,9 +64,10 @@ export function reviewMethod({ result, assistance }: Snapshot) {
     .filter(Boolean)
     .join(" ");
 }
-export function downloadReport(snapshot: Snapshot) {
+
+export function formatReport(snapshot: Snapshot) {
   const { packet, result } = snapshot;
-  const content = [
+  return [
     packet.question,
     packet.case_id,
     "",
@@ -88,6 +89,11 @@ export function downloadReport(snapshot: Snapshot) {
     reviewMethod(snapshot),
     "Radarix · Fictional placement review",
   ].join("\n");
+}
+
+export function downloadReport(snapshot: Snapshot) {
+  const { packet } = snapshot;
+  const content = formatReport(snapshot);
   const url = URL.createObjectURL(
     new Blob([content], { type: "text/plain;charset=utf-8" }),
   );
