@@ -38,7 +38,7 @@ import {
   matchesSnapshot,
   reference,
 } from "../dashboard/model";
-import { useDashboardPanel } from "../dashboard/navigation";
+import { useBoard, useDashboardPanel } from "../dashboard/navigation";
 import { rank } from "./catalog";
 import type { Saved } from "./profile";
 
@@ -78,9 +78,8 @@ export function Shortlist({
   const { profile, ids, status } = data;
   const { panel, show } = useDashboardPanel();
   const [forget, ask] = useState(false);
-  const [filter, setFilter] = useState<Filter>("All");
-  const [query, setQuery] = useState("");
-  const [expanded, setExpanded] = useState(false);
+  const { filter, setFilter, query, setQuery, expanded, setExpanded } =
+    useBoard(data.sample);
   const [history] = useState(recentCampus);
   const index = history.findIndex((entry) => matchesSnapshot(data, entry.run));
   const run = history[index]?.run;

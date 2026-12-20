@@ -51,8 +51,14 @@ function SymbolTile({ name }: { name: string }) {
     </span>
   );
 }
-export type Filter =
-  "All" | "Campus" | "Practice" | "Closing soon" | "Full overlap";
+export const filters = [
+  "All",
+  "Campus",
+  "Practice",
+  "Closing soon",
+  "Full overlap",
+] as const;
+export type Filter = (typeof filters)[number];
 export function Board({
   rows,
   overlaps,
@@ -146,13 +152,7 @@ export function Board({
               value={filter}
               onChange={(e) => setFilter(e.target.value as Filter)}
             >
-              {[
-                "All",
-                "Campus",
-                "Practice",
-                "Closing soon",
-                "Full overlap",
-              ].map((v) => (
+              {filters.map((v) => (
                 <option key={v}>{v}</option>
               ))}
             </select>

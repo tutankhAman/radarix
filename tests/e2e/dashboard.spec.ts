@@ -80,6 +80,9 @@ test("campus dashboard supports exploring evidence and replaying an unchanged ru
   const synthetic = modes.getByRole("link", { name: "Synthetic discovery" });
   const live = modes.getByRole("link", { name: "Live discovery" });
   await expect(synthetic).toHaveAttribute("aria-current", "page");
+  await button("View all 104").click();
+  await page.getByLabel("Search opportunities").fill("Monsoon");
+  await page.getByLabel("Filter opportunities").selectOption("Campus");
   await live.click();
   await expect(live).toHaveAttribute("aria-current", "page");
   await expect(page.getByText(/Sample profile · Class of 2027/)).toBeVisible();
@@ -87,6 +90,8 @@ test("campus dashboard supports exploring evidence and replaying an unchanged ru
   await page.keyboard.press("Enter");
   await expect(synthetic).toHaveAttribute("aria-current", "page");
   await expect(page.getByText(/32 campus/i)).toBeVisible();
+  await expect(page.getByLabel("Search opportunities")).toHaveValue("Monsoon");
+  await expect(page.getByLabel("Filter opportunities")).toHaveValue("Campus");
   expect(searches).toBe(0);
   expect(calls).toBe(2);
 });
