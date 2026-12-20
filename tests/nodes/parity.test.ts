@@ -14,24 +14,12 @@ test("pinned canvas artifact matches the fixture and rejects bad inputs", () => 
   expect(runInNewContext(`${js}main(input)`, { input })).toEqual(main(input));
   expect(() => runInNewContext(`${js}main({})`)).toThrow("Unknown case");
 });
-test("scheduled node preserves the direct result without manufacturing missing rows", () => {
-  const code = readFileSync("artifacts/unwrap.js", "utf8");
-  expect(createHash("sha256").update(code).digest("hex")).toBe(
-    manifest.unwrap.sha256,
-  );
-  const row = main({ caseId: "morning-five" });
-  expect(runInNewContext(`${code}main({results:[row]})`, { row })).toEqual(row);
-  expect(() => runInNewContext(`${code}main({results:[]})`)).toThrow(
-    "Invalid tool result",
-  );
-});
-test("standalone fallback runs the same fixture and discloses its path", () => {
+test("the native schedule needs no inputs and matches the form", () => {
   const code = readFileSync("artifacts/scheduled.js", "utf8");
+  expect(runInNewContext(`${code}main()`)).toEqual(
+    main({ caseId: "morning-five" }),
+  );
   expect(createHash("sha256").update(code).digest("hex")).toBe(
     manifest.scheduled.sha256,
   );
-  expect(runInNewContext(`${code}main({errorType:'ToolError'})`)).toEqual({
-    ...main({ caseId: "morning-five" }),
-    route: "standalone",
-  });
 });

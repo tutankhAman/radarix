@@ -9,14 +9,6 @@
     "fallback": "abort on unknown case",
     "sha256": "86a34be3d665c8797b0906e09c05fdc910872912ee4bdfae357fcddfbc377a57"
   },
-  "unwrap": {
-    "title": "Read result",
-    "type": "Custom Function",
-    "input": "main({results: Sprout Probe.json})",
-    "output": ["caseId", "ids"],
-    "fallback": "fail on missing, multiple or inconsistent results",
-    "sha256": "6a1bc8ea44717654b4417683617635827038c4ba727fbbc92d1b763743226554"
-  },
   "form": {
     "title": "on Form submission",
     "type": "start",
@@ -35,41 +27,26 @@
     "title": "on Schedule Trigger",
     "type": "schedule",
     "input": "daily at 09:00 Asia/Kolkata",
-    "output": ["trigger time"],
+    "output": ["scheduled_for", "fired_at", "timezone", "cron"],
     "fallback": "no catch-up"
-  },
-  "tool": {
-    "title": "Sprout Probe",
-    "type": "tool",
-    "input": "caseId=morning-five",
-    "output": ["json", "text", "files"],
-    "fallback": "take failure path to Run locally"
   },
   "scheduledOutput": {
     "title": "Output",
     "type": "end",
-    "input": "caseId and ids from Read result",
+    "input": "caseId and ids from Verify IDs",
     "output": ["caseId", "ids"],
     "fallback": "stop when required output is missing"
   },
   "paths": {
     "callable": ["form", "echo", "output"],
-    "morning": ["schedule", "tool", "unwrap", "scheduledOutput"],
-    "failure": ["schedule", "tool", "scheduled", "standaloneOutput"]
+    "morning": ["schedule", "scheduled", "scheduledOutput"]
   },
   "scheduled": {
-    "title": "Run locally",
+    "title": "Verify IDs",
     "type": "Custom Function",
-    "input": "main({errorType: Sprout Probe.error_type})",
-    "output": ["caseId", "ids", "route"],
-    "fallback": "fail without a tool error",
-    "sha256": "60dcd145841db3096007d75df7b79660a4457195304258f4553a6cc309e9f924"
-  },
-  "standaloneOutput": {
-    "title": "Local result",
-    "type": "end",
-    "input": "caseId, ids and route from Run locally",
-    "output": ["caseId", "ids", "route"],
-    "fallback": "stop when required output is missing"
+    "input": "main() calls echo with morning-five",
+    "output": ["caseId", "ids"],
+    "fallback": "fail closed on invalid case",
+    "sha256": "9d2d7f5c625c3a0456c4116a1e9ba72e2a98a1331ec3be72969ca848df83a8fd"
   }
 }
