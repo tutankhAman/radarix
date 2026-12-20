@@ -12,7 +12,7 @@ function encode(
   const facts: Facts = {
     now,
     health: coverage.flatMap((c) =>
-      c.internshipFailure
+      c.internshipFailure || c.pageFailure
         ? [true, false]
         : [c.status === "ok" || c.status === "empty"],
     ),

@@ -30,10 +30,14 @@ const post = {
   description: "<script>SQL</script>",
 };
 const signal = new AbortController().signal;
-function pages(first: unknown, second: unknown = { jobs: [] }) {
-  const responses = [first, second];
+function pages(
+  first: unknown,
+  second: unknown = { jobs: [] },
+  ...extra: unknown[]
+) {
+  const responses = [first, second, ...extra];
   const request = vi.fn(async (_input: URL | string, _init: RequestInit) => {
-    const body = responses.shift();
+    const body = responses.shift() ?? { jobs: [] };
     return body instanceof Response ? body : Response.json(body);
   });
   vi.stubGlobal("fetch", request);
@@ -53,7 +57,7 @@ test("Jobicy also searches for internships and never assumes APAC proves India e
     jobTypeSlugs: ["internship"],
   };
   const request = pages(
-    { jobs: [job], hasMore: true, nextCursor: "untrusted" },
+    { jobs: [job], hasMore: true, nextCursor: null },
     { jobs: [internship] },
   );
   const result = await fetchSource("jobicy", "india", signal);
@@ -90,7 +94,11 @@ test("Jobicy also searches for internships and never assumes APAC proves India e
   ).toBe("internship");
 });
 test("Himalayas uses seconds and unchanged links, one identity despite overlapping filters", async () => {
-  const request = pages({ jobs: [post], totalCount: 500 }, { jobs: [post] });
+  const request = pages(
+    { jobs: [post], totalCount: 500 },
+    { jobs: [post] },
+    { jobs: [], totalCount: 500 },
+  );
   const result = await fetchSource("himalayas", "india", signal);
   expect(result).toMatchObject({
     status: "ok",
@@ -266,4 +274,56 @@ test("an empty early-career page still counts when internships fail", async () =
     internshipFailure: "failed",
     listings: [],
   });
+});
+test("two Himalayas pages per nonempty filter, including short pages, preserve source identities", async () => {
+  const extra = {
+    ...post,
+    guid: `${guid}-more`,
+    applicationLink: `${guid}-more`,
+  };
+  const request = pages(
+    { jobs: [post] },
+    { jobs: [post] },
+    { jobs: [post, extra], totalCount: 50 },
+    { jobs: [] },
+  );
+  const result = await fetchSource("himalayas", "india", signal);
+  expect(
+    request.mock.calls.map(([url]) => new URL(url).searchParams.get("page")),
+  ).toEqual([null, null, "2", "2"]);
+  expect(result).toMatchObject({ overlaps: 2, truncated: true, pagesRead: 4 });
+  expect(result.listings.map((l) => l.url)).toEqual([
+    post.applicationLink,
+    extra.applicationLink,
+  ]);
+});
+test("Jobicy cursor is a literal parameter, never a destination or extra filter", async () => {
+  const cursor = "https://example.org/?foo=1&geo=other";
+  const request = pages(
+    { jobs: [job], nextCursor: cursor },
+    { jobs: [] },
+    { jobs: [job], nextCursor: "third" },
+  );
+  const result = await fetchSource("jobicy", "india", signal);
+  expect(request).toHaveBeenCalledTimes(3);
+  const url = new URL(String(request.mock.calls[2]?.[0]));
+  expect(url.origin).toBe("https://jobicy.com");
+  expect(url.searchParams.get("cursor")).toBe(cursor);
+  expect(url.searchParams.getAll("geo")).toEqual(["india,anywhere"]);
+  expect(result).toMatchObject({ truncated: true, overlaps: 1, pagesRead: 3 });
+});
+test("a throttled second page preserves both first pages and stops further requests", async () => {
+  const request = pages(
+    { jobs: [post] },
+    { jobs: [post] },
+    new Response(null, { status: 429, headers: { "Retry-After": "180" } }),
+  );
+  expect(await fetchSource("himalayas", "india", signal)).toMatchObject({
+    status: "ok",
+    pagesRead: 2,
+    pageFailure: "throttled",
+    retryAfter: 180,
+    listings: [{ title: post.title }],
+  });
+  expect(request).toHaveBeenCalledTimes(3);
 });

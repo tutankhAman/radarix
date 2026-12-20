@@ -77,7 +77,8 @@ export async function fetchSource(
   const limit = AbortSignal.any([signal, AbortSignal.timeout(7000)]);
   const normalize = source === "jobicy" ? jobicy : himalayas;
   const unique = new Map<string, Listing | null>();
-  let completed = 0,
+  let secondPage = false,
+    completed = 0,
     truncated = false,
     overlaps = 0,
     rejected = 0;
@@ -90,15 +91,22 @@ export async function fetchSource(
       completed > 0 &&
       (listings.length > 0 || rejected === 0) &&
       (status === "failed" || status === "throttled" || status === "rejected")
-        ? { internshipFailure: status }
+        ? secondPage
+          ? { pageFailure: status }
+          : { internshipFailure: status }
         : {};
-    if (listings.length || "internshipFailure" in missing) {
+    if (
+      listings.length ||
+      "internshipFailure" in missing ||
+      "pageFailure" in missing
+    ) {
       truncated ||= status !== "ok";
       status = listings.length ? "ok" : "empty";
     } else if (status === "ok") status = rejected ? "rejected" : "empty";
     return {
       source,
       ...missing,
+      pagesRead: completed,
       checkedAt,
       status,
       truncated,
@@ -109,7 +117,13 @@ export async function fetchSource(
     };
   }
   try {
-    for (const url of urls(source, scope)) {
+    const queue = urls(source, scope).map((url) => ({
+      url,
+      second: false,
+      prior: 0,
+    }));
+    for (const { url, second, prior } of queue) {
+      secondPage = second;
       limit.throwIfAborted();
       const response = await fetch(url, {
         redirect: "error",
@@ -125,11 +139,25 @@ export async function fetchSource(
       }
       const page = await read(response);
       if (!page) return finish("rejected");
-      truncated ||=
+      const cursor = page.nextCursor;
+      const more =
         page.jobs.length >= pageSize ||
         !!page.hasMore ||
-        !!page.nextCursor ||
-        (page.totalCount ?? 0) > page.jobs.length;
+        !!cursor ||
+        (page.totalCount ?? 0) > prior + page.jobs.length;
+      if (
+        !second &&
+        (source === "himalayas"
+          ? page.jobs.length > 0
+          : cursor && cursor.length <= 2048)
+      ) {
+        const next = new URL(url);
+        if (source === "jobicy" && cursor)
+          next.searchParams.set("cursor", cursor);
+        else next.searchParams.set("page", "2");
+        queue.push({ url: next.href, second: true, prior: page.jobs.length });
+      } else truncated ||= more;
+      truncated ||= page.jobs.length > pageSize;
       const rows = await Promise.all(
         page.jobs.slice(0, pageSize).map((row) => normalize(row, scope)),
       );

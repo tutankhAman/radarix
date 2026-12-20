@@ -1,5 +1,11 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import type { Batch, Discovery, Scope, Source } from "./contracts";
+import {
+  type Batch,
+  completeCoverage,
+  type Discovery,
+  type Scope,
+  type Source,
+} from "./contracts";
 import { fetchSource } from "./providers";
 
 const refreshMargin = 40000;
@@ -81,11 +87,9 @@ WHERE discovery_sources.until_ms<=?`)
   if (batch.status === "ok" && !batch.listings.length) batch.status = "empty";
   const delay =
     Math.min(batch.retryAfter ?? 0, Number.MAX_SAFE_INTEGER / 2000) * 1000;
-  const ttl =
-    !batch.internshipFailure &&
-    (batch.status === "ok" || batch.status === "empty")
-      ? freshness(batch) - refreshMargin
-      : Date.now() + 60000;
+  const ttl = completeCoverage(batch)
+    ? freshness(batch) - refreshMargin
+    : Date.now() + 60000;
   const until = Math.max(ttl, Date.now() + delay);
   await db
     .prepare(

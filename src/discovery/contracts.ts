@@ -23,6 +23,9 @@ export type Coverage = {
   checkedAt: string;
   status: "ok" | "empty" | "failed" | "throttled" | "stale" | "rejected";
   truncated: boolean;
+  pagesRead?: number;
+  omitted?: number;
+  pageFailure?: "throttled" | "failed" | "rejected" | undefined;
   rejected: number;
   expired?: number;
   expiring?: number;
@@ -52,3 +55,11 @@ export type Discovery = {
   leads: Lead[];
   digest: string;
 };
+
+export function completeCoverage(c: Coverage) {
+  return (
+    !c.internshipFailure &&
+    !c.pageFailure &&
+    (c.status === "ok" || c.status === "empty")
+  );
+}
