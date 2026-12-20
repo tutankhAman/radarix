@@ -266,3 +266,10 @@ check(
   "Orion final policy: 7.50 < CGPA.",
   "Official transcript, Riya: CGPA 7.5.",
 );
+check(
+  "a branch-only policy keeps its sole threshold",
+  "ineligible",
+  "12",
+  "Orion final policy: for CSE students the minimum CGPA is 8.",
+  "Official transcript, Riya: CGPA 7.8 and branch CSE.",
+);

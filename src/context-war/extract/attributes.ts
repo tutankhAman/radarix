@@ -187,7 +187,9 @@ export function parse(
   if (isRule && /\bcgpa\b/i.test(text)) {
     text = text.replace(
       /\b(?:except\s+)?for\s+([\p{L} &/]{2,42}?)\s+(?:students|candidates|applicants)\s*,?\s*(?:(?:the\s+)?(?:minimum(?:\s+cgpa)?|cgpa\s+(?:minimum|cutoff))|who\s+(?:need|require)(?:\s+at least)?)\s*(?:is|of|:|=)?\s*(\d+(?:\.\d+)?)\b(?:\s+instead)?/iu,
-      (match, subject: string, value: string) => {
+      (match, subject: string, value: string, offset: number) => {
+        // A single branch-restricted rule has no general cutoff to override.
+        if (!/\bcgpa\b[^.;,]*\d/i.test(text.slice(0, offset))) return match;
         const names = branchNames(subject);
         if (!names.length) return match;
         branchCutoff = { branches: names, minimum: Number(value) };
