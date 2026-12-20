@@ -13,7 +13,23 @@ const words = [
   "nine",
   "ten",
 ];
-export function compare(piece: string, otherwise: Clause["op"]): Clause["op"] {
+type Bound = "<" | "<=" | ">" | ">=";
+const complement = { "<": ">=", "<=": ">", ">": "<=", ">=": "<" } as const;
+
+// First interpret the condition itself, then apply the consequence.
+// "Not below 7" negates a comparison. "Below 7 is ineligible" negates its outcome.
+export function compare(piece: string, otherwise: Bound): Clause["op"] {
+  const denied =
+    /\b(?:ineligible|not eligible|cannot (?:apply|participate|sit|register)|not (?:allowed|permitted) to|disqualif\w*|reject\w*|will not qualify|do(?:es)? not qualify|barred|excluded)\b/i.test(
+      piece,
+    );
+  const relation = bound(piece);
+  if (!denied) return relation ?? otherwise;
+  if (relation === "=") return "not_in";
+  return complement[relation ?? (otherwise === "<=" ? ">=" : "<")];
+}
+
+function bound(piece: string): Bound | "=" | undefined {
   if (
     />=|≥|\b(?:at least|not? (?:be )?(?:less than|lower than|below)|minimum|or (?:above|higher|more)|(?:greater|more) than or equal)\b/i.test(
       piece,
@@ -35,7 +51,7 @@ export function compare(piece: string, otherwise: Clause["op"]): Clause["op"] {
   if (/<|\b(?:below|less than|under|lower than|fewer than)\b/i.test(piece))
     return "<";
   if (/\bexactly\b/i.test(piece)) return "=";
-  return otherwise;
+  return;
 }
 
 export const pending =

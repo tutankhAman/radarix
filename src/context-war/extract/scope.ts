@@ -50,6 +50,25 @@ const anonymousRecord =
 const anonymousRule =
   /^(?:(?:official|placement|drive|policy|eligibility|final|draft|notice|recruitment|criteria|rules?|amend\w*|revised|the|campus|guidelines?|update|to)\b[\s,:()[\]-]*)+(?:cgpa|cpi|gpa|backlogs?|active|no|zero|minimum|min|only|branch|batch|class|graduation|attendance|all|students?|candidates?|applicants?|requires?|[0-9])\b/i;
 
+// A quotation describes what the speaker said. The institution named inside
+// the quote cannot authenticate the sender.
+function hearsay(text: string) {
+  const preamble =
+    text.split(/[:“"—\n]|\bsays?\b|\bsaid\b|\bheard\b/i, 1)[0] ?? "";
+  const speaker = preamble.replace(
+    /^\s*(?:message|e-?mail|text|note|post|chat)\s+(?:from|by)\s+/i,
+    "",
+  );
+  const attributed =
+    speaker !== preamble ||
+    /\b(?:message|e-?mail|chat|post|text sent)\b/i.test(preamble) ||
+    /\b(?:says?|said|heard)\b/i.test(
+      text.slice(preamble.length, preamble.length + 10),
+    );
+  if (!attributed) return false;
+  return !authority.test(speaker);
+}
+
 type Role = "policy" | "student";
 export function identify(
   text: string,
@@ -57,6 +76,7 @@ export function identify(
   linked?: Role,
 ): RecordInfo["kind"] {
   if (
+    hearsay(text) ||
     unreliable.test(text) ||
     /\b(?:last year's|archived|obsolete|outdated|withdrawn policy|expired policy|superseded by|previous (?:year|cycle)|old policy)\b/i.test(
       text,

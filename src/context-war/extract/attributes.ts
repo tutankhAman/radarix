@@ -1,7 +1,7 @@
 import type { Clause, Fact } from "../types";
 import { compare, numeric, pending, segments } from "./numeric";
-
 import { status } from "./status";
+import { observations } from "./timeline";
 
 const fields = [
   {
@@ -137,7 +137,8 @@ function categories(
 export function parse(text: string, isRule: boolean, amendment = false) {
   const clauses: Clause[] = [],
     facts: Fact[] = [];
-  for (const piece of segments(text)) {
+  const parts = segments(text);
+  for (const piece of isRule ? parts : observations(parts)) {
     if (
       amendment &&
       /\b(?:waived|removed|dropped|no longer required)\b/i.test(piece) &&
