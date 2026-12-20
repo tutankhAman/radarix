@@ -338,3 +338,23 @@ test("an interrupted lease waiter still finishes its other shared provider write
   expect(saved?.batch).toBeTruthy();
   expect(invoke).not.toHaveBeenCalled();
 });
+test("share the 80 decision budget across boards, retaining overflow counts", async () => {
+  const [sample] = batch().listings;
+  if (!sample) throw Error("Missing example");
+  source.mockImplementation(async (name) => ({
+    ...batch(),
+    source: name,
+    listings: Array.from({ length: 60 }, (_, i) => ({
+      ...sample,
+      source: name,
+      id: `${name}:${i}`,
+      url: `https://${name}.com/jobs/${i}`,
+    })),
+  }));
+  const { result } = (await (await call(query())).json()) as {
+    result: Discovery;
+  };
+  expect(result.leads).toHaveLength(80);
+  expect(result.coverage.map((c) => c.omitted)).toEqual([20, 20]);
+  expect(invoke).toHaveBeenCalledOnce();
+});

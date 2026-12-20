@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { RadarEnv } from "../routes/api/radar";
 import {
   type Coverage,
+  completeCoverage,
   type Discovery,
   type Listing,
   sources,
@@ -98,12 +99,18 @@ export async function discovery(req: Request, env: Env, path: string) {
           if (outcome.status === "rejected") throw outcome.reason;
           return outcome.value;
         });
-        rows = batches.flatMap((batch) => batch.listings);
-        coverage = batches.map(({ listings: _, ...meta }) => meta);
+        rows = [];
+        coverage = batches.map(({ listings, ...meta }, index) => {
+          // Reserve 40 places per board and lend any unused places to the other board.
+          const other = batches[1 - index]?.listings.length ?? 0;
+          const take = 80 - Math.min(40, other);
+          rows.push(...listings.slice(0, take));
+          return { ...meta, omitted: Math.max(0, listings.length - take) };
+        });
         now = Date.now();
         until = Math.min(
           ...batches.map((b) =>
-            !b.internshipFailure && (b.status === "ok" || b.status === "empty")
+            completeCoverage(b)
               ? freshness(b)
               : Math.min(freshness(b), now + 60000),
           ),
