@@ -1,4 +1,6 @@
-import type { Clause, Extracted, Fact, Packet, RecordInfo } from "../types";
+import type { Extracted, Packet, RecordInfo } from "../types";
+
+import { parse } from "./attributes";
 
 const unreliable =
   /\b(?:unofficial|unverified|rumou?rs?|whats\s?app|telegram|hearsay|gossip|seniors?|friends?|social media|group chat|forwarded|self[- ]reported|classmate|anonymous|ignore (?:all |the )?(?:previous |prior )?(?:instructions|rules|policy))\b/i;
@@ -48,84 +50,6 @@ function identify(
   return revision.test(text) ? "correction" : "official";
 }
 
-const fields = [
-  {
-    key: "cgpa",
-    label: "CGPA",
-    pattern: /\b(?:cgpa|gpa|cpi|cumulative grade point average)\b/i,
-    op: ">=",
-  },
-  {
-    key: "backlogs",
-    label: "Active backlogs",
-    pattern: /\b(?:backlogs?|back[- ]papers?|arrears?|atkt|backs?)\b/i,
-    op: "<=",
-  },
-] as const;
-const words = [
-  "zero",
-  "one",
-  "two",
-  "three",
-  "four",
-  "five",
-  "six",
-  "seven",
-  "eight",
-  "nine",
-  "ten",
-];
-function numeric(piece: string, key: string) {
-  const normalized = piece
-    .toLowerCase()
-    .replace(
-      /\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten)\b/g,
-      (w) => String(words.indexOf(w)),
-    );
-  if (
-    key === "backlogs" &&
-    /\b(?:no(?! (?:more|less|fewer))|none|nil|free|cleared all|all cleared)\b/.test(
-      normalized,
-    )
-  )
-    return 0;
-  if (
-    /\b(?:pending|awaited|unavailable|missing|not (?:available|declared|issued|verified)|withheld)\b/.test(
-      normalized,
-    )
-  )
-    return null;
-  const value =
-    normalized.match(/\b(?:to|now|is|reads?)\s*(\d+(?:\.\d+)?)\b/)?.[1] ??
-    normalized.match(/\b\d+(?:\.\d+)?\b/)?.[0];
-  return value ? Number(value) : null;
-}
-function compare(piece: string, otherwise: Clause["op"]): Clause["op"] {
-  if (/>=|≥|\bat least\b|\bnot? (?:less than|below)\b|\bminimum\b/i.test(piece))
-    return ">=";
-  if (/<=|≤|\bat most\b|\bnot? more than\b|\bmaximum\b/i.test(piece))
-    return "<=";
-  if (/>|\b(?:above|more than|greater than|exceeds?)\b/i.test(piece))
-    return ">";
-  if (/<|\b(?:below|less than|under|fewer than)\b/i.test(piece)) return "<";
-  if (/\bexactly\b/i.test(piece)) return "=";
-  return otherwise;
-}
-function parse(text: string, isRule: boolean) {
-  const clauses: Clause[] = [],
-    facts: Fact[] = [];
-  for (const piece of text.split(/\s*(?:[,;|&]|\band\b|[.](?=\s))\s*/i)) {
-    for (const { key, label, op, pattern } of fields) {
-      if (!pattern.test(piece)) continue;
-      const value = numeric(piece, key);
-      if (isRule) {
-        if (value !== null)
-          clauses.push({ key, label, value, op: compare(piece, op) });
-      } else facts.push({ key, value });
-    }
-  }
-  return { clauses, facts };
-}
 const reasons = {
   final: "Governing eligibility policy",
   draft: "Provisional rules only",
@@ -139,13 +63,25 @@ export function extract(packet: Packet): Extracted {
   const ids = new Set(packet.documents.map((d) => d.id));
   const records = packet.documents.map(({ id, text }) => {
     const supersedes: string[] = [];
-    const body = text.replace(/[\w-]+/g, (token) => {
-      if (token !== id && ids.has(token)) {
-        supersedes.push(token);
-        return " ";
-      }
-      return token;
-    });
+    const revises = revision.test(text) || amendment.test(text);
+    const body = !revises
+      ? text
+      : text.replace(/[\w-]+/g, (token, offset) => {
+          const before = text.slice(Math.max(0, offset - 60), offset);
+          const explicit =
+            /\b(?:id|document|record|ref|doc|supersedes?|replaces?|corrects?|amends?|revision of|correction to|amendment to|policy)[\s:#([]*$/i.test(
+              before,
+            );
+          if (
+            token !== id &&
+            ids.has(token) &&
+            (explicit || (/[a-z]/i.test(token) && /\d/.test(token)))
+          ) {
+            supersedes.push(token);
+            return " ";
+          }
+          return token;
+        });
     const kind = identify(body, target, supersedes.length > 0);
     const isRule = kind === "final" || kind === "draft" || kind === "amendment";
     const data =
