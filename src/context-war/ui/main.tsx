@@ -288,7 +288,7 @@ function App() {
           progressText(`Reviewing ${done} of ${packets.length} cases…`);
           entries.push(
             ...(await Promise.all(
-              packets.slice(start, start + 4).map(async (packet) => {
+              packets.slice(start, start + 4).map(async (packet, offset) => {
                 const result = await evaluate(packet, controller.signal);
                 done++;
                 flow?.update(1, done);
@@ -296,6 +296,7 @@ function App() {
                 return {
                   packet,
                   result,
+                  assistance: flow?.assistance?.[start + offset],
                   key: crypto.randomUUID(),
                   at: Date.now(),
                   sample: false,

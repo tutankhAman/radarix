@@ -105,7 +105,11 @@ function Json({ value }: { value: string }) {
     </>
   );
 }
-type Snapshot = { packet: Packet; result: Review };
+type Snapshot = {
+  packet: Packet;
+  result: Review;
+  assistance?: { question: boolean; scans: number } | undefined;
+};
 function Comparison({
   original,
   current,
@@ -241,7 +245,26 @@ function decisionReason(result: Review) {
     sentences.push(`All ${selected.length} requirements are met.`);
   return sentences.join(" ");
 }
-function report({ packet, result }: Snapshot) {
+function method({ result, assistance }: Snapshot) {
+  const actions = [];
+  if (assistance?.scans)
+    actions.push(
+      `read ${assistance.scans} scanned ${assistance.scans === 1 ? "page" : "pages"}`,
+    );
+  if (assistance?.question) actions.push("drafted the question");
+  if (result.engine === "hybrid") actions.push("extracted measurements");
+  return [
+    actions.length ? `Meta Muse Ember 1.1 ${actions.join(" and ")}.` : "",
+    result.engine === "fallback"
+      ? "Additional values could not be verified."
+      : "",
+    "Radarix applied the eligibility rules and selected the citations.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+function report(snapshot: Snapshot) {
+  const { packet, result } = snapshot;
   const content = [
     packet.question,
     packet.case_id,
@@ -261,6 +284,7 @@ function report({ packet, result }: Snapshot) {
     "",
     ...(result.guidance?.map((g) => g.text) ?? []),
     "",
+    method(snapshot),
     "Radarix · Fictional placement review",
   ].join("\n");
   const url = URL.createObjectURL(
@@ -739,13 +763,7 @@ export function ReviewPane({
                     {result.verification.messages.join(" ") ||
                       "Citations and quoted passages match the supplied records."}
                   </p>
-                  <p>
-                    {result.engine === "hybrid"
-                      ? "Meta extracted additional values. Radarix checked their source text and applied the rules."
-                      : result.engine === "fallback"
-                        ? "Meta extraction could not be verified. This review uses local rules only."
-                        : "Evaluated locally without a model call."}
-                  </p>
+                  <p>{method(snapshot)}</p>
                 </div>
               </div>
             )}

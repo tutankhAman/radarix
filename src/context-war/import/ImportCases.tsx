@@ -201,6 +201,7 @@ export function ImportCases({
     void attempt(async () => {
       const signal = job.current?.signal;
       if (!signal) return;
+      let scans = 0;
       const show = (stage: number, done = 0, records = 0) =>
         setRun({ stage, done, total, records, reading: true });
       const flow = { signal, update: show };
@@ -231,6 +232,7 @@ export function ImportCases({
           (image, page) => {
             signal.throwIfAborted();
             setRun((previous) => (previous ? { ...previous, page } : previous));
+            scans++;
             return readPage(image, signal);
           },
         );
@@ -246,13 +248,23 @@ export function ImportCases({
         const existing = docs.filter((d) => d.text.trim() || docs.length > 1);
         const next = [...existing, ...values.flatMap((p) => p.documents)];
 
-        update({ documents: next });
-      } else preview(values.map(prepare));
+        update({ documents: next, scans: (current?.scans ?? 0) + scans });
+      } else
+        preview(
+          values.map((p, i) => ({
+            ...prepare(p),
+            scans: i === values.length - 1 ? scans : 0,
+          })),
+        );
     });
   }
   function submit() {
     void attempt(async () => {
-      const values = manualMode ? [manual] : reviewing ? cases : parseJSON(raw);
+      const values: Draft[] = manualMode
+        ? [manual]
+        : reviewing
+          ? cases
+          : parseJSON(raw);
       if (!reviewing && values.some((p) => !p.question)) {
         preview(values.map(prepare));
         return;
@@ -262,6 +274,10 @@ export function ImportCases({
       const total = values.length;
       const flow = {
         signal,
+        assistance: values.map((p) => ({
+          scans: p.scans ?? 0,
+          question: !!p.model,
+        })),
         update: (stage: number, done = stage > 1 ? total : 0) => {
           if (!signal.aborted)
             setRun({
@@ -600,7 +616,13 @@ export function ImportCases({
                 </label>
                 <SuggestedQuestion
                   draft={current}
-                  change={(question) => update({ question, suggested: false })}
+                  change={(question) =>
+                    update({
+                      question,
+                      suggested: false,
+                      model: !!current.model && current.question === question,
+                    })
+                  }
                 />
               </div>
               <div className="ri-line">

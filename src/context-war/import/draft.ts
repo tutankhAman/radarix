@@ -4,6 +4,7 @@ import { infer } from "./infer";
 export type Draft = Packet & {
   suggested?: boolean;
   model?: boolean;
+  scans?: number;
   student?: string;
   drive?: string;
 };

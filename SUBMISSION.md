@@ -18,12 +18,12 @@ The public judge endpoint accepts POST /api/context-war without sign-in. Please 
 
 [Deployed source 9014222](https://github.com/tutankhAman/sprout/tree/90142224187bde91251801c4571784e881ac740f) · [Live commit check](https://radarix-context-war.tutankhaman.workers.dev/api/version) · [Judge walkthrough](README.md)
 
-| Check | Result |
-| --- | --- |
-| Live scoring | 60/60 perfect, 30 labeled cases plus shuffled and padded variants. The 95th percentile was 455 ms on our run. |
-| Separate 24-case set | First run on 3ffb8a5 gave 18 correct decisions and 17 perfect proofs, averaging 82.93 points. After fixes to name matching and graduation wording, the live retest gave 24 perfect proofs. |
-| Generated local cases | 1,000 perfect proofs, 500 expected flips and 1,000 consistent reversals |
-| Local tests | 259 passed |
-| Browser journeys | 30 across Chromium and WebKit, including real PDF and DOCX files |
+| Check                 | Result                                                                                                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Live scoring          | 60/60 perfect, 30 labeled cases plus shuffled and padded variants. The 95th percentile was 455 ms on our run.                                                                              |
+| Separate 24-case set  | First run on 3ffb8a5 gave 18 correct decisions and 17 perfect proofs, averaging 82.93 points. After fixes to name matching and graduation wording, the live retest gave 24 perfect proofs. |
+| Generated local cases | 1,000 perfect proofs, 500 expected flips and 1,000 consistent reversals                                                                                                                    |
+| Local tests           | 259 passed                                                                                                                                                                                 |
+| Browser journeys      | 30 across Chromium and WebKit, including real PDF and DOCX files                                                                                                                           |
 
 These are internal checks. The organizers’ hidden results are unknown. Model responses can vary. Use only fictional records. Image-only scans require OCR before upload.

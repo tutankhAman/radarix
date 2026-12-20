@@ -62,3 +62,23 @@ test("typing immediately replaces the suggestion and ignores a late response", a
     page.getByRole("heading", { name: "Is Asha eligible for Nexa?" }),
   ).toBeVisible();
 });
+
+test("tap to accept and retain the model attribution with the saved review", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.route("**/api/suggest-question", (route) =>
+    route.fulfill({ json: { question } }),
+  );
+  await page.getByLabel("Review files").setInputFiles(files);
+  const field = page.getByLabel("Question", { exact: true });
+  await expect(field).toHaveAttribute("data-origin", "meta");
+  await page.getByRole("button", { name: "Accept suggested question" }).click();
+  await expect(field).toHaveValue(question);
+  await page.getByRole("button", { name: "Evaluate case" }).click();
+  await expect(page.getByTestId("verdict")).toHaveText("Eligible");
+  await page.reload();
+  await expect(
+    page.getByText(/Meta Muse Ember 1.1 drafted the question/),
+  ).toBeVisible();
+});

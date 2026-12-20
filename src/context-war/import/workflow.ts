@@ -8,6 +8,7 @@ export const stages = [
 ];
 export type Workflow = {
   signal: AbortSignal;
+  assistance?: { question: boolean; scans: number }[];
   update: (stage: number, done?: number) => void;
 };
 

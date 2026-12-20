@@ -138,3 +138,9 @@ The Meridian files simulate a graduate intake with a revised transcript, competi
 The user requested gray suggestions from the existing model, Tab to accept and direct replacement by typing. They also requested the original Radarix icon and a wordmark and header styled like the rest of the dashboard. Restored the R mark, tuned the wordmark and verified header controls on narrow widths. The original question field stored the suggested question as a typed value. New checks verify a true placeholder, Tab acceptance, tap acceptance and protection against a late model response after typing. Local suggestions remain available while the model is working or unavailable. User-provided questions stay editable and unchanged.
 
 A browser boundary check uploaded a 100 MiB whitespace-padded JSON file and evaluated its case successfully. The same file with one extra byte was rejected. This measures input handling, not analysis of 100 MiB of dense content.
+
+## AI role and compliance check
+
+Reviewed the supplied Context War rubric. The anonymous judge endpoint returns the verdict and one to five IDs. Its optional model pass interprets ambiguous numeric facts only. The submission rules ask for an AI log and disclosure of prior work. Preserve the common rules engine across web, judge and large offline reviews.
+
+The first question generation call could abstain or truncate. Changed the prompt to ignore grade conflicts when identifying names, bound model output, and checked names against source headings. Verified a real commercial question from Meta and Tab acceptance in the browser. Added a proof and export note that records successful image transcription, accepted model-generated questions and model-assisted measurements separately from rule evaluation. A saved-review test initially could not find the model note after reload. It now persists alongside the review.

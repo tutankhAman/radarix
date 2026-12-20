@@ -9,6 +9,7 @@ export type Entry = {
   packet: Packet;
   result: Review;
   sample: boolean;
+  assistance?: { question: boolean; scans: number } | undefined;
 };
 export const labels = {
   eligible: "Eligible",
