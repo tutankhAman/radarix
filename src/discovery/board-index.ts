@@ -13,19 +13,21 @@ const roster = sources.flatMap((source) =>
         key: `board:${source}:${tenant}`,
       })),
 );
-const lifetime = 3600000;
 const slices = 10;
+const hour = 3600000;
+// Allow an hour of overlap while the next rotation replaces the oldest slice.
+export const boardLifetime = (slices + 1) * hour;
 
 // One shared India snapshot contains the worldwide subset. No profile or workflow key is needed.
 export async function refreshBoards(db: D1Database, scheduledTime: number) {
-  const slot = Math.floor(scheduledTime / 300000) % slices;
+  const slot = Math.floor(scheduledTime / hour) % slices;
   const due = roster.filter((_, index) => index % slices === slot);
   const now = Date.now();
   const recent = await db
     .prepare(`SELECT source FROM discovery_sources
  WHERE source GLOB 'board:*' AND scope='india' AND until_ms>?
  AND (json_extract(batch,'$.retryAfter') IS NOT NULL OR until_ms>?)`)
-    .bind(now, now + 15 * 60000)
+    .bind(now, now + 2 * hour)
     .all<{ source: string }>();
   const skip = new Set(recent.results.map((r) => r.source));
   const queue = due.filter((b) => !skip.has(b.key));
@@ -51,7 +53,7 @@ export async function refreshBoards(db: D1Database, scheduledTime: number) {
           .bind(
             key,
             batch.checkedAt,
-            start + (delay || lifetime),
+            start + (delay || boardLifetime),
             JSON.stringify(batch),
           );
       }),
@@ -82,7 +84,7 @@ export async function indexedBoards(
     )
       continue;
     const batch: Batch = JSON.parse(row.batch);
-    if (Date.parse(batch.checkedAt) + lifetime <= now + 40000) continue;
+    if (Date.parse(batch.checkedAt) + boardLifetime <= now + 40000) continue;
     rejected += batch.rejected;
     overlaps += batch.overlaps ?? 0;
     if (completeCoverage(batch)) batches.push(batch);

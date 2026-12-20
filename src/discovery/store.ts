@@ -1,5 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import { indexedBoards } from "./board-index";
+import { boardLifetime, indexedBoards } from "./board-index";
 import {
   type Batch,
   completeCoverage,
@@ -19,7 +19,8 @@ const refreshMargin = 40000;
 export const hour = 3600000;
 export function freshness(batch: Batch) {
   return Math.min(
-    Date.parse(batch.checkedAt) + hour,
+    Date.parse(batch.checkedAt) +
+      (batch.missingBoards === undefined ? hour : boardLifetime),
     ...batch.listings.flatMap((l) =>
       l.expiresAt ? [Date.parse(l.expiresAt)] : [],
     ),

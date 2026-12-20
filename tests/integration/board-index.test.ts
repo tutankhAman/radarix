@@ -10,7 +10,7 @@ import {
   vi,
 } from "vitest";
 import { completeCoverage, type Scope } from "../../src/discovery/contracts";
-import { load } from "../../src/discovery/store";
+import { freshness, hour, load } from "../../src/discovery/store";
 import worker from "../../src/worker";
 
 const runtime = new Miniflare(
@@ -75,7 +75,10 @@ function feeds(failFirst?: Response) {
 }
 
 async function cycle(visited: string[]) {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const start = Date.now();
   for (let tick = 0; tick < 10; tick++) {
+    vi.setSystemTime(start + tick * hour);
     await runTick(tick);
     expect(visited).toHaveLength((tick + 1) * 10);
   }
@@ -141,7 +144,7 @@ test("expired board records cannot supply listings during an outage", async () =
 });
 
 function runTick(index: number) {
-  return worker.scheduled({ scheduledTime: index * 300000 }, { DB: db });
+  return worker.scheduled({ scheduledTime: index * hour }, { DB: db });
 }
 
 test("concurrent redeliveries after a successful refresh share the stored results", async () => {
@@ -174,16 +177,16 @@ test("a board's Retry-After spans cycles without delaying other boards", async (
   vi.useFakeTimers({ toFake: ["Date"] });
   const now = Date.now();
   const visited = feeds(
-    new Response(null, { status: 429, headers: { "Retry-After": "5400" } }),
+    new Response(null, { status: 429, headers: { "Retry-After": "54000" } }),
   );
   await runTick(0);
   const throttled = visited[0];
   expect(visited).toHaveLength(10);
-  vi.setSystemTime(now + 50 * 60000);
+  vi.setSystemTime(now + 10 * hour);
   await runTick(10);
   expect(visited).toHaveLength(19);
   expect(visited.slice(10)).not.toContain(throttled);
-  vi.setSystemTime(now + 100 * 60000);
+  vi.setSystemTime(now + 20 * hour);
   await runTick(20);
   expect(visited).toHaveLength(29);
   expect(visited.slice(19)).toContain(throttled);
@@ -195,7 +198,23 @@ test("a short Retry-After allows the next regular refresh", async () => {
     new Response(null, { status: 429, headers: { "Retry-After": "60" } }),
   );
   await runTick(0);
-  vi.setSystemTime(Date.now() + 50 * 60000);
+  vi.setSystemTime(Date.now() + 10 * hour);
   await runTick(10);
   expect(visited).toHaveLength(20);
+});
+
+test("hourly trigger retains earlier boards through the rotation and expires missed refreshes", async () => {
+  expect(
+    JSON.parse(readFileSync("wrangler.json", "utf8")).triggers.crons,
+  ).toEqual(["0 * * * *"]);
+  const visited = feeds();
+  await cycle(visited);
+  const before = await read("india");
+  expect(freshness(before)).toBeGreaterThan(Date.now());
+  vi.setSystemTime(Date.now() + hour);
+  await runTick(10);
+  expect(visited).toHaveLength(110);
+  expect(completeCoverage(await read("india"))).toBe(true);
+  vi.setSystemTime(Date.now() + 11 * hour);
+  expect((await read("india")).listings).toHaveLength(0);
 });
