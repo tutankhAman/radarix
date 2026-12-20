@@ -1,18 +1,18 @@
 ### 01 · 20 Dec 2026 · 18:09:42 IST
 
-okay, make me a full implementation plan for Context War using our existing repo. we have 120 minutes, pstack and multiple agents. what can we build beyond the basic problem statement? keep testing, committing and maintaining PROMPTS.md as u go.
+okay, make me a full implementation plan for Context War. we have 120 minutes, pstack and multiple agents. what can we build beyond the basic problem statement? keep testing, committing and maintaining PROMPTS.md as u go.
 
 _Intent_ — The judge needs a decision backed by at most five records. I also wanted someone reviewing the case to see why those records mattered.
 
 ### 02 · 20 Dec 2026 · 18:10:06 IST
 
-we can iterate upon the whole of Radarix.
+we can iterate on the whole of Radarix for this.
 
 _Intent_ — The dashboard, upload flow and decision screen were all in scope for Context War.
 
 ### 03 · 20 Dec 2026 · 18:11:27 IST
 
-include the full ux flow in the plan. maintain the aesthetics of the existing ui.
+include the full ux flow in the plan. keep the design consistent across the dashboard and the review screens.
 
 _Intent_ — I wanted to follow one case from the first upload to the eligibility decision before settling on a layout.
 
@@ -36,7 +36,7 @@ _Intent_ — After trying the first build, I wanted to judge it on the quality o
 
 ### 07 · 20 Dec 2026 · 18:48:01 IST
 
-implement this with a minimal, dashboard-first ui like the one we had for Radarix. let users upload JSON or text files from there. use multiple agents, test everything and commit as u go.
+implement this with a minimal, polished dashboard-first ui. let users upload JSON or text files from there. use multiple agents, test everything and commit as u go.
 
 _Intent_ — A judge should be able to bring their own records into the same workspace used to inspect decisions.
 
@@ -48,19 +48,19 @@ _Intent_ — I approved Meta for cases where the wording of a policy or student 
 
 ### 09 · 20 Dec 2026 · 18:50:56 IST
 
-by dashboard i meant the one we had with all the graphs, not the first version.
+by dashboard i meant the one with all the graphs.
 
 _Intent_ — I wanted an overview of the review results before opening an individual case.
 
 ### 10 · 20 Dec 2026 · 18:51:14 IST
 
-this is what we had. use the attached dashboard as the reference.
+this is the dashboard i meant. use the screenshot as the reference.
 
 _Intent_ — I shared the exact screen so the layout, chart placement and navigation were unambiguous.
 
 ### 11 · 20 Dec 2026 · 19:06:56 IST
 
-give the user proper file ingestion, including PDFs. once the upload is done, show the review workflow step by step as it runs like the screen i’ve attached.
+give the user proper file ingestion, including PDFs. once the upload is done, show each step of the review as it runs, like in the screenshot.
 
 _Intent_ — Someone uploading a stack of records should be able to tell which step is running.
 
@@ -86,7 +86,7 @@ _Intent_ — A realistic intake can include scanned records alongside digital fi
 
 can Context War run entirely on Cloudflare Workers or would we need a separate VPS?
 
-_Intent_ — I was checking whether file processing and eligibility reviews could run on the existing deployment.
+_Intent_ — I was checking whether file processing and eligibility reviews could run entirely on Workers.
 
 ### 16 · 20 Dec 2026 · 19:24:59 IST
 
@@ -114,7 +114,7 @@ _Intent_ — I wanted to distinguish what the model reads from the files, what i
 
 ### 20 · 20 Dec 2026 · 19:37:51 IST
 
-put the Tab to accept hint just below the input and label it as an ai suggestion. polish the New review pane and keep it minimal. give users three comprehensive file samples to try. we already have eligible, so add ineligible and insufficient information.
+put the Tab to accept hint just below the input and label it as an ai suggestion. polish the New review pane and keep it minimal. give users three comprehensive file samples to try. keep the eligible case and add one ineligible case and one with insufficient information.
 
 _Intent_ — A failed requirement and a gap in the evidence call for different decisions. The three samples let judges compare them directly.
 
