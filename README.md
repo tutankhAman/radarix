@@ -1,16 +1,47 @@
 # Sprout · Opportunity Radar
 
-[Decision rehearsal](docs/decisions.md) · [Synthetic expectations](tests/oracle.ts)
+[Import Sprout Radar in Xpectrum](https://cloud.xpectrum.dev/import/JBw7X1CafH1JIjtneeam6Q) · [Open the protected briefing](https://sprout-radar-probe.tutankhaman.workers.dev/) · [Inspect the workflow map](docs/workflow-map.md)
 
-[Feed PR](https://github.com/tutankhAman/sprout/pull/2) · [Live feed evidence](docs/feeds.md) · [Verified probe PR](https://github.com/tutankhAman/sprout/pull/1)
+Five listings arrive for the class of 2027. Only one is ready to recommend. Sprout shows which one, accounts for every other listing and keeps the original decision when a reviewer supplies missing evidence.
 
-[Workflow probe](https://sprout-radar-probe.tutankhaman.workers.dev) · [Probe design](docs/probe.md) · [Canvas verification](docs/canvas.md)
+## Run it in Xpectrum
 
-This development build checks whether a workflow can return five synthetic source IDs intact. The preview serves the check page publicly. The run endpoint is connected to the published Xpectrum form and requires a separate operator token. Never enter an Xpectrum key into the web page.
+1. Sign in to Xpectrum and import **Sprout Radar** into your workspace. The link gives you a copy of the published callable workflow. The public synthetic feeds require no team credentials. Runs can consume workspace credits.
+2. Open **Run**, enter `morning-five` in the `caseId` field and run once. Expand the final output's `result`. Check the [saved five-row output](docs/evidence/morning-five.json).
+3. Change only `caseId` to `feed-a-down`. The official feed returns HTTP 503. Check [the partial result](docs/evidence/feed-a-down.json) for the warning and the community listing that survives.
 
-## Reproduce the checks
+The live schedule runs at **09:00 Asia/Kolkata** every day. It calls the same published decision workflow through an authenticated Worker. Its credential stays private. See the [schedule setup and timer proof](docs/canvas.md). The website requires an operator token. Judges can inspect the outputs below without a token.
 
-Use Bun 1.4.4 and Node 24. Run the following from the repository root.
+## Where the five rows went
+
+The synthetic clock is fixed at 18 December 2026, 09:00 IST. Every source ID has one terminal decision.
+
+| Source | Outcome             | Evidence                                                                                           |
+| ------ | ------------------- | -------------------------------------------------------------------------------------------------- |
+| A-101  | Shortlisted, 50/100 | Northstar Labs accepts the class of 2027. The internship closes on 22 December.                    |
+| B-201  | Merged into A-101   | Both listings identify role NS-17. The official source wins.                                       |
+| A-102  | Excluded            | Deadline passed.                                                                                   |
+| A-103  | Excluded            | Kite Systems requires the class of 2028.                                                           |
+| B-202  | Held                | Graduation year is missing. A correction for 2027 creates a second recommendation in a linked run. |
+
+## Published checks
+
+Each link opens a normalized response from the published API. The [handwritten expectations](tests/oracle.ts) and [release tests](tests/release/evidence.test.ts) check the saved outputs against the local functions. All eight matched on 20 December 2026.
+
+| Input and actual output                                       | Expected result                     | Observed                   |
+| ------------------------------------------------------------- | ----------------------------------- | -------------------------- |
+| [morning-five](docs/evidence/morning-five.json)               | One recommendation and one question | A-101 and held B-202       |
+| [class-2028](docs/evidence/class-2028.json)                   | Change only the audience            | A-103 replaces A-101       |
+| [multiple-match](docs/evidence/multiple-match.json)           | Break a score tie consistently      | A-104, A-106, A-105        |
+| [missing-eligibility](docs/evidence/missing-eligibility.json) | Withhold an uncertain listing       | B-202 held                 |
+| [feed-a-down](docs/evidence/feed-a-down.json)                 | Preserve community results          | Partial, B-201 shortlisted |
+| [feed-b-down](docs/evidence/feed-b-down.json)                 | Preserve official results           | Partial, A-101 shortlisted |
+| [both-down](docs/evidence/both-down.json)                     | Report an outage                    | Unavailable, two errors    |
+| [empty](docs/evidence/empty.json)                             | Distinguish valid empty feeds       | Complete, zero rows        |
+
+## Reproduce locally
+
+Use Bun 1.4.4 and Node 24. The local checks require no paid keys.
 
 ```sh
 bun install --frozen-lockfile
@@ -27,26 +58,21 @@ bunx playwright install chromium webkit
 bun run test:e2e
 ```
 
-Run `bun run preview` to open a local Worker on port 8787. The optional live bindings are `XPECTRUM_API_KEY` and a separate random `PROBE_TOKEN` of at least 32 characters. Use ignored .dev.vars locally and Worker secrets for hosted checks. A single operator can start at most six requests per minute per rate limiter location. Each manual retry may consume credits.
-
-Use `bunx playwright test -c playwright.preview.config.ts` to repeat the browser checks against the preview. The suite checks real health and denial responses. Playwright supplies all successful and interrupted workflow events for these tests. No live key is needed.
+Use the [rehearsal guide](docs/demo.md) for live verification, failure recovery and timing. Never put a workflow key into the browser. The [versioned manifest](workflows/manifest.json) pins compiled JavaScript and describes inputs, outputs and failure paths.
 
 ## Build journal
 
-The default branch had no build baseline. At c8ace57, a fresh install produced 93,377 bytes of gzipped browser JavaScript against a 163,840-byte limit. The [first CI run](https://github.com/tutankhAman/sprout/actions/runs/50519531243) passed all six suites and the aggregate gate. Changing A-101 to A-999 on a disposable local branch failed one of 16 unit cases. Restoring the fixture passed all 16. The deployed Worker version 2ef096bd-17ff-4e50-b6b7-a5dafd0ee431 returned HTTP 200 for health and HTTP 503 with no workflow key. Chromium desktop and WebKit mobile passed all ten browser checks against that deployment.
+| Milestone                                                          | Engineering decision and evidence                                                                           |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| [1 · Platform proof](https://github.com/tutankhAman/sprout/pull/1) | [Verify the form, timer and protected proxy](docs/bootstrap.md) before adding rules.                        |
+| [2 · Feeds](https://github.com/tutankhAman/sprout/pull/2)          | [Preserve provenance](docs/feeds.md) through normalization and duplicate resolution.                        |
+| [3 · Decisions](https://github.com/tutankhAman/sprout/pull/3)      | [Check deadlines and eligibility before scoring](docs/decisions.md). Keep uncertain records out of ranking. |
+| [4 · Archive](https://github.com/tutankhAman/sprout/pull/4)        | [Deduplicate daily calls](docs/canvas.md) and keep immutable, session-scoped review history.                |
+| [5 · Briefing](https://github.com/tutankhAman/sprout/pull/5)       | [Stream completed stages](docs/briefing.md). A dropped connection offers a read-only lookup.                |
+| 6 · Release                                                        | [Run evidence and reproduction](docs/demo.md) cover all eight public cases.                                 |
 
-The [competition brief](https://klymb.ai/learn/hackathon?event=xpectrum-workflows) names two snapshots, a profile, reference time and scoring rules. No evaluation files were available to hash. The synthetic case cannot establish official scoring coverage. No BRB code or pre-built workflows were imported. Package versions are recorded in bun.lock.
+## Scope and prior work
 
-### Gate rehearsal and preview update
+The [competition brief](https://klymb.ai/learn/hackathon?event=xpectrum-workflows) describes two snapshots and a student profile. The official evaluation files were unavailable. These examples use synthetic records, sample URLs and provisional scoring. No live opportunity discovery or student data is involved. The digest uses deterministic wording because the workspace offered no configured model. All recorded API runs used zero model tokens. The local rubric is a development check, not an official score.
 
-GitHub Actions ran the same jobs on a disposable branch with a push trigger. Replacing A-101 with A-999 [failed the aggregate gate](https://github.com/tutankhAman/sprout/actions/runs/50520769296). Reverting that one change [passed all jobs](https://github.com/tutankhAman/sprout/actions/runs/50520933649). The rehearsal branch was removed.
-
-Revision 06fd740 deployed as Worker version e2851a67-9ceb-4007-975b-37c79bc45d5c. The initial deployment check caught two HTTP 404s for the JavaScript asset. Three later downloads matched the build and all ten browser checks passed on rerun. The preview suite now compares the hosted HTML, CSS and JavaScript to the local production build before starting. Run it from the deployed revision.
-
-### Trusted timing check
-
-Only after publishing the form and setting both Worker secrets, put the separate operator token under `PROBE_TOKEN` in the ignored file `private/preview.json`. Run `bun scripts/verify-preview.ts` from a trusted machine. This sends three requests that can consume credits. The script requires two distinct, successful runs within 20 seconds each, with valid source IDs and reported service timing. It prints the run ID, service time and end-to-end time in milliseconds for valid results. Before configuration, three 503s correctly failed verification. With the published form connected, the latest trial returned three successful runs. See [live timing and the HTTP failure test](docs/canvas.md).
-
-### Scheduled result
-
-The 09:06 IST test on 20 December returned the same five IDs as the live form in 405 ms of execution. The trigger fired 17 seconds after its target. Two nested workflow attempts failed on schedule, so both canvases now use the same compiled logic directly. See the [run evidence and restored schedule](docs/canvas.md#scheduler-failure-and-recovery). Verification applies only to the synthetic probe.
+[BRB](https://github.com/parazeeknova/brb) informed the adapter and URL normalization design. No BRB code, ranking logic or prebuilt workflow was imported. We built the fixtures, workflow functions, interface and tests for Sprout with Codex and Pstack. The project uses Xpectrum, Cloudflare Workers and D1, Bun, TypeScript, React, Tailwind, Vite, Drizzle, Zod, Biome, Vitest, Miniflare, Playwright, axe and GitHub Actions. See [package versions](package.json) and the [lockfile](bun.lock).

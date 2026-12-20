@@ -1,6 +1,6 @@
 # Synthetic decision rehearsal
 
-The Xpectrum draft uses a fixed clock and a temporary policy. The official evaluation pack was unavailable for this run. The same synthetic fixtures drive local tests and the published graph. The hosted probe still checks source IDs.
+The published Radar workflow uses a fixed clock and a temporary policy. The official evaluation pack was unavailable for this run. The same synthetic fixtures drive local tests and the published graph. The hosted probe still checks source IDs.
 
 ## Trace a case
 
