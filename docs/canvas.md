@@ -37,6 +37,8 @@ The media-type fix deployed as version `0e1740e5-7bfe-45fe-8c39-b18ae12bd345`. I
 
 In the original graph, Tools → Flows exposed Sprout Probe with its caseId field. The child call succeeded in 273 ms and the four-step preview took 543 ms. The 08:55 IST trigger fired 17 seconds after the scheduled instant. History showed “Unknown error” in the child call with no step data. Adding a failure path passed preview but the 09:00 scheduled run still failed. The cause remains unknown. We removed the nested call and its result parser from the scheduled graph.
 
+The standalone three-step run succeeded in History on 20 December 2026. Xpectrum labels scheduled invocations API. The schedule identity and trigger input showed `scheduled_for` at 03:36:00 UTC and `fired_at` at 03:36:17.164091 UTC, matching 09:06 IST with a 17.164-second delay. Execution took 405 ms. Output contained `morning-five` and the ordered IDs A-101, B-201, A-102, B-202, A-103. After republishing and reloading, the daily trigger showed its next run on 21 December at 09:00 Asia/Kolkata, Exactly on time. Allow for scheduler latency even with that setting.
+
 ## Observed limits
 
 The form allows 64 characters for caseId. The runtime accepted a 757-byte JavaScript bundle, an object argument and an array of strings. The tool’s json output is an array of objects. The editor also offers object, number and numeric array types. The code schema did not specify hard CPU, memory or payload ceilings. These tests do not establish those ceilings. The Worker enforces its own request, stream and duration limits.

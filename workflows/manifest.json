@@ -1,5 +1,5 @@
 {
-  "verified": false,
+  "verified": true,
   "checks": ["policy", "static", "unit", "nodes", "integration", "browser"],
   "echo": {
     "title": "Verify IDs",

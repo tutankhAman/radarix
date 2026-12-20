@@ -40,3 +40,7 @@ Revision 06fd740 deployed as Worker version e2851a67-9ceb-4007-975b-37c79bc45d5c
 ### Trusted timing check
 
 Only after publishing the form and setting both Worker secrets, put the separate operator token under `PROBE_TOKEN` in the ignored file `private/preview.json`. Run `bun scripts/verify-preview.ts` from a trusted machine. This sends three requests that can consume credits. The script requires two distinct, successful runs within 20 seconds each, with valid source IDs and reported service timing. It prints the run ID, service time and end-to-end time in milliseconds for valid results. Before configuration, three 503s correctly failed verification. With the published form connected, the latest trial returned three successful runs. See [live timing and the HTTP failure test](docs/canvas.md).
+
+### Scheduled result
+
+The 09:06 IST test on 20 December returned the same five IDs as the live form in 405 ms of execution. The trigger fired 17 seconds after its target. Two nested workflow attempts failed on schedule, so both canvases now use the same compiled logic directly. See the [run evidence and restored schedule](docs/canvas.md#scheduler-failure-and-recovery). Verification applies only to the synthetic probe.
