@@ -26,6 +26,14 @@ export async function fitRequest(
   const checked = search.coverage.find((c) => c.source === "jobicy")?.checkedAt;
   if (!checked || search.policyVersion !== "discovery-v2") return error(410);
   const inputs = await passages(db, search.scope, checked);
+  const now = Date.now();
+  // Keep the reservation row after the cache expires. No refund for timeouts.
+  await db
+    .prepare(
+      "UPDATE discovery_fit SET digest='expired:'||rowid,result=NULL,ticket=NULL WHERE until_ms<=? AND digest NOT LIKE 'expired:%'",
+    )
+    .bind(now)
+    .run();
   const existing = await db
     .prepare("SELECT digest,result,until_ms FROM discovery_fit")
     .all<Saved>();
@@ -36,7 +44,7 @@ export async function fitRequest(
     existing.results.length < limit;
   const options: Record<string, Report | null> = {};
   const keys = new Map<string, string>();
-  const now = Date.now();
+
   for (const lead of search.leads) {
     if (
       lead.source !== "jobicy" ||
@@ -79,13 +87,14 @@ export async function fitRequest(
   const until = Date.parse(search.validUntil);
   if (until - Date.now() < 45000) return error(410);
   if (!(await allow())) return error(429);
-  // Keep the reservation row after the cache expires. No refund for timeouts.
-  await db
+  const sourceEnd = await db
     .prepare(
-      "UPDATE discovery_fit SET digest='expired:'||rowid,result=NULL,ticket=NULL WHERE until_ms<=? AND digest NOT LIKE 'expired:%'",
+      "SELECT until_ms FROM discovery_sources WHERE source='jobicy' AND scope=? AND json_extract(batch,'$.checkedAt')=?",
     )
-    .bind(now)
-    .run();
+    .bind(search.scope, checked)
+    .first<number>("until_ms");
+  if (!sourceEnd || Math.min(sourceEnd, until) - Date.now() < 45000)
+    return error(410);
   const ticket = await reserve(db, key, search.scope, checked, id, until);
   if (!ticket) return error(409);
   try {
