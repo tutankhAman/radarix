@@ -14,13 +14,13 @@ bun scripts/rehearse.ts both-down
 bun scripts/rehearse.ts empty
 ```
 
-| Local check | A | B | Received | Distinct | Status |
-| --- | --- | --- | ---: | ---: | --- |
-| morning-five | 3 | 2 | 5 | 4 | complete |
-| feed-a-down | 503 twice | 2 | 2 | 2 | partial |
-| feed-b-down | 3 | 503 twice | 3 | 3 | partial |
-| both-down | 503 twice | 503 twice | 0 | 0 | unavailable |
-| empty | 0 | 0 | 0 | 0 | complete |
+| Local check  | A         | B         | Received | Distinct | Status      |
+| ------------ | --------- | --------- | -------: | -------: | ----------- |
+| morning-five | 3         | 2         |        5 |        4 | complete    |
+| feed-a-down  | 503 twice | 2         |        2 |        2 | partial     |
+| feed-b-down  | 3         | 503 twice |        3 |        3 | partial     |
+| both-down    | 503 twice | 503 twice |        0 |        0 | unavailable |
+| empty        | 0         | 0         |        0 |        0 | complete    |
 
 Inspect `sources`, `feedErrors`, `records` and `merged`. A-101 and B-201 share Northstar Labs posting NS-17. Synthetic precedence selects A-101 as the organizer listing. The selected link keeps its tracking parameter for evidence. The comparison URL omits it. B-202 has no known graduation year and needs review. A source failure creates no decisions for unseen rows.
 
