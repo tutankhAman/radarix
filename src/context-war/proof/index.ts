@@ -92,6 +92,26 @@ function assess(
     ids: [...policy, fact.id],
   };
 }
+function alternatives(clause: Clause, sources: RecordInfo[], policy: string[]) {
+  if (!clause.alternative) return;
+  const options = [clause, clause.alternative].map((rule) => ({
+    key: rule.key,
+    check: assess(rule, sources, policy),
+  }));
+  const passing = options.filter((o) => o.check.status === "pass");
+  const first = passing[0];
+  if (first) return { check: first.check, keys: passing.map((o) => o.key) };
+  const checks = options.map((o) => o.check);
+  const gap = checks.find((c) => c.status !== "fail");
+  const check: Check = {
+    status: gap?.status ?? "fail",
+    label: checks.map((c) => c.label).join(" or "),
+    detail: checks.map((c) => `${c.label} — ${c.detail}`).join(" "),
+    ids: [...new Set(checks.flatMap((c) => c.ids))],
+  };
+  return { check, keys: [] };
+}
+
 // Select the cutoff using the same resolved records as the grade. When
 // both cutoffs agree, the branch is unnecessary even if it is disputed.
 function cutoff(clause: Clause, sources: RecordInfo[], policy: string[]) {
@@ -172,6 +192,15 @@ function shortestCover(
   const groups = rules
     .filter(({ clause }) => !clause.waived)
     .flatMap(({ clause, policy }) => {
+      const options = alternatives(clause, sources, policy);
+      if (options)
+        return [
+          sources.filter((r) =>
+            r.facts.some(
+              (f) => options.keys.includes(f.key) && f.value !== null,
+            ),
+          ),
+        ];
       const keys = cutoff(clause, sources, policy)?.needsBranch
         ? [clause.key, "branch"]
         : [clause.key];
@@ -267,7 +296,9 @@ export function prove({ packet, records }: Extracted): Review {
   const evaluate = (pool: RecordInfo[]) =>
     rules.map(
       ({ clause, policy }) =>
-        cutoff(clause, pool, policy)?.check ?? assess(clause, pool, policy),
+        alternatives(clause, pool, policy)?.check ??
+        cutoff(clause, pool, policy)?.check ??
+        assess(clause, pool, policy),
     );
   let checks = evaluate(sources);
   const ranked = [...checks].sort((a, b) => a.ids.length - b.ids.length);

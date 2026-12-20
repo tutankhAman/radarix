@@ -60,6 +60,7 @@ export type Review = Answer & {
 };
 export type Clause = {
   waived?: boolean;
+  alternative?: Clause;
   branchCutoff?: { branches: string[]; minimum: number };
   key: string;
   op: ">=" | ">" | "<=" | "<" | "=" | "in" | "not_in";

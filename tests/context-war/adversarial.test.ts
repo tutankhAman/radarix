@@ -182,3 +182,52 @@ check(
   exception,
   "Official transcript, Riya: CGPA 7.8, branch ECE.",
 );
+check(
+  "or",
+  "eligible",
+  "12",
+  "Orion drive final policy: either a CGPA of at least 8.0 or a campus test score of at least 85 qualifies.",
+  "Official campus test score for Riya: 90.",
+);
+const routes =
+  "Orion final policy: either CGPA >= 8 or placement test score >= 85.";
+const low = "Official transcript, Riya: CGPA 7.2.";
+check(
+  "reject only after both routes fail",
+  "ineligible",
+  "123",
+  routes,
+  low,
+  "Official placement test score for Riya: 84.",
+);
+check(
+  "missing alternative prevents rejection",
+  "insufficient_info",
+  "12",
+  routes,
+  low,
+);
+check(
+  "one route sufficient",
+  "eligible",
+  "12",
+  routes,
+  "Official transcript, Riya: CGPA 8.",
+);
+check(
+  "unresolved route cannot defeat verified alternative",
+  "eligible",
+  "14",
+  routes,
+  low,
+  "Official transcript, Riya: CGPA 8.",
+  "Official placement test score for Riya: 85.",
+);
+check(
+  "share a witness across independent requirements",
+  "eligible",
+  "13",
+  `${routes} Zero active backlogs.`,
+  "Official transcript, Riya: CGPA 8.",
+  "Official record for Riya: placement test score 85 and zero active backlogs.",
+);

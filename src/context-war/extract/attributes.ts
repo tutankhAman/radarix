@@ -5,6 +5,13 @@ import { Timeline } from "./timeline";
 
 const fields = [
   {
+    key: "testScore",
+    label: "Test score",
+    pattern:
+      /\b(?:(?:campus|placement|aptitude|entrance) )?(?:test|assessment) score\b/i,
+    op: ">=",
+  },
+  {
     key: "cgpa",
     label: "CGPA",
     pattern: /\b(?:cgpa|gpa|cpi|cumulative grade point average)\b/i,
@@ -151,7 +158,11 @@ function categories(
   }
 }
 
-export function parse(text: string, isRule: boolean, amendment = false) {
+export function parse(
+  text: string,
+  isRule: boolean,
+  amendment = false,
+): { clauses: Clause[]; facts: Fact[] } {
   const clauses: Clause[] = [],
     facts: Fact[] = [];
   // A bare score after a student's name belongs to the record heading.
@@ -200,6 +211,29 @@ export function parse(text: string, isRule: boolean, amendment = false) {
       )
     )
       continue;
+    // Only join two independently measurable conditions. "7 or higher"
+    // and lists such as "CSE or ECE" remain single conditions.
+    if (isRule && /\bor\b/i.test(piece)) {
+      const sides = piece.split(/\s+or\s+/i);
+      if (
+        sides.length === 2 &&
+        sides.every(
+          (side) => fields.some((f) => f.pattern.test(side)) && /\d/.test(side),
+        )
+      ) {
+        const [left, right] = sides.map((side) => parse(side, true).clauses);
+        if (
+          left?.length === 1 &&
+          right?.length === 1 &&
+          left[0] &&
+          right[0] &&
+          left[0].key !== right[0].key
+        ) {
+          clauses.push({ ...left[0], alternative: right[0] });
+          continue;
+        }
+      }
+    }
     let matched = false;
     for (const { key, label, op, pattern } of fields) {
       if (!pattern.test(piece) || (key === "percentage" && matched)) continue;
