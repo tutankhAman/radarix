@@ -2,7 +2,7 @@
 
 [Workflow probe](https://sprout-radar-probe.tutankhaman.workers.dev) · [Probe design](docs/probe.md) · [Canvas verification](docs/canvas.md)
 
-This development build checks whether a workflow can return five synthetic source IDs intact. The preview serves the check page publicly. The run endpoint requires a separate access token and stays unavailable until a published workflow key is configured. Never enter an Xpectrum key into the web page.
+This development build checks whether a workflow can return five synthetic source IDs intact. The preview serves the check page publicly. The run endpoint is connected to the published Xpectrum form and requires a separate operator token. Never enter an Xpectrum key into the web page.
 
 ## Reproduce the checks
 
@@ -39,4 +39,4 @@ Revision 06fd740 deployed as Worker version e2851a67-9ceb-4007-975b-37c79bc45d5c
 
 ### Trusted timing check
 
-Only after publishing the form and setting both Worker secrets, put the separate operator token under `PROBE_TOKEN` in the ignored file `private/preview.json`. Run `bun scripts/verify-preview.ts` from a trusted machine. This sends three requests that can consume credits. The script requires two distinct, successful runs within 20 seconds each, with valid source IDs and reported service timing. It prints the run ID, service time and end-to-end time in milliseconds for valid results. The trial without a configured workflow returned three 503s and correctly failed. Live timing remains unverified.
+Only after publishing the form and setting both Worker secrets, put the separate operator token under `PROBE_TOKEN` in the ignored file `private/preview.json`. Run `bun scripts/verify-preview.ts` from a trusted machine. This sends three requests that can consume credits. The script requires two distinct, successful runs within 20 seconds each, with valid source IDs and reported service timing. It prints the run ID, service time and end-to-end time in milliseconds for valid results. Before configuration, three 503s correctly failed verification. With the published form connected, the latest trial returned three successful runs. See [live timing and the HTTP failure test](docs/canvas.md).

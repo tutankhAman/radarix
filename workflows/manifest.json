@@ -66,7 +66,7 @@
     "sha256": "60dcd145841db3096007d75df7b79660a4457195304258f4553a6cc309e9f924"
   },
   "standaloneOutput": {
-    "title": "Output",
+    "title": "Local result",
     "type": "end",
     "input": "caseId, ids and route from Run locally",
     "output": ["caseId", "ids", "route"],
