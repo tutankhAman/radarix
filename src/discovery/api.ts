@@ -99,7 +99,7 @@ export async function discovery(req: Request, env: Env, path: string) {
         now = Date.now();
         until = Math.min(
           ...batches.map((b) =>
-            b.status === "ok" || b.status === "empty"
+            !b.internshipFailure && (b.status === "ok" || b.status === "empty")
               ? freshness(b)
               : now + 60000,
           ),

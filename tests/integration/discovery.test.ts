@@ -228,7 +228,11 @@ test("preserve useful rows while marking a missing internship query partial", as
       status: "empty",
       listings: [],
     });
-  expect(await (await call(query())).json()).toMatchObject({
+  const data = (await (await call(query())).json()) as { result: Discovery };
+  expect(
+    Date.parse(data.result.validUntil) - Date.parse(data.result.observedAt),
+  ).toBe(60000);
+  expect(data).toMatchObject({
     result: { status: "partial", leads: [{ id: "jobicy:1" }] },
   });
 });
