@@ -15,7 +15,12 @@
     "build:nodes": "bun scripts/build-nodes.ts",
     "build": "vite build && bun scripts/budget.ts",
     "preview": "wrangler dev --local --port 8787",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "cw:build": "vite build --config vite.context-war.ts",
+    "cw:preview": "wrangler dev --local --config wrangler.context-war.json --port 8795",
+    "cw:test": "vitest run tests/context-war --exclude \"**/*.spec.ts\" --mode worker",
+    "cw:e2e": "playwright test --config playwright.context-war.ts",
+    "cw:deploy": "bun run cw:build && wrangler deploy --config wrangler.context-war.json"
   },
   "dependencies": {
     "better-auth": "1.7.31",

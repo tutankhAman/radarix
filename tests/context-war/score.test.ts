@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { examples } from "../../src/context-war/examples";
 import { score } from "./score";
 
-const packet = examples[0]!;
+const packet = examples[0];
+if (!packet) throw Error("Missing sample");
 const answer = {
   case_id: "CW-001",
   decision: "eligible" as const,

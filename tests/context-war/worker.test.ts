@@ -1,0 +1,68 @@
+import { expect, test } from "vitest";
+import { examples } from "../../src/context-war/examples";
+import worker from "../../src/context-war/worker";
+
+const endpoint = "https://radarix.test/api/context-war";
+function post(body: unknown, query = "") {
+  return worker.fetch(
+    new Request(endpoint + query, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  );
+}
+const sample = examples[0];
+if (!sample) throw Error("Sample required");
+test("published contract accepts 5 or 30 records without authentication", async () => {
+  for (const documents of [
+    sample.documents,
+    [
+      ...sample.documents,
+      ...Array.from({ length: 25 }, (_, i) => ({
+        id: String(i),
+        text: "Canteen notice",
+      })),
+    ].reverse(),
+  ]) {
+    const res = await post({ ...sample, documents });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      case_id: "CW-001",
+      decision: "eligible",
+      evidence: ["D1", "D3", "D5"],
+    });
+  }
+});
+test("one change removes the need to cite the backlog record", async () => {
+  const packet = JSON.parse(JSON.stringify(sample).replace("7.2", "6.9"));
+  const compact = await (await post(packet)).json();
+  expect(compact).toEqual({
+    case_id: "CW-001",
+    decision: "ineligible",
+    evidence: ["D1", "D3"],
+  });
+  expect(await (await post(packet, "?explain=1")).json()).toMatchObject({
+    ...compact,
+    checks: expect.any(Array),
+    records: expect.any(Array),
+  });
+});
+test("invalid input gets actionable errors", async () => {
+  const res = await post({
+    ...sample,
+    documents: sample.documents.concat(sample.documents),
+  });
+  expect(res.status).toBe(400);
+  expect(await res.text()).toContain("documents.5.id");
+  expect(
+    (await worker.fetch(new Request(endpoint, { method: "POST", body: "{" })))
+      .status,
+  ).toBe(400);
+  expect((await worker.fetch(new Request(endpoint))).status).toBe(405);
+});
+test("frontend can retrieve all demo packets", async () => {
+  const res = await worker.fetch(
+    new Request("https://radarix.test/api/examples"),
+  );
+  expect(await res.json()).toEqual(examples);
+});

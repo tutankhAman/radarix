@@ -14,3 +14,11 @@ The entries below document prompts, changes and observations. They omit private 
 - Proof prompt: “Deterministic minimal proof incl overlapping IDs, amendment and correction, missing/conflicting records, same outcomes, draft, priority disqualifier etc.”
 - UI prompt: “Preserve Radarix mist, DM Sans, brand and aesthetics, exceptionally polished, attractive, clear first viewport, accessible responsive.”
 - Integration check: reproduce the official 100, 88 and 85 examples before trusting any local score. The first run failed on missing example and scoring modules. Added both, with independent verdict credit and alternate citation sets.
+
+## 18:31 IST · integration feedback
+
+The first Worker integration test passed for 5 records but returned D1 and D5 for the same packet with 25 numeric filler IDs. Prompt to extraction agent: “Only detect references in revision/link context. Add test.” The revised parser preserved CGPA 7.2. All 24 tests passed after the fix.
+
+Proof tests first exposed superseded facts and overlong citation sets. The proof agent switched from independent citations per requirement to bounded search for the smallest shared set. An overlapping transcript now replaces two separate citations.
+
+Browser prompt: “All 4 Playwright tests failed after closing Inspect D3, focus not restored.” Also reviewed 390px and 1440px screenshots and flagged a stacked logo and clipped sample choices for correction.
