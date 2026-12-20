@@ -258,14 +258,24 @@ export function Fit({
                 AI evidence · {findings.length}
               </summary>
               <ul className="divide-y divide-[#d7ded8] text-sm">
-                {findings.map((f) => (
-                  <li key={JSON.stringify(f)} className="py-3">
-                    <strong>
-                      {names[f.kind]} · {f.signal}
-                    </strong>{" "}
-                    · {f.level}
+                {[...new Set(findings.map((f) => f.quote))].map((quote) => (
+                  <li key={quote} className="py-3">
+                    {findings
+                      .filter((f) => f.quote === quote)
+                      .map((f) => (
+                        <p key={JSON.stringify(f)}>
+                          <strong
+                            className={
+                              f.signal === "Overlap" ? "text-[#006556]" : ""
+                            }
+                          >
+                            {names[f.kind]} · {f.value} · {f.signal}
+                          </strong>{" "}
+                          · {f.level}
+                        </p>
+                      ))}
                     <blockquote className="mt-1 border-l-2 border-[#bdd8cd] pl-3">
-                      {f.quote}
+                      {quote}
                     </blockquote>
                   </li>
                 ))}

@@ -126,3 +126,29 @@ test("general enrollment does not imply a different stage and authorization is l
     ),
   ).toMatchObject({ matches: 0, blocker: false });
 });
+test("current students and recent graduates are alternate audiences for one role", () => {
+  const quote = "Current university students and recent graduates.";
+  const skills = "Programming skills in Python or Java";
+  const result = assess(
+    { region: "yes" } as Lead,
+    verify(
+      {
+        facts: [
+          { level: "required", kind: "enrolled", value: "students", quote },
+          { level: "required", kind: "graduate", value: "graduates", quote },
+          {
+            level: "unclear",
+            kind: "skill",
+            value: "Python or Java",
+            quote: skills,
+          },
+        ],
+      },
+      quote + skills,
+      false,
+    ),
+    { ...emptyProfile, stage: "penultimate", skills: "Python" },
+    "class-2027",
+  );
+  expect(result).toMatchObject({ blocker: false, matches: 2 });
+});

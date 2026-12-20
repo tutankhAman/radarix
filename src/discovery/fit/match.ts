@@ -47,7 +47,7 @@ function signal(f: Fact, profile: Student, year: Profile): Signal {
   if (
     kind === "deadline" ||
     kind === "other" ||
-    f.level === "unclear" ||
+    (f.level === "unclear" && kind !== "skill") ||
     /\b(no|not|except|without|cannot|only if|unless|ineligible|excluding|before|after)\b|n['’]t\b/i.test(
       f.quote,
     )
@@ -70,6 +70,12 @@ function signal(f: Fact, profile: Student, year: Profile): Signal {
     case "penultimate":
     case "final":
     case "graduate":
+      if (
+        kind === "graduate" &&
+        profile.stage !== "graduate" &&
+        /\bstudents?\b/i.test(f.quote)
+      )
+        return "Check";
       if (profile.stage === "enrolled" && kind !== "graduate") return "Check";
       return profile.stage ? compare(profile.stage === kind) : "Check";
     case "experience": {
@@ -105,7 +111,19 @@ export function assess(
   student: Student,
   year: Profile,
 ) {
-  const findings = report.facts.map((f) => ({
+  const fragments = report.facts.flatMap((f) =>
+    f.kind === "skill"
+      ? f.value
+          .split(/\s+(?:or|and)\s+|,\s*/i)
+          .map((value) => value.trim())
+          .filter(Boolean)
+          .map((value) => ({ ...f, value }))
+      : [f],
+  );
+  const distinct = [
+    ...new Map(fragments.map((f) => [JSON.stringify(f), f])).values(),
+  ];
+  const findings = distinct.map((f) => ({
     ...f,
     signal: signal(f, student, year),
   }));
@@ -124,6 +142,7 @@ export function assess(
   );
   const incomplete =
     report.partial ||
+    findings.some((f) => f.level === "unclear") ||
     lead.region !== "yes" ||
     lead.details?.state !== "read" ||
     lead.details.conflict ||
