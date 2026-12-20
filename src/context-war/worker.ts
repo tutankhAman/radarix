@@ -4,6 +4,7 @@ import { prove } from "./proof";
 import { explain, verify } from "./proof/inspect";
 import { guardGaps, refine } from "./semantic";
 import { packetSchema } from "./types";
+import { readImage } from "./vision";
 
 const headers = {
   "access-control-allow-origin": "*",
@@ -27,6 +28,8 @@ export default {
       return json({ commit: env?.RELEASE ?? "local" });
     if (pathname === "/api/examples" && request.method === "GET")
       return json(examples);
+    if (pathname === "/api/read-image")
+      return readImage(request, env?.MODEL_API_KEY ?? "");
     if (pathname !== "/api/context-war")
       return json({ error: "Unknown endpoint" }, 404);
     if (request.method !== "POST")

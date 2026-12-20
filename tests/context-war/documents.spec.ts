@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 
@@ -59,9 +60,12 @@ test("combine a text PDF and a Word transcript in one review", async ({
     page.getByRole("button", { name: /^T1 Official transcript/ }),
   ).toBeVisible();
 });
-test("recognize an image-only PDF and let the reviewer retry with readable text", async ({
+test("recover from an unreadable scan without losing the file picker", async ({
   page,
 }) => {
+  await page.route("**/api/read-image", (route) =>
+    route.fulfill({ status: 422, json: { error: "No clear text found." } }),
+  );
   const files = page.getByLabel("Review files");
   await files.setInputFiles(fixture("scan.pdf"));
   const alert = page.getByRole("alert");
@@ -94,4 +98,43 @@ test("cancel a review and retry without losing the original input", async ({
   await expect(page.getByLabel("Case JSON")).toHaveValue(json);
   await run.click();
   await expect(page.getByTestId("verdict")).toHaveText("Eligible");
+});
+
+test("read a scanned PDF and a standalone photo, leaving digital text on the device", async ({
+  page,
+}) => {
+  let calls = 0;
+  await page.route("**/api/read-image", (route) => {
+    const image = route.request().postDataJSON().image;
+    expect(image).toMatch(/^data:image\/jpeg;base64,/);
+    calls++;
+    return route.fulfill({
+      json: {
+        text:
+          calls === 1
+            ? "[P1] Nexa drive policy (final): CGPA of at least 7.0."
+            : "[E1] Exam cell record, Asha: no active backlogs.",
+      },
+    });
+  });
+  await page
+    .getByLabel("Review files")
+    .setInputFiles([
+      ...["scan.pdf", "transcript.docx"].map((name) => ({
+        name,
+        mimeType: "application/octet-stream",
+        buffer: readFileSync(fixture(name)),
+      })),
+      {
+        name: "photo.png",
+        mimeType: "image/png",
+        buffer: await page.screenshot(),
+      },
+    ]);
+  await expect(page.getByLabel("Record ID 3")).toHaveValue("E1");
+  await expect(page.getByLabel("Record ID 1")).toHaveValue("P1");
+  await expect(page.getByLabel("Question", { exact: true })).toHaveValue(
+    "Does Asha qualify for the Nexa drive?",
+  );
+  expect(calls).toBe(2);
 });

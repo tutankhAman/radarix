@@ -13,6 +13,7 @@ import {
   readFiles,
   validateCases,
 } from "./parse";
+import { readPage } from "./read-page";
 import { stages, step, type Workflow } from "./workflow";
 import "./import.css";
 
@@ -65,6 +66,7 @@ export function ImportCases({
     total: number;
     records: number;
     reading: boolean;
+    page?: number;
   }>();
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState(false);
@@ -164,10 +166,18 @@ export function ImportCases({
             ])),
           );
         }
-        return readFiles(chosen, (done) => {
-          signal.throwIfAborted();
-          show(0, done);
-        });
+        return readFiles(
+          chosen,
+          (done) => {
+            signal.throwIfAborted();
+            show(0, done);
+          },
+          (image, page) => {
+            signal.throwIfAborted();
+            setRun((previous) => (previous ? { ...previous, page } : previous));
+            return readPage(image, signal);
+          },
+        );
       });
       const records = values.reduce((sum, p) => sum + p.documents.length, 0);
       await step(flow, 1, async () => {
@@ -233,7 +243,9 @@ export function ImportCases({
           title={run.reading ? "Reading your files" : "Preparing your review"}
           subtitle={
             run.reading
-              ? "Local extraction · Preview before sending"
+              ? run.page
+                ? `Reading scan · Page ${run.page}`
+                : "Preparing your preview"
               : "Campus placement · Eligibility review"
           }
           steps={
@@ -310,7 +322,7 @@ export function ImportCases({
                 type="file"
                 multiple
                 aria-label="Review files"
-                accept=".pdf,.docx,.txt,.md,.json"
+                accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.webp,.json"
                 hidden
                 onChange={(e) => {
                   if (e.target.files) files(e.target.files);
@@ -349,7 +361,9 @@ export function ImportCases({
                 <span>
                   Drop files here or <u>choose files</u>
                 </span>
-                <small>PDF, DOCX, JSON, TXT, MD · 100 MB per file</small>
+                <small>
+                  PDF, Word, images, JSON, TXT, MD · 100 MB per file
+                </small>
               </button>
               <div className="ri-guide">
                 {resume.length > 0 && (
@@ -361,10 +375,6 @@ export function ImportCases({
                     Resume previous preview
                   </button>
                 )}
-                <p>
-                  Add the policy and student records together. Check the
-                  suggested question before sending.
-                </p>
                 <div className="ri-line ri-demo">
                   <div>
                     <strong>Try Asha’s case</strong>
@@ -385,11 +395,11 @@ export function ImportCases({
                     list of records with id and text.
                   </p>
                   <p>
-                    <strong>PDF, DOCX, TXT or MD</strong> · Build one case from
-                    several files. Each filename becomes a record ID. For
-                    multiple records in one file, start each with a label like
-                    [D1] or D2: on a new line. Use selectable text. Scanned
-                    images need OCR first.
+                    <strong>PDF, DOCX, JPG, PNG, WebP, TXT or MD</strong> ·
+                    Build one case from several files. Each filename becomes a
+                    record ID. For multiple records in one file, start each with
+                    a label like [D1] or D2: on a new line. Scans are read
+                    automatically.
                   </p>
                   <div className="ri-line">
                     <span>Sample pair</span>
@@ -541,7 +551,7 @@ export function ImportCases({
                   multiple
                   ref={extra}
                   aria-label="Additional files"
-                  accept=".pdf,.docx,.txt,.md"
+                  accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.webp"
                   onChange={(e) => {
                     if (e.target.files) files(e.target.files, true);
                     e.target.value = "";

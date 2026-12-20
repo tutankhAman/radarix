@@ -545,8 +545,9 @@ function App() {
               <p className="my-4">
                 You’re viewing {mine ? "your saved cases" : "the sample campus"}
                 . Sample cases are fictional. Imported reviews stay in this
-                browser until deleted. Use fictional data only. Ambiguous
-                records may be sent to Meta for interpretation.
+                browser until deleted. Use fictional data only. Meta reads
+                uploaded images, scanned PDF pages and selected ambiguous
+                records. Digital text is extracted locally.
               </p>
               <div className="flex flex-wrap gap-3">
                 <button className="lime-btn" type="button" onClick={switchMode}>

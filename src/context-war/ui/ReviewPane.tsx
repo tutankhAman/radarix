@@ -803,7 +803,7 @@ export function ReviewPane({
                     multiple
                     hidden
                     aria-label="Upload supporting files"
-                    accept=".pdf,.docx,.txt,.md"
+                    accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.webp"
                     onChange={(e) => {
                       const files = Array.from(e.target.files ?? []);
                       if (!files.length) return;

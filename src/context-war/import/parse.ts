@@ -118,7 +118,10 @@ function textRecords(name: string, raw: string) {
     /^(?:#{1,6}\s+)?(?:\[([^\]\n]+)\]\s*:?|([A-Za-z][\w-]*\d)\s*:)\s*(.*)$/;
   if (!marker.test(lines[0] ?? ""))
     return [
-      { id: name.replace(/\.(txt|md|docx|pdf)$/i, ""), text: lines.join("\n") },
+      {
+        id: name.replace(/\.(txt|md|docx|pdf|png|jpe?g|webp)$/i, ""),
+        text: lines.join("\n"),
+      },
     ];
   const docs: Documents = [];
   for (const line of lines) {
@@ -138,21 +141,28 @@ function textRecords(name: string, raw: string) {
 type Upload = Pick<File, "name" | "size" | "text"> &
   Partial<Pick<File, "arrayBuffer">>;
 
-async function readText(file: Upload, remaining: number) {
+type Vision = (image: string, page: number) => Promise<string>;
+async function readText(file: Upload, remaining: number, vision?: Vision) {
+  if (/\.(?:png|jpe?g|webp)$/i.test(file.name)) {
+    if (!(file instanceof Blob) || !vision)
+      throw Error("Image reading is unavailable.");
+    return vision(await (await import("./image")).prepareImage(file), 1);
+  }
   if (/\.(json|md|txt)$/i.test(file.name)) return file.text();
   if (!/\.(docx|pdf)$/i.test(file.name))
-    throw Error("Use PDF, DOCX, JSON, TXT or Markdown (.md).");
+    throw Error("Use PDF, DOCX, JSON, TXT, Markdown, JPG, PNG or WebP.");
   if (!file.arrayBuffer)
     throw Error("Could not read this file. Choose it again.");
   const data = new Uint8Array(await file.arrayBuffer());
   if (/\.pdf$/i.test(file.name))
-    return (await import("./pdf")).pdfText(data, remaining);
+    return (await import("./pdf")).pdfText(data, remaining, vision);
   return (await import("./docx")).docxText(data, remaining);
 }
 
 export async function readFiles(
   files: Upload[],
   onProgress?: (completed: number, total: number) => void,
+  vision?: Vision,
 ) {
   for (const file of files)
     if (file.size > textLimit)
@@ -162,7 +172,7 @@ export async function readFiles(
   const documents: Documents = [];
   for (const file of files) {
     try {
-      const raw = await readText(file, textLimit);
+      const raw = await readText(file, textLimit, vision);
       checkTotal(size(raw));
       if (!raw.trim()) throw Error("The file is empty. Add a record first.");
       if (raw.includes("\0")) throw Error("Save the file as UTF-8 text.");

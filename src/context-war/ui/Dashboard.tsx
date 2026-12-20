@@ -511,10 +511,7 @@ export function Dashboard({
             />
             <p className="mini-label">New review</p>
             <h2>{over ? "Drop files here" : "Review a packet"}</h2>
-            <p>
-              Drop PDF, DOCX, JSON, TXT or Markdown files here, or enter records
-              yourself.
-            </p>
+            <p>Drop documents, photos or JSON here.</p>
             <button className="lime-btn" type="button" onClick={() => create()}>
               <UploadCloud size={17} /> Upload files <ArrowRight size={16} />
             </button>
