@@ -4,6 +4,10 @@
 
 Five listings arrive for the class of 2027. Only one is ready to recommend. Sprout shows which one, accounts for every other listing and keeps the original decision when a reviewer supplies missing evidence.
 
+**Evaluation** opens by default. The public Xpectrum import and daily Morning run use the fixed synthetic cases.
+
+**[Live discovery](https://sprout-radar-probe.tutankhaman.workers.dev/discover)** is a separate manual search for operators. Choose India or worldwide remote and select **Discover**. Jobicy and Himalayas supply real postings. A lead stays unverified when the employer has not confirmed graduation eligibility or an application deadline. See [sources, limits and private workflow setup](docs/discovery.md).
+
 ## Run it in Xpectrum
 
 1. Sign in to Xpectrum and import **Sprout Radar** into your workspace. The link gives you a copy of the published callable workflow. The public synthetic feeds require no team credentials. Runs can consume workspace credits.
@@ -73,6 +77,6 @@ Use the [rehearsal guide](docs/demo.md) for live verification, failure recovery 
 
 ## Scope and prior work
 
-The [competition brief](https://klymb.ai/learn/hackathon?event=xpectrum-workflows) describes two snapshots and a student profile. The official evaluation files were unavailable. These examples use synthetic records, sample URLs and provisional scoring. No live opportunity discovery or student data is involved. The digest uses deterministic wording because the workspace offered no configured model. All recorded API runs used zero model tokens. The local rubric is a development check, not an official score.
+The [competition brief](https://klymb.ai/learn/hackathon?event=xpectrum-workflows) describes two snapshots and a student profile. The official evaluation files were unavailable. These examples use synthetic records, sample URLs and provisional scoring. Evaluation uses no real listings or student data. Discovery uses public job boards and preset profiles. The digest uses deterministic wording because the workspace offered no configured model. All recorded API runs used zero model tokens. The local rubric is a development check, not an official score.
 
 [BRB](https://github.com/parazeeknova/brb) informed the adapter and URL normalization design. No BRB code, ranking logic or prebuilt workflow was imported. We built the fixtures, workflow functions, interface and tests for Sprout with Codex and Pstack. The project uses Xpectrum, Cloudflare Workers and D1, Bun, TypeScript, React, Tailwind, Vite, Drizzle, Zod, Biome, Vitest, Miniflare, Playwright, axe and GitHub Actions. See [package versions](package.json) and the [lockfile](bun.lock).
