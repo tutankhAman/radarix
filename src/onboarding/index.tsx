@@ -7,6 +7,8 @@ import { campusIds } from "./catalog";
 import { Brand, Landscape } from "./Illustration";
 import {
   blank,
+  claimRequest,
+  clearRequest,
   type Profile,
   readSaved,
   type Saved,
@@ -22,12 +24,13 @@ export function Onboarding() {
   const [busy, wait] = useState(false);
   const [progress, report] = useState<Progress | null>(null);
   const [notice, warn] = useState("");
-  const pending = useRef("");
+  const pending = useRef({ personal: "", sample: "" });
   const active = useRef(false);
   function store(next: Saved | null) {
-    setData(next);
+    const stored = save(next, next?.sample ?? data?.sample ?? false);
+    setData(!next && stored && data?.sample ? readSaved() : next);
     warn(
-      save(next)
+      stored
         ? ""
         : next
           ? "Storage is unavailable. Changes only last until this page reloads."
@@ -39,24 +42,31 @@ export function Onboarding() {
   async function launch(profile: Profile, isSample = false) {
     if (active.current) return;
     active.current = true;
-    pending.current ||= crypto.randomUUID();
+    const slot = isSample ? "sample" : "personal";
+    pending.current[slot] ||= claimRequest(isSample);
     report(null);
     wait(true);
     window.scrollTo(0, 0);
     let next: Saved = {
       profile,
       sample: isSample,
-      ids: data?.ids ?? [],
+      ids: data?.sample === isSample ? data.ids : [],
       status: "unavailable",
     };
+    save(next, isSample);
     try {
       const { result } = await call(
-        { kind: "start", caseId: "multiple-match", requestId: pending.current },
+        {
+          kind: "start",
+          caseId: "multiple-match",
+          requestId: pending.current[slot],
+        },
         report,
       );
       if (result.status !== "unavailable")
         next = { ...next, ids: campusIds(result), status: result.status };
-      pending.current = "";
+      pending.current[slot] = "";
+      clearRequest(isSample);
     } catch {
       // An interrupted workflow may already have run. Retry with the same request ID.
     } finally {
@@ -71,10 +81,7 @@ export function Onboarding() {
         <Brand />
         <nav className="flex items-center gap-1 text-sm font-semibold text-[#006556] sm:gap-5">
           {data && !editing && !busy && (
-            <a
-              href="/discover"
-              className="hidden py-3 hover:underline sm:block"
-            >
+            <a href="/discover" className="py-3 hover:underline">
               Live discovery
             </a>
           )}
@@ -113,21 +120,22 @@ export function Onboarding() {
             window.scrollTo(0, 0);
           }}
           finish={(p) =>
-            data
-              ? store({ ...data, profile: p, sample: false })
-              : void launch(p)
+            data ? store({ ...data, profile: p }) : void launch(p)
           }
         />
       ) : data ? (
         <Shortlist
+          key={data.sample ? "sample" : "personal"}
           data={data}
+          trySample={() => void launch(sample, true)}
           edit={() => {
             edit(true);
             window.scrollTo(0, 0);
           }}
           refresh={() => void launch(data.profile, data.sample)}
           reset={() => {
-            pending.current = "";
+            pending.current[data.sample ? "sample" : "personal"] = "";
+            clearRequest(data.sample);
             store(null);
           }}
         />

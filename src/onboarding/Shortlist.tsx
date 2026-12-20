@@ -7,11 +7,13 @@ export function Shortlist({
   data,
   edit,
   refresh,
+  trySample,
   reset,
 }: {
   data: Saved;
   edit: () => void;
   refresh: () => void;
+  trySample: () => void;
   reset: () => void;
 }) {
   const [limit, more] = useState(8);
@@ -39,9 +41,24 @@ export function Shortlist({
         <button type="button" className={action} onClick={refresh}>
           {status === "unavailable" ? "Retry campus run" : "Run radar"}
         </button>
-        <button type="button" className={action} onClick={() => ask(!forget)}>
-          Reset profile
-        </button>
+        {data.sample ? (
+          <button type="button" className={action} onClick={reset}>
+            Exit sample
+          </button>
+        ) : (
+          <>
+            <button type="button" className={action} onClick={trySample}>
+              Use sample profile
+            </button>
+            <button
+              type="button"
+              className={action}
+              onClick={() => ask(!forget)}
+            >
+              Reset profile
+            </button>
+          </>
+        )}
       </div>
       {forget && (
         <div className={warning}>
@@ -75,7 +92,7 @@ export function Shortlist({
         </p>
         {data.sample && (
           <p className="mt-2">
-            Mira · Internships · TypeScript, Python and SQL.{" "}
+            Sample changes stay in this tab. Exit to return to your own profile.{" "}
             <a className="font-semibold text-[#006556] underline" href="/judge">
               Run the five-record evaluation
             </a>
@@ -122,7 +139,7 @@ export function Shortlist({
                   })}
                 </p>
                 {reasons.length > 0 && (
-                  <p className="mt-3 text-sm font-medium text-[#006556]">
+                  <p className="mt-3 text-sm font-medium wrap-anywhere text-[#006556]">
                     Matches {reasons.join(" · ")}
                   </p>
                 )}

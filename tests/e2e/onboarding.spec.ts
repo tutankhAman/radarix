@@ -57,8 +57,7 @@ test("one click sample launches only the fixed case and reopens locally", async 
   ).toHaveAttribute("href", "/judge");
   await button(page, "Edit profile").click();
   await button(page, "Cancel").click();
-  await button(page, "Reset profile").click();
-  await button(page, "Forget profile").click();
+  await button(page, "Exit sample").click();
   await expect(button(page, "Set up my radar")).toBeVisible();
   await page.reload();
   await expect(button(page, "Set up my radar")).toBeVisible();
@@ -107,4 +106,105 @@ test("a personal setup survives a failed run, rare preferences, edits and reload
   await page.reload();
   await expect(page.getByRole("heading", { name: /Jo/ })).toBeVisible();
   expect(calls).toBe(1);
+});
+
+test("no stored profile or duplicate request ID on blocked local storage", async ({
+  page,
+}) => {
+  const sent: string[] = [];
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new Error("Disabled storage");
+      },
+    });
+  });
+  await page.route("**/api/**", (route) => {
+    const req = route.request().postDataJSON();
+    sent.push(req.requestId);
+    return route.fulfill({
+      contentType: "application/x-ndjson",
+      body: `${JSON.stringify({
+        kind: "started",
+        runId: crypto.randomUUID(),
+        requestId: req.requestId,
+      })}\n`,
+    });
+  });
+  await page.goto("/");
+  await button(page, "Set up my radar").click();
+  await button(page, "Continue").click();
+  await button(page, "Continue").click();
+  await button(page, "Launch my radar").click();
+  await expect(page.getByRole("alert")).toContainText("Storage is unavailable");
+  await expect(page.getByText(/72 practice opportunities/)).toBeVisible();
+  await button(page, "Retry campus run").click();
+  await expect(button(page, "Retry campus run")).toBeVisible();
+  expect(sent).toHaveLength(2);
+  expect(sent[0]).toBe(sent[1]);
+  await page.reload();
+  await expect(button(page, "Use sample profile")).toBeVisible();
+});
+test("keyboard entry and back navigation preserve the draft and launch once", async ({
+  page,
+}) => {
+  let calls = 0;
+  await page.route("**/api/**", (route) => {
+    calls++;
+    return route.fulfill({ status: 429 });
+  });
+  await page.goto("/");
+  await button(page, "Set up my radar").press("Enter");
+  await page.getByLabel("First name").fill("Alex");
+  await button(page, "Continue").press("Enter");
+  await button(page, "Data science").press("Space");
+  await button(page, "Back").press("Enter");
+  await expect(page.getByLabel("First name")).toHaveValue("Alex");
+  await button(page, "Continue").press("Enter");
+  await expect(button(page, "Data science")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByLabel("Add a skill").fill("Maps");
+  await button(page, "Continue").click();
+  await expect(page.getByText("Maps", { exact: true })).toBeVisible();
+  await button(page, "Launch my radar").press("Enter");
+  await expect(page.getByRole("heading", { name: /Alex/ })).toBeVisible();
+  expect(calls).toBe(1);
+});
+test("interrupted run retries reuse the same ID after a reload and the sample cannot overwrite personal settings", async ({
+  page,
+}) => {
+  const sent: string[] = [];
+  await page.route("**/api/**", (route) => {
+    sent.push(route.request().postDataJSON().requestId);
+    return route.fulfill({ contentType: "application/x-ndjson", body: "" });
+  });
+  await page.goto("/");
+  await button(page, "Set up my radar").click();
+  await page.getByLabel("First name").fill("Robin");
+  await button(page, "Continue").click();
+  await page.getByLabel("Add a skill").fill("W".repeat(36));
+  await button(page, "Add").click();
+  await accessible(page);
+  await button(page, "Continue").click();
+  await button(page, "Launch my radar").click();
+  await expect(button(page, "Retry campus run")).toBeVisible();
+  await page.reload();
+  await button(page, "Retry campus run").click();
+  await expect(button(page, "Retry campus run")).toBeVisible();
+  expect(sent[0]).toBe(sent[1]);
+  await button(page, "Use sample profile").click();
+  await expect(page.getByRole("heading", { name: /Mira/ })).toBeVisible();
+  expect(sent[2]).not.toBe(sent[0]);
+  await page.reload();
+  await button(page, "Exit sample").click();
+  await expect(page.getByRole("heading", { name: /Robin/ })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /Robin/ })).toBeVisible();
+  expect(sent).toHaveLength(3);
+  await button(page, "Reset profile").click();
+  await button(page, "Forget profile").click();
+  await page.reload();
+  await expect(button(page, "Set up my radar")).toBeVisible();
 });

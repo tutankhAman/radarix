@@ -94,20 +94,52 @@ export function parseSaved(raw: string | null): Saved | null {
     return null;
   }
 }
-export function readSaved() {
+const sampleKey = "sprout.sample.v1";
+function read(isSample: boolean) {
   try {
-    return parseSaved(localStorage.getItem(storageKey));
+    const data = parseSaved(
+      isSample
+        ? sessionStorage.getItem(sampleKey)
+        : localStorage.getItem(storageKey),
+    );
+    return data?.sample === isSample ? data : null;
   } catch {
     return null;
   }
 }
-export function save(value: Saved | null) {
+export function readSaved() {
+  return read(true) ?? read(false);
+}
+export function save(value: Saved | null, isSample: boolean) {
   try {
-    if (value)
-      localStorage.setItem(storageKey, JSON.stringify(saved.parse(value)));
-    else localStorage.removeItem(storageKey);
+    const storage = isSample ? sessionStorage : localStorage;
+    const key = isSample ? sampleKey : storageKey;
+    if (value) storage.setItem(key, JSON.stringify(saved.parse(value)));
+    else storage.removeItem(key);
     return true;
   } catch {
     return false;
+  }
+}
+
+const retryKey = (isSample: boolean) =>
+  isSample ? "sprout.sample.retry" : "sprout.personal.retry";
+export function claimRequest(isSample: boolean) {
+  const key = retryKey(isSample);
+  const id = crypto.randomUUID();
+  try {
+    const prior = z.uuid().safeParse(sessionStorage.getItem(key));
+    if (prior.success) return prior.data;
+    sessionStorage.setItem(key, id);
+  } catch {
+    /* The caller keeps an in-memory copy. */
+  }
+  return id;
+}
+export function clearRequest(isSample: boolean) {
+  try {
+    sessionStorage.removeItem(retryKey(isSample));
+  } catch {
+    /* No persistent session available. */
   }
 }
