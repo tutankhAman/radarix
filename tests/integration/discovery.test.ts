@@ -447,11 +447,12 @@ test("cohort evidence supports likely, but authorization requirements require re
   expect(result.leads.map((l) => l.action)).toEqual(["likely", "review"]);
   expect(result.leads[1]?.reasons.join(" ")).toContain("work authorization");
 });
-test.each([null, 120])(
+test.each([null, 120, 0])(
   "handle legacy cached rows without bypassing provider backoff %s",
   async (retryAfter) => {
     const old = batch();
-    old.retryAfter = retryAfter;
+    old.retryAfter = retryAfter || null;
+    if (retryAfter === 0) old.pageFailure = "failed";
     for (const row of old.listings) {
       if (retryAfter === null) delete row.details;
       else row.cohorts = [2027];
@@ -466,8 +467,24 @@ test.each([null, 120])(
       result: Discovery;
     };
     expect(result.leads[0]?.details?.state).toBe(
-      retryAfter ? "missing" : "read",
+      retryAfter !== null ? "missing" : "read",
     );
-    expect(source).toHaveBeenCalledTimes(retryAfter ? 1 : 2);
+    expect(source).toHaveBeenCalledTimes(retryAfter !== null ? 1 : 2);
   },
 );
+
+test("an unavailable upgrade retains usable legacy rows without trusting their evidence", async () => {
+  const old = batch();
+  await db
+    .prepare(
+      "INSERT INTO discovery_sources(source,scope,lease,until_ms,batch) VALUES('jobicy','india','old',?,?)",
+    )
+    .bind(Date.now() + 90000, JSON.stringify(old))
+    .run();
+  source.mockRejectedValueOnce(new Error("unavailable"));
+  const { result } = (await (await call(query())).json()) as {
+    result: Discovery;
+  };
+  expect(result.leads[0]?.details?.state).toBe("missing");
+  expect(result.status).toBe("partial");
+});

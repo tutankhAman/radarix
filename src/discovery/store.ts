@@ -9,6 +9,7 @@ import {
 import { extract } from "./extract";
 import { fetchSource } from "./providers";
 
+const revision = 3;
 const refreshMargin = 40000;
 export const hour = 3600000;
 export function freshness(batch: Batch) {
@@ -30,6 +31,18 @@ function unavailable(source: Source, status: "stale" | "failed"): Batch {
     listings: [],
   };
 }
+function cached(json: string): Batch {
+  const { extractor, ...batch }: Batch & { extractor?: number } =
+    JSON.parse(json);
+  if (extractor !== revision) {
+    for (const row of batch.listings) {
+      row.details = extract(null).details;
+      row.cohorts = null;
+      row.deadline = null;
+    }
+  }
+  return batch;
+}
 export async function load(
   db: D1Database,
   source: Source,
@@ -38,18 +51,22 @@ export async function load(
 ): Promise<Batch> {
   const lease = crypto.randomUUID(),
     now = Date.now();
+  // Retain a usable prior batch during an early upgrade. A negative revision
+  // marks the lease and keeps concurrent readers from starting another fetch.
   const claim = await db
     .prepare(`INSERT INTO discovery_sources(source,scope,lease,until_ms) VALUES(?,?,?,?)
-ON CONFLICT(source,scope) DO UPDATE SET lease=excluded.lease,until_ms=excluded.until_ms,batch=NULL
+ON CONFLICT(source,scope) DO UPDATE SET lease=excluded.lease,until_ms=excluded.until_ms,
+batch=CASE WHEN discovery_sources.until_ms>? THEN json_set(discovery_sources.batch,'$.extractor',-1) END
 WHERE discovery_sources.until_ms<=? OR (
   json_type(discovery_sources.batch,'$.listings[0]')='object'
-  AND json_extract(discovery_sources.batch,'$.extractor') IS NOT 2
+  AND coalesce(json_extract(discovery_sources.batch,'$.extractor'),0) NOT IN (-1,?)
+  AND json_extract(discovery_sources.batch,'$.pageFailure') IS NULL
   AND json_extract(discovery_sources.batch,'$.retryAfter') IS NULL
   AND json_extract(discovery_sources.batch,'$.internshipFailure') IS NULL
-)`)
-    .bind(source, scope, lease, now + 12000, now)
-    .run();
-  if (!claim.meta.changes) {
+) RETURNING batch`)
+    .bind(source, scope, lease, now + 12000, now, now, revision)
+    .first<{ batch: string | null }>();
+  if (!claim) {
     for (let i = 0; i < 16; i++) {
       signal.throwIfAborted();
       const stored = await db
@@ -59,21 +76,12 @@ WHERE discovery_sources.until_ms<=? OR (
         .bind(source, scope)
         .first<{ batch: string | null; until_ms: number }>();
       if (stored?.batch) {
-        const { extractor, ...batch }: Batch & { extractor?: number } =
-          JSON.parse(stored.batch);
+        const batch = cached(stored.batch);
         if (
           stored.until_ms <= Date.now() ||
           freshness(batch) <= Date.now() + refreshMargin
         )
           return unavailable(source, "stale");
-        // A legacy batch under backoff cannot be refreshed yet.
-        if (extractor !== 2) {
-          for (const row of batch.listings) {
-            row.details = extract(null).details;
-            row.cohorts = null;
-            row.deadline = null;
-          }
-        }
         return batch;
       }
       await new Promise((resolve) => setTimeout(resolve, 500));
@@ -81,11 +89,22 @@ WHERE discovery_sources.until_ms<=? OR (
     return unavailable(source, "failed");
   }
   // The shared refresh has its own deadline. A disconnected caller must not cache a provider outage.
-  const batch = await fetchSource(
-    source,
-    scope,
-    AbortSignal.timeout(8000),
-  ).catch(() => unavailable(source, "failed"));
+  let batch = await fetchSource(source, scope, AbortSignal.timeout(8000)).catch(
+    () => unavailable(source, "failed"),
+  );
+  if (
+    claim.batch &&
+    (batch.status === "failed" || batch.status === "throttled")
+  ) {
+    const previous = cached(claim.batch);
+    if (freshness(previous) > Date.now() + refreshMargin) {
+      batch = {
+        ...previous,
+        pageFailure: batch.status,
+        retryAfter: batch.retryAfter,
+      };
+    }
+  }
   batch.listings = batch.listings.filter((row) => {
     if (
       !row.expiresAt ||
@@ -111,7 +130,7 @@ WHERE discovery_sources.until_ms<=? OR (
       "UPDATE discovery_sources SET batch=?,until_ms=? WHERE source=? AND scope=? AND lease=?",
     )
     .bind(
-      JSON.stringify({ ...batch, extractor: 2 }),
+      JSON.stringify({ ...batch, extractor: revision }),
       until,
       source,
       scope,
