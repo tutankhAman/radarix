@@ -69,8 +69,8 @@ function claim(
   const item = review?.itemId ?? null;
   const amendment = review ? encode(review) : null;
   const insert = sql`
-    INSERT INTO requests(request_id, owner, fingerprint, parent_run_id, item_id, amendment)
-    SELECT ${requestId}, ${owner}, ${fingerprint}, ${parent}, ${item}, ${amendment}
+    INSERT INTO requests(request_id, owner, fingerprint, parent_run_id, item_id, amendment, reserved_at)
+    SELECT ${requestId}, ${owner}, ${fingerprint}, ${parent}, ${item}, ${amendment}, unixepoch()
     WHERE NOT EXISTS (SELECT 1 FROM runs WHERE run_id = ${runId ?? null})
       AND (${parent} IS NULL OR EXISTS (
         SELECT 1 FROM review_items i
@@ -100,7 +100,13 @@ export class Store {
   ): Promise<"new" | "pending" | "conflict" | Snapshot> {
     if (!validClaim(owner, requestId, fingerprint, review)) return "conflict";
     const { insert, matches } = claim(owner, requestId, fingerprint, review);
-    const [created, current] = await this.db.batch<Stored>([
+    // The 25-second upstream timeout leaves ample time to save before reclamation.
+    const [, created, current] = await this.db.batch<Stored>([
+      this.statement(sql`
+        DELETE FROM requests WHERE owner = ${owner}
+        AND (request_id = ${requestId} OR parent_run_id = ${review?.parentRunId ?? null})
+        AND reserved_at <= unixepoch() - 120
+        AND NOT EXISTS (SELECT 1 FROM runs WHERE runs.request_id = requests.request_id)`),
       this.statement(insert),
       this.statement(sql`
         SELECT r.snapshot FROM requests q LEFT JOIN runs r USING(request_id)

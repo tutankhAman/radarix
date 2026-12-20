@@ -18,7 +18,9 @@ const runtime = new Miniflare(
 const db = await runtime.getD1Database("DB", "storage");
 const store = new Store(db);
 beforeAll(async () => {
-  const migration = readFileSync("migrations/0001_archive.sql", "utf8");
+  const migration = ["0001_archive", "0002_leases"]
+    .map((name) => readFileSync(`migrations/${name}.sql`, "utf8"))
+    .join("\n");
   for (const statement of migration.split(";")) {
     if (statement.trim()) await db.prepare(statement).run();
   }
@@ -260,4 +262,28 @@ test("a retry cannot append held items to an immutable snapshot", async () => {
       amendment(saved.runId),
     ),
   ).toBe("conflict");
+});
+
+test("only one retry reclaims an abandoned request and committed runs never expire", async () => {
+  const args = ["operator", "abandoned", "five"] as const;
+  expect(await store.reserve(...args)).toBe("new");
+  const expire = () =>
+    db
+      .prepare("UPDATE requests SET reserved_at=0 WHERE request_id='abandoned'")
+      .run();
+  await expire();
+  expect(
+    (
+      await Promise.all([store.reserve(...args), store.reserve(...args)])
+    ).sort(),
+  ).toEqual(["new", "pending"]);
+  const saved = await store.save(...args, {
+    caseId: "five",
+    requestId: "abandoned",
+    runId: "recovered",
+    reviewQueue: [],
+    parentRunId: null,
+  });
+  await expire();
+  expect(await store.reserve(...args)).toEqual(saved);
 });

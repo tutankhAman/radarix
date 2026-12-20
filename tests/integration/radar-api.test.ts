@@ -17,7 +17,9 @@ const runtime = new Miniflare(
 );
 const db = await runtime.getD1Database("DB", "storage");
 beforeAll(async () => {
-  const migration = readFileSync("migrations/0001_archive.sql", "utf8");
+  const migration = ["0001_archive", "0002_leases"]
+    .map((name) => readFileSync(`migrations/${name}.sql`, "utf8"))
+    .join("\n");
   for (const statement of migration.split(";")) {
     if (statement.trim()) await db.prepare(statement).run();
   }
