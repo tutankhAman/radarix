@@ -148,4 +148,18 @@ function App() {
   );
 }
 const root = document.getElementById("root");
-if (root) createRoot(root).render(<App />);
+if (root) {
+  const app = createRoot(root);
+  if (location.pathname === "/archive") {
+    document.title = "Sprout · Opportunity Radar";
+    import("./archive/Archive")
+      .then(({ Archive }) => app.render(<Archive />))
+      .catch(() =>
+        app.render(
+          <p className="max-w-[420px] text-[#50625c]">
+            Could not load the archive. Refresh to try again.
+          </p>,
+        ),
+      );
+  } else app.render(<App />);
+}
