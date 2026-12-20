@@ -4,7 +4,7 @@
 
 **Asha’s CGPA drops from 7.2 to 6.9. Why does her backlog record disappear from the proof?** One verified failure is enough to rule her out. Radarix reads a placement packet, resolves conflicting records and shows which facts the decision depends on.
 
-[Deployed source 7a5a3bb](https://github.com/tutankhAman/sprout/tree/7a5a3bb1cf30d034b6b7ad98492adabb6b5636ff) · [Submission notes and verification](SUBMISSION.md)
+[Deployed source cc048a8](https://github.com/tutankhAman/sprout/tree/cc048a89a7e5b03c912e365614cdc33cff57ed9a) · [Submission notes and verification](SUBMISSION.md)
 
 ## Try it in one minute
 
@@ -15,7 +15,15 @@
 
 ## Bring your own fictional packet
 
-Choose **New review → Try sample files**. The [Meridian policy PDF](src/context-war/samples/commercial/meridian-policy.pdf) and [Word register](src/context-war/samples/commercial/meridian-register.docx) contain 30 records. Check the gray question, press Tab to accept, type to replace it, or select **Evaluate case** to use it directly. Nila’s original 7.48 falls short of 7.50. An official correction changes her grade to 7.51. The minimal proof includes P3, R4, R5 and R6. Remove R4 to see the decision change.
+Choose **New review** and select a sample. Each opens the [Meridian policy PDF](src/context-war/samples/commercial/meridian-policy.pdf) and one Word register for a total of 30 records. Press Tab or select Accept below the gray question, type your own, or select **Evaluate case** to use the suggestion directly. The AI label appears when Meta supplies the question.
+
+| Sample register                                                         | Decision                 | Deciding evidence                                                                                         |
+| ----------------------------------------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------- |
+| [Nila Menon](src/context-war/samples/commercial/meridian-register.docx) | Eligible                 | The official correction raises 7.48 to 7.51, clearing 7.50. See P3, R4, R5 and R6.                        |
+| [Kabir Das](src/context-war/samples/commercial/meridian-kabir.docx)     | Ineligible               | The correction lowers 7.54 to 7.49, below 7.50. See P3 and R4.                                            |
+| [Leela Sen](src/context-war/samples/commercial/meridian-leela.docx)     | Insufficient information | Equally authoritative grades of 7.63 and 7.46 fall on opposite sides of the threshold. See P3, R3 and R4. |
+
+Open **Evidence → Minimal proof** and remove R4 to see the decision change.
 
 **Try 8 cases** opens the [Meridian batch](src/context-war/samples/commercial/meridian-batch.json) with 240 records. The results isolate this upload and prioritize unresolved cases. Add a missing record or correction from the verdict. Uploading further evidence creates a separate review. Simulated changes stay in the current session.
 

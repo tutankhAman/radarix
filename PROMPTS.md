@@ -154,3 +154,7 @@ Lint, typecheck, build, 335 tests and all 66 local browser checks passed. A fres
 ## New review and contrasting sample decisions
 
 Place the AI label and Tab shortcut directly below the question, preserve typing and tap acceptance, and match the dashboard’s mist gradient and compact controls. Show three sample applicants in New review. Pair the common Meridian policy PDF with one of three Word registers, then run the same file reader and review as an upload. Check both file orders, source citations and how removing R4 affects the verdict. Label only model-supplied questions as AI suggestions.
+
+### Release verification · cc048a8
+
+337 Context War tests and 70 local browser journeys passed. In production, 69 of 70 browser journeys passed together. The Chromium batch filter passed on its isolated retry. Checked all three Meta questions, Tab acceptance and final decisions at 320, 375 and 1440 pixels. Kabir’s live question request timed out once during concurrent testing and succeeded on retry.
