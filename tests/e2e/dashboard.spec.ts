@@ -36,6 +36,10 @@ test("campus dashboard supports exploring evidence and replaying an unchanged ru
   await expect(panel).toBeHidden();
   await button("View all 104").click();
   await page.getByLabel("Search opportunities").fill("Monsoon Grid");
+  await page.getByLabel("Filter opportunities").selectOption("Campus");
+  await expect(page.getByLabel("Search opportunities")).toHaveValue(
+    "Monsoon Grid",
+  );
   await page
     .locator("#opportunities")
     .getByRole("button", { name: /Full Stack Engineering Intern/ })

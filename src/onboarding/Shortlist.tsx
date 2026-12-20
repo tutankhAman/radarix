@@ -78,6 +78,7 @@ export function Shortlist({
   const [panel, show] = useState<Panel | null>(null);
   const [forget, ask] = useState(false);
   const [filter, setFilter] = useState<Filter>("All");
+  const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState(false);
   const [history] = useState(recentCampus);
   const index = history.findIndex((entry) => matchesSnapshot(data, entry.run));
@@ -99,6 +100,7 @@ export function Shortlist({
     .sort((a, b) => Date.parse(a.job.deadline) - Date.parse(b.job.deadline));
   const [period, Weather] = welcome();
   function browse(f: Filter) {
+    setQuery("");
     setFilter(f);
     setExpanded(true);
     show(null);
@@ -165,6 +167,7 @@ export function Shortlist({
       Icon: LayoutDashboard,
       click: () => {
         setFilter("All");
+        setQuery("");
         setExpanded(false);
         window.scrollTo(0, 0);
       },
@@ -189,7 +192,7 @@ export function Shortlist({
       {" "}
       <p>
         {campus.length
-          ? `Your graduation year fits ${campus.length} campus listings.`
+          ? `The campus feed has ${campus.length} matches for your graduation year.`
           : "Explore the practice catalog for your graduation year."}{" "}
         {soon.length > 0
           ? `${soon.length} listings close in the next three days.`
@@ -310,7 +313,8 @@ export function Shortlist({
           <div className="grid min-w-0 gap-4">
             <Activity run={run} open={(day) => show({ kind: "day", day })} />
             <Board
-              key={filter}
+              query={query}
+              setQuery={setQuery}
               rows={rows}
               expanded={expanded}
               filter={filter}

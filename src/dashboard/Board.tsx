@@ -15,7 +15,7 @@ import {
   SlidersHorizontal,
   Triangle,
 } from "lucide-react";
-import { useState } from "react";
+
 import type { Match } from "./model";
 import { closing, date } from "./model";
 
@@ -55,6 +55,8 @@ export type Filter =
   "All" | "Campus" | "Practice" | "Closing soon" | "Full overlap";
 export function Board({
   rows,
+  query,
+  setQuery,
   filter,
   setFilter,
   expanded,
@@ -63,6 +65,8 @@ export function Board({
   added,
 }: {
   rows: Match[];
+  query: string;
+  setQuery: (value: string) => void;
   filter: Filter;
   setFilter: (f: Filter) => void;
   expanded: boolean;
@@ -70,7 +74,6 @@ export function Board({
   open: (m: Match) => void;
   added: Set<string>;
 }) {
-  const [query, type] = useState("");
   const term = query.toLowerCase().trim();
   const items = rows.filter((entry) => {
     const { job, missing } = entry;
@@ -111,7 +114,7 @@ export function Board({
           type="button"
           onClick={() => {
             if (show) {
-              type("");
+              setQuery("");
               setFilter("All");
               if (expanded) expand();
             } else expand();
@@ -128,7 +131,7 @@ export function Board({
             <input
               className="min-w-0 flex-1"
               value={query}
-              onChange={(e) => type(e.target.value)}
+              onChange={(e) => setQuery(e.target.value)}
               placeholder="Search roles, skills or companies"
               aria-label="Search opportunities"
               type="search"
@@ -161,7 +164,7 @@ export function Board({
             className="cursor-pointer font-bold underline"
             type="button"
             onClick={() => {
-              type("");
+              setQuery("");
               setFilter("All");
             }}
           >
