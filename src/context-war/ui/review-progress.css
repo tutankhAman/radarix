@@ -21,8 +21,8 @@ dialog.review-progress {
   outline: none;
 }
 dialog.review-progress::backdrop {
-  background: #ffffff59;
-  backdrop-filter: blur(8px);
+  background: #ffffff99;
+  backdrop-filter: blur(18px);
 }
 .review-progress-inner {
   --row-size: 3.4rem;
