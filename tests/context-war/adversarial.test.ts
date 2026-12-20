@@ -127,3 +127,58 @@ check(
   "Orion final policy: minimum CGPA 7.5.",
   "Official register: Priya: CGPA 8; Riya: branch ECE.",
 );
+check(
+  "exception",
+  "eligible",
+  "123",
+  "Orion drive final policy: minimum CGPA 8.0. For ECE students the minimum is 7.5 instead.",
+  "Official transcript, Riya: CGPA 7.5.",
+  "Registrar record for Riya: branch ECE, graduating in 2027.",
+);
+check(
+  "nonexception",
+  "ineligible",
+  "123",
+  "Orion drive final policy: minimum CGPA 8.0. For ECE students the minimum is 7.5 instead.",
+  "Official transcript, Riya: CGPA 7.5.",
+  "Registrar record for Riya: branch CSE, graduating in 2027.",
+);
+const exception =
+  "Orion final policy: minimum CGPA 8.0. For ECE students the minimum is 7.5 instead.";
+check(
+  "branch immaterial above both cutoffs",
+  "eligible",
+  "12",
+  exception,
+  "Official transcript, Riya: CGPA 8.2.",
+);
+check(
+  "branch immaterial below both cutoffs",
+  "ineligible",
+  "12",
+  exception,
+  "Official transcript, Riya: CGPA 7.2.",
+);
+check(
+  "branch needed between cutoffs",
+  "insufficient_info",
+  "1",
+  exception,
+  "Official transcript, Riya: CGPA 7.8.",
+);
+check(
+  "branch conflict between cutoffs",
+  "insufficient_info",
+  "134",
+  exception,
+  "Official transcript, Riya: CGPA 7.8.",
+  "Registrar, Riya: branch ECE.",
+  "Registrar, Riya: branch CSE.",
+);
+check(
+  "combined proof for branch exception",
+  "eligible",
+  "12",
+  exception,
+  "Official transcript, Riya: CGPA 7.8, branch ECE.",
+);

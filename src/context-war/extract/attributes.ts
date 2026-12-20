@@ -165,6 +165,20 @@ export function parse(text: string, isRule: boolean, amendment = false) {
       /\b(?:last|previous) year\s+([^.;,\d]*\bcgpa\b[^.;,\d]*)\d+(?:\.\d+)?[.;,]\s*(?:this year|currently|now)\s+(?:it\s+)?(?:is\s+)?(?=\d)/gi,
       "$1",
     );
+  // An exception changes a threshold, it does not restrict admission to
+  // the named branches. Keep unrelated branch restrictions intact.
+  let branchCutoff: Clause["branchCutoff"];
+  if (isRule && /\bcgpa\b/i.test(text)) {
+    text = text.replace(
+      /\bfor\s+([\p{L} &/]{2,42}?)\s+(?:students|candidates|applicants)\s*,?\s*(?:the\s+)?(?:minimum(?:\s+cgpa)?|cgpa\s+(?:minimum|cutoff))\s*(?:is|of|:|=)?\s*(\d+(?:\.\d+)?)\b(?:\s+instead)?/iu,
+      (match, subject: string, value: string) => {
+        const names = branchNames(subject);
+        if (!names.length) return match;
+        branchCutoff = { branches: names, minimum: Number(value) };
+        return "";
+      },
+    );
+  }
   const parts = segments(text);
   const timeline = new Timeline();
   for (const piece of parts) {
@@ -241,6 +255,8 @@ export function parse(text: string, isRule: boolean, amendment = false) {
       });
     }
   }
+  const grade = clauses.find((c) => c.key === "cgpa" && c.op === ">=");
+  if (grade && branchCutoff) grade.branchCutoff = branchCutoff;
   facts.push(...timeline.facts());
   categories(text, isRule, clauses, facts);
   // A pending notice does not erase a concrete result in the same record.

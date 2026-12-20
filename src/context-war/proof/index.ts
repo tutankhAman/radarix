@@ -92,6 +92,37 @@ function assess(
     ids: [...policy, fact.id],
   };
 }
+// Select the cutoff using the same resolved records as the grade. When
+// both cutoffs agree, the branch is unnecessary even if it is disputed.
+function cutoff(clause: Clause, sources: RecordInfo[], policy: string[]) {
+  const exception = clause.branchCutoff;
+  if (!exception) return;
+  const ordinary = assess(clause, sources, policy);
+  const special = assess(
+    { ...clause, value: exception.minimum },
+    sources,
+    policy,
+  );
+  if (ordinary.status === special.status)
+    return { check: ordinary, needsBranch: false };
+  const branch = assess(
+    { key: "branch", label: "Branch", op: "in", value: exception.branches },
+    sources,
+    policy,
+  );
+  if (branch.status === "missing" || branch.status === "conflict")
+    return { check: branch, needsBranch: true };
+  const grade = branch.status === "pass" ? special : ordinary;
+  return {
+    check: {
+      ...grade,
+      label: "Branch-specific CGPA",
+      ids: [...new Set([...grade.ids, ...branch.ids])],
+    },
+    needsBranch: true,
+  };
+}
+
 function resolveSources(ordered: RecordInfo[]) {
   const corrections = ordered.filter((r) => r.kind === "correction");
   return ordered
@@ -140,11 +171,16 @@ function shortestCover(
   const fixed = new Set(rules.flatMap((r) => r.policy));
   const groups = rules
     .filter(({ clause }) => !clause.waived)
-    .map(({ clause }) =>
-      sources.filter((r) =>
-        r.facts.some((f) => f.key === clause.key && f.value !== null),
-      ),
-    )
+    .flatMap(({ clause, policy }) => {
+      const keys = cutoff(clause, sources, policy)?.needsBranch
+        ? [clause.key, "branch"]
+        : [clause.key];
+      return keys.map((key) =>
+        sources.filter((r) =>
+          r.facts.some((f) => f.key === key && f.value !== null),
+        ),
+      );
+    })
     .sort((a, b) => a.length - b.length);
   let best: RecordInfo[] | undefined;
   function search(remaining: RecordInfo[][], chosen: RecordInfo[]) {
@@ -229,7 +265,10 @@ export function prove({ packet, records }: Extracted): Review {
   }
   const rules = requirements(final, ordered);
   const evaluate = (pool: RecordInfo[]) =>
-    rules.map(({ clause, policy }) => assess(clause, pool, policy));
+    rules.map(
+      ({ clause, policy }) =>
+        cutoff(clause, pool, policy)?.check ?? assess(clause, pool, policy),
+    );
   let checks = evaluate(sources);
   const ranked = [...checks].sort((a, b) => a.ids.length - b.ids.length);
   const blocker =
