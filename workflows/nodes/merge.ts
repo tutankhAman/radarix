@@ -52,14 +52,35 @@ export function main({
   const ordered = [...rows].sort(
     (a, b) => rank(a) - rank(b) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0),
   );
+  // Discover conflicting IDs before a higher-priority mirror can claim a weak key.
+  const claims = new Map<string, string | null>();
+  const prepared = ordered.map((row) => ({ row, candidates: keys(row) }));
+  for (const { row, candidates } of prepared) {
+    if (!row.roleId) continue;
+    for (const [kind, key] of candidates) {
+      if (kind === "roleId") continue;
+      const previous = claims.get(key);
+      claims.set(
+        key,
+        previous === undefined || previous === row.roleId ? row.roleId : null,
+      );
+    }
+  }
   const groups: Group[] = [];
   const merged: { key: string; canonicalId: string; reason: Reason }[] = [];
   const index = new Map<string, Group | null>();
-  for (const row of ordered) {
-    const candidates = keys(row);
+  for (const { row, candidates } of prepared) {
+    const disputedUrl = candidates.some(
+      ([kind, key]) => kind === "url" && claims.get(key) === null,
+    );
+    const disputedFields = candidates.some(
+      ([kind, key]) => kind === "fields" && claims.get(key) === null,
+    );
     let group: Group | undefined;
     let reason: Reason | "unique" = "unique";
     for (const [kind, key] of candidates) {
+      if (claims.get(key) === null || (disputedUrl && kind === "fields"))
+        continue;
       const hit = index.get(key);
       if (!hit || (row.roleId && hit.roleId && row.roleId !== hit.roleId))
         continue;
@@ -98,6 +119,11 @@ export function main({
           group.conflicts.push(field);
       }
     }
+    if (
+      (disputedUrl || (!row.roleId && disputedFields && reason === "unique")) &&
+      !group.conflicts.includes("identity")
+    )
+      group.conflicts.push("identity");
     for (const [, key] of candidates) {
       if (!index.has(key)) index.set(key, group);
       else if (index.get(key) !== group) index.set(key, null);

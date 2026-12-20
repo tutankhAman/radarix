@@ -113,3 +113,28 @@ test("IDs for malformed rows stay local to the source", () => {
     main(normalize({ batches: [...inputs].reverse() })),
   );
 });
+
+test("conflicting authoritative IDs sharing one canonical URL stay distinct and held", () => {
+  const result = pair(
+    { role: "B", url: "https://northstar.example/jobs/NS-17" },
+    { role: "A" },
+  );
+  expect(result.records).toHaveLength(2);
+  for (const record of result.records)
+    expect(record.conflicts).toContain("identity");
+});
+
+test("a weak mirror cannot attach arbitrarily when two roles share all fallback fields", () => {
+  const rows = ["NS-17", null, "NS-18"].map((role, i) => ({
+    ...A.jobs[0],
+    role,
+    id: String(i),
+    location: "Mumbai",
+    url: `https://example.org/jobs/${i}`,
+  }));
+  const result = main(normalize({ batches: [{ feed: "A", rows }] }));
+  expect(result.distinctCount).toBe(3);
+  expect(
+    result.records.find((r) => r.chosen.sourceId === "1")?.conflicts,
+  ).toContain("identity");
+});
