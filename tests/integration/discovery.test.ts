@@ -25,6 +25,7 @@ import { main } from "../../workflows/discovery";
 
 vi.mock("../../src/discovery/providers", () => ({ fetchSource: vi.fn() }));
 beforeAll(async () => {
+  await db.prepare(readFileSync("migrations/0004_fit.sql", "utf8")).run();
   for (const stmt of readFileSync(
     "migrations/0003_discovery.sql",
     "utf8",
@@ -121,7 +122,9 @@ function batch(): Batch {
   };
 }
 beforeEach(async () => {
-  await db.exec("DELETE FROM discovery_sources; DELETE FROM discovery_runs;");
+  await db.exec(
+    "DELETE FROM discovery_fit;DELETE FROM discovery_sources; DELETE FROM discovery_runs;",
+  );
   vi.clearAllMocks();
   source.mockImplementation(async (name) =>
     name === "jobicy"
@@ -546,7 +549,7 @@ test("only one caller wins the last pilot reservation, including when the result
   expect(enabled(`${now}/300`)).toBe(false);
   expect(enabled(`${now}/984`, now + 12 * 3600000)).toBe(false);
   expect(enabled(`${now}/984`)).toBe(true);
-  await db.prepare(readFileSync("migrations/0004_fit.sql", "utf8")).run();
+
   const claims = await Promise.all(
     Array.from({ length: limit + 4 }, (_, i) =>
       reserve(db, String(i), "india", "stamp", "jobicy:1", now + 60000),
@@ -556,4 +559,104 @@ test("only one caller wins the last pilot reservation, including when the result
   expect(
     await reserve(db, "0", "india", "stamp", "jobicy:1", now + 60000),
   ).toBeNull();
+});
+test("AI dispatch accepts owned Jobicy IDs only and a one-use ticket never transmits a profile", async () => {
+  const { remember } = await import("../../src/discovery/fit/passages");
+  const data = batch();
+  const row = data.listings[0];
+  if (!row) throw Error();
+  const text = "Private text here. Python preferred.";
+  remember(row, text);
+  source.mockResolvedValueOnce(data);
+  const queryData = query();
+  const initial = await (await call(queryData)).text();
+  expect(initial).not.toContain("Private text");
+  const credentials = {
+    ...env,
+    FIT_API_KEY: "graph",
+    MODEL_API_KEY: "meta",
+    FIT_GRANT: `${Date.now()}/984`,
+  };
+  const url = `https://example.com/api/discovery/fit/${queryData.requestId}`;
+  const send = (input?: object, session: string = owner) => {
+    const body = JSON.stringify(input);
+    return worker.fetch(
+      new Request(url, {
+        method: body ? "POST" : "GET",
+        headers: {
+          authorization: `Bearer ${token}`,
+          "x-sprout-session": session,
+          "content-type": "application/json",
+          "content-length": String(body?.length ?? 0),
+        },
+        body: body ?? null,
+      }),
+      credentials,
+    );
+  };
+  const entry = { id: "jobicy:1" };
+  expect((await send(entry, crypto.randomUUID())).status).toBe(404);
+  expect((await send({ id: "himalayas:7" })).status).toBe(400);
+  expect((await send({ ...entry, description: "user supplied" })).status).toBe(
+    400,
+  );
+  expect(await (await send()).json()).toMatchObject({
+    options: { "jobicy:1": null },
+  });
+  const model = vi.fn();
+  const graph = vi.fn();
+  const replay: number[] = [];
+  vi.stubGlobal("fetch", async (path: string, options: RequestInit) => {
+    const body = String(options.body);
+    if (path === "https://cloud.xpectrum.dev/v1/runs") {
+      graph();
+      expect(body).not.toContain("Private text");
+      const ticket = JSON.parse(body).variables.ticket;
+      for (let i = 0; i < 2; i++)
+        replay.push(
+          (
+            await worker.fetch(
+              new Request("https://example.com/api/discovery/muse", {
+                method: "POST",
+                headers: { "content-length": "36" },
+                body: ticket,
+              }),
+              credentials,
+            )
+          ).status,
+        );
+      return Response.json({ status: "succeeded", id: crypto.randomUUID() });
+    }
+    model();
+    expect(path).toBe("https://api.meta.ai/v1/chat/completions");
+    expect(JSON.parse(body).messages[1].content).toBe(text);
+    return Response.json({
+      choices: [
+        {
+          finish_reason: "stop",
+          message: {
+            content: JSON.stringify({
+              facts: [
+                {
+                  kind: "skill",
+                  level: "preferred",
+                  value: "Python",
+                  quote: "Python preferred.",
+                },
+              ],
+            }),
+          },
+        },
+      ],
+    });
+  });
+  const responses = await Promise.all([send(entry), send(entry)]);
+  expect(responses.map((r) => r.status)).toContain(200);
+  expect(replay).toEqual([200, 404]);
+  expect(await (await send(entry)).json()).toMatchObject({
+    facts: [{ value: "Python" }],
+  });
+  expect((await send()).status).toBe(200);
+  expect(model).toHaveBeenCalledOnce();
+  expect(graph).toHaveBeenCalledOnce();
 });

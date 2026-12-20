@@ -7,6 +7,8 @@ import {
   type Listing,
   sources,
 } from "./contracts";
+import { type FitEnv, fitRequest } from "./fit/api";
+import { enabled, redeem } from "./fit/ledger";
 import { evaluate } from "./graph";
 import { freshness, load, Runs } from "./store";
 
@@ -32,15 +34,25 @@ function reply(data: Discovery | number) {
     },
   );
 }
-type Env = RadarEnv & {
-  DISCOVERY_API_KEY?: string;
-  DISCOVERY_DISABLED?: string;
-};
+type Env = RadarEnv &
+  FitEnv & {
+    DISCOVERY_API_KEY?: string;
+    DISCOVERY_DISABLED?: string;
+  };
 export async function discovery(req: Request, env: Env, path: string) {
   try {
     const { DB, PROBE_TOKEN, DISCOVERY_API_KEY, LIMIT } = env;
     if (!DB || !PROBE_TOKEN || PROBE_TOKEN.length < 32 || !LIMIT)
       return reply(503);
+    if (path === "/api/discovery/muse") {
+      if (
+        !env.MODEL_API_KEY ||
+        env.DISCOVERY_DISABLED === "true" ||
+        !enabled(env.FIT_GRANT)
+      )
+        return reply(503);
+      return await redeem(req, DB, env.MODEL_API_KEY);
+    }
     const owner = z.uuid().safeParse(req.headers.get("x-sprout-session"));
     if (
       !owner.success ||
@@ -48,6 +60,20 @@ export async function discovery(req: Request, env: Env, path: string) {
     )
       return reply(401);
     const runs = new Runs(DB, owner.data);
+    if (path.startsWith("/api/discovery/fit/")) {
+      if (env.DISCOVERY_DISABLED === "true") return reply(503);
+      const id = z.uuid().safeParse(path.slice("/api/discovery/fit/".length));
+      if (!id.success) return reply(404);
+      const saved = await runs.read(id.data);
+      if (typeof saved === "number") return reply(saved);
+      return await fitRequest(
+        req,
+        DB,
+        env,
+        saved,
+        async () => (await LIMIT.limit({ key: "fit" })).success,
+      );
+    }
     const base = "/api/discovery/runs";
     if (path !== base) {
       const id = path.slice(base.length + 1);
