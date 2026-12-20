@@ -490,7 +490,7 @@ function App() {
               />
               {docs
                 .filter((d) =>
-                  (d.id + " " + d.text)
+                  `${d.id} ${d.text}`
                     .toLowerCase()
                     .includes(search.toLowerCase()),
                 )

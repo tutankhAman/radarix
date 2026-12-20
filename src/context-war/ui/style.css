@@ -52,9 +52,6 @@ aside::before {
 .samples {
   margin: 54px 0 20px;
 }
-.samples select {
-  display: none;
-}
 .label {
   font-size: 12px;
   font-weight: 700;
@@ -86,19 +83,8 @@ button {
   padding: 8px 12px;
   border-radius: 9px;
 }
-button:hover {
-  background: #e1f2ec;
-}
-button:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-button svg {
+header button {
   flex: none;
-}
-:focus-visible {
-  outline: 3px solid #2e8377;
-  outline-offset: 3px;
 }
 nav button {
   align-items: start;
@@ -113,9 +99,19 @@ nav button + button {
   border-top: 1px dashed #d9dddb;
   border-radius: 0;
 }
-nav button:hover {
-  background: transparent;
-  color: var(--green);
+button:hover {
+  background: #e1f2ec;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+button svg {
+  flex: none;
+}
+:focus-visible {
+  outline: 3px solid #2e8377;
+  outline-offset: 3px;
 }
 .number,
 .symbol {
@@ -166,11 +162,12 @@ main {
 header {
   justify-content: space-between;
 }
-header button {
-  flex: none;
-}
 .top button {
   border: 1px solid var(--line);
+}
+nav button:hover {
+  background: transparent;
+  color: var(--green);
 }
 h1,
 h2 {
@@ -361,6 +358,9 @@ select {
   padding: 12px;
   background: white;
   margin-top: 7px;
+}
+.samples select {
+  display: none;
 }
 input {
   margin-bottom: 12px;
