@@ -21,13 +21,13 @@ The Worker reads the description supplied by each board. It does not crawl linke
 
 The private [Xpectrum function](../workflows/discovery.ts) screens anonymous facts against the selected cohort and location. An explicit invitation to all graduation years can satisfy the cohort check. A board expiry limits display and never supplies an employer deadline.
 
-| Result | Interpretation |
-| --- | --- |
-| Confirmed | The year and region match, the employer gives a future cutoff with a time zone and no detected requirement is unresolved. |
-| Likely | The same fit checks pass with a rolling or unknown deadline. Verify that applications remain open. |
+| Result             | Interpretation                                                                                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Confirmed          | The year and region match, the employer gives a future cutoff with a time zone and no detected requirement is unresolved.                                                |
+| Likely             | The same fit checks pass with a rolling or unknown deadline. Verify that applications remain open.                                                                       |
 | Needs verification | Evidence is incomplete, ambiguous or conflicts, or the preset profile cannot answer a requirement. Date-only cutoffs remain here until the last possible local day ends. |
-| Excluded | The region or an unambiguous cohort restriction rules out the selection. |
-| Expired | A reliable cutoff has passed. A calendar date without a zone expires only after the day ends at UTC−12. |
+| Excluded           | The region or an unambiguous cohort restriction rules out the selection.                                                                                                 |
+| Expired            | A reliable cutoff has passed. A calendar date without a zone expires only after the day ends at UTC−12.                                                                  |
 
 Only confirmed leads score the percentage of TypeScript, SQL and Python found in tags, titles or qualified mentions. Scores measure overlap with a fixed preference list. Ties use recency then input order. A repeated posting ID or exact link can identify a duplicate. Similar titles alone cannot.
 
