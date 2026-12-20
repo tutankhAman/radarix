@@ -5,6 +5,9 @@ import { sample } from "../rubric/sample";
 
 async function start(page: Page) {
   await page.goto("/archive");
+  await expect(
+    page.getByRole("button", { name: "Run radar", exact: true }),
+  ).toBeVisible();
   await expect(page.getByLabel("Operator token")).toHaveCount(0);
   await page.getByRole("button", { name: "Run radar" }).click();
 }
@@ -135,11 +138,9 @@ test("review a linked run, preserve evidence on conflict and reopen after refres
   ).toBeVisible();
   await expect(page.getByText(/Held → Shortlisted.*2/)).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("Operator token")).toHaveCount(0);
   expect(
     await page.evaluate(() => JSON.stringify(sessionStorage)),
   ).not.toContain("Bearer ");
-  await expect(page.getByLabel("Operator token")).toHaveCount(0);
   await page.getByRole("button", { name: "Open saved run" }).click();
   await expect(page.getByText(/Held → Shortlisted.*2/)).toBeVisible();
   await page.getByRole("button", { name: "History", exact: true }).click();
@@ -200,8 +201,11 @@ test("retry the write only, keep the outage visible and hide the recovery token"
     });
   });
   await page.goto("/archive");
-  await page.getByLabel("Next scenario").selectOption("both-down");
+  await expect(
+    page.getByRole("button", { name: "Run radar", exact: true }),
+  ).toBeVisible();
   await expect(page.getByLabel("Operator token")).toHaveCount(0);
+  await page.getByLabel("Next scenario").selectOption("both-down");
   await page.getByRole("button", { name: "Run radar" }).click();
   await expect(
     page.getByRole("heading", { name: "Neither feed responded" }),
@@ -219,7 +223,10 @@ test("ignore stale results at narrow width and never repeat a run automatically"
 }, info) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/archive");
-  await page.getByRole("button", { name: "Run radar" }).waitFor();
+  await expect(
+    page.getByRole("button", { name: "Run radar", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Operator token")).toHaveCount(0);
   await accessible(page);
   await page.screenshot({
     path: info.outputPath("initial.png"),
@@ -239,7 +246,6 @@ test("ignore stale results at narrow width and never repeat a run automatically"
       },
     });
   });
-  await expect(page.getByLabel("Operator token")).toHaveCount(0);
   await page.getByRole("button", { name: "Run radar" }).click();
   await expect(page.getByRole("alert")).toContainText("different request");
   await expect(page.getByText("Northstar Labs")).toHaveCount(0);

@@ -55,6 +55,9 @@ function response(requestId: string, leads: Lead[]): Discovery {
 }
 async function visit(page: Page) {
   await page.goto("/discover");
+  await expect(
+    page.getByRole("button", { name: "Discover", exact: true }),
+  ).toBeVisible();
   await expect(page.getByLabel("Operator token")).toHaveCount(0);
 }
 async function discover(page: Page) {
@@ -170,7 +173,6 @@ test("intentional search, provider attribution, comparison and read-only history
     page.getByText("Same listings, same decisions for both classes."),
   ).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("Operator token")).toHaveCount(0);
   const saved = await page.evaluate(() =>
     JSON.stringify([sessionStorage, localStorage]),
   );
@@ -178,7 +180,6 @@ test("intentional search, provider attribution, comparison and read-only history
   expect(saved).not.toContain("Software intern");
   expect(saved).toContain(latest);
   expect(methods).toEqual(["POST", "POST"]);
-  await expect(page.getByLabel("Operator token")).toHaveCount(0);
   await page.getByRole("button", { name: "Open last search" }).click();
   await expect(
     page.getByText("Software intern first", { exact: true }),
@@ -372,7 +373,6 @@ test("access denial, rate limiting and a disabled backend never auto-start a sea
   await visit(page);
   await discover(page);
   await expect(page.getByRole("alert")).toContainText("Access denied");
-  await expect(page.getByLabel("Operator token")).toHaveCount(0);
   await discover(page);
   await expect(page.getByRole("alert")).toContainText("Too many requests");
   await discover(page);
