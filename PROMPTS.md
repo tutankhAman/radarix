@@ -62,3 +62,15 @@ Reproduce the documented setup from an anonymous clone. The frozen install and f
 ## Branch naming
 
 The team requested a project-based branch name. Updated the submission links and clean-clone command to radarix/context-war. The deployed source and live URL remain unchanged.
+
+# Dashboard redesign and semantic review
+
+## 18:50 IST · reopen the evidence
+
+Asked for a dashboard in the original Radarix visual style with JSON and text uploads, an evidence explorer, simulation and independent evaluation. We compared the existing dashboard and review screenshots. The old navigation and radar graphic will frame the new review queue. Three isolated worktrees own parsing, import and evaluation. The integration work owns the workspace, graph, verifier and server.
+
+An external challenge to our original score was warranted. Four new packets failed on a negative cutoff, hearsay quoting an official source, a correction containing an old grade, and resolved backlogs. The extraction agent reproduced them before making changes. Of 23 additional tests, 21 failed initially. All 92 extraction checks passed after the first revision.
+
+## 18:51 IST · model selection
+
+The team authorized Meta for ambiguous fictional packets. Our first live probe used “Read a fictional campus policy. Extract JSON {key,op,value,quote} only.” For “Students below 7.0 CGPA are not eligible” the model returned the exclusion condition (< 7), which would invert eligibility if treated as an admission requirement. We need an explicit positive admission test, source support and independent checks. Keep the proven rule path for familiar cases.
