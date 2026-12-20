@@ -59,9 +59,12 @@ WHERE discovery_sources.until_ms<=?`)
     }
     return unavailable(source, "failed");
   }
-  const batch = await fetchSource(source, scope, signal).catch(() =>
-    unavailable(source, "failed"),
-  );
+  // The shared refresh has its own deadline. A disconnected caller must not cache a provider outage.
+  const batch = await fetchSource(
+    source,
+    scope,
+    AbortSignal.timeout(8000),
+  ).catch(() => unavailable(source, "failed"));
   batch.listings = batch.listings.filter((row) => {
     if (
       !row.expiresAt ||

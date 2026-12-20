@@ -111,6 +111,7 @@ export async function discovery(req: Request, env: Env, path: string) {
         );
       }
       if (until <= Date.now()) throw Error("Expired");
+      req.signal.throwIfAborted();
       const decision = await evaluate(
         DISCOVERY_API_KEY,
         rows,

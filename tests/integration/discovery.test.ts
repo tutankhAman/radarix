@@ -49,6 +49,7 @@ function call(
   session: string = owner,
   auth = token,
   bindings: typeof env = env,
+  signal: AbortSignal | null = null,
 ) {
   const get = typeof input === "string",
     body = get ? "" : JSON.stringify(input);
@@ -57,6 +58,7 @@ function call(
       `https://example.com/api/discovery/runs${get ? `/${input}` : ""}`,
       {
         method: get ? "GET" : "POST",
+        signal,
         headers: {
           authorization: `Bearer ${auth}`,
           "x-sprout-session": session,
@@ -249,4 +251,37 @@ test("incomplete coverage retries after provider backoff", async () => {
   const delay = (row?.until_ms ?? 0) - Date.now();
   expect(delay).toBeGreaterThan(80000);
   expect(delay).toBeLessThanOrEqual(85000);
+});
+test("a disconnected search cannot spend credits or turn shared coverage into an outage", async () => {
+  const client = new AbortController();
+  source.mockImplementation(async (name, _scope, signal) => {
+    client.abort();
+    signal.throwIfAborted();
+    return name === "jobicy"
+      ? batch()
+      : { ...batch(), source: name, status: "empty", listings: [] };
+  });
+  const cancelled = query();
+  expect((await call(cancelled, owner, token, env, client.signal)).ok).toBe(
+    false,
+  );
+  expect(invoke).not.toHaveBeenCalled();
+  expect((await call(cancelled)).status).toBe(410);
+  expect(await (await call(query())).json()).toMatchObject({
+    result: { status: "complete", leads: [{ id: "jobicy:1" }] },
+  });
+  expect(source).toHaveBeenCalledTimes(2);
+  expect(invoke).toHaveBeenCalledTimes(1);
+});
+test("two sessions share source refreshes without sharing paid run results", async () => {
+  const q = query();
+  const responses = await Promise.all([call(q), call(q, crypto.randomUUID())]);
+  const runs = await Promise.all(
+    responses.map(
+      async (r) => ((await r.json()) as { result: Discovery }).result,
+    ),
+  );
+  expect(new Set(runs.map((r) => r.runId)).size).toBe(2);
+  expect(source).toHaveBeenCalledTimes(2);
+  expect(invoke).toHaveBeenCalledTimes(2);
 });
