@@ -292,7 +292,7 @@ test.each([
   "may not apply",
   "are prohibited",
 ])("preserve cohort continuation %s", (phrase) => {
-  expect(extract("Class of 2027 applicants<br>" + phrase).cohorts).toBeNull();
+  expect(extract(`Class of 2027 applicants<br>${phrase}`).cohorts).toBeNull();
 });
 test("waived proficiency cannot create a skill requirement", () =>
   expect(
