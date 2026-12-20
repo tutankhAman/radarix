@@ -138,7 +138,7 @@ function Review({
     save(String(data.get("year")), evidence);
   }
   return (
-    <div className="min-w-0 rounded-[24px] border border-[#e5e9ec] bg-white p-5 sm:p-7 [&_p]:text-[#50625c]">
+    <div className="min-w-0 rounded-[24px] border border-[#e5e9ec] bg-white p-4 sm:p-7 [&_p]:text-[#50625c]">
       <h1 className={headingClass}>Review</h1>
       {!run.reviewQueue.length && <p>No records held in this run.</p>}
       {run.reviewQueue.map((row) => (
@@ -171,7 +171,7 @@ function Review({
             run.archiveStatus === "saved" &&
             !run.parentRunId ? (
             <form
-              className="mt-2 grid gap-3 text-sm [&_label]:font-semibold"
+              className="mt-2 grid gap-2 sm:gap-3 text-sm [&_label]:font-semibold"
               onSubmit={send}
             >
               <label>
@@ -202,8 +202,8 @@ function Review({
                 />
               </label>
               <p id="ar-guide">
-                Describe what the organizer confirmed and where. Use only
-                synthetic details, 8–500 characters.
+                Cite the organizer’s confirmation using fictional details (8–500
+                characters).
               </p>
               {error && <p role="alert">{error}</p>}
               <button type="submit" className={primary}>
@@ -445,7 +445,7 @@ export function Archive() {
             </button>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-x-3 py-1 text-xs sm:text-sm text-[#50625c] [&>div]:mr-auto [&>strong]:text-[#006556]">
+        <div className="flex flex-wrap items-center gap-x-1 py-1 text-xs sm:gap-x-3 sm:text-sm text-[#50625c] max-sm:[&>a]:px-1 max-sm:[&>a]:text-xs max-sm:[&_button]:px-1 max-sm:[&_button]:text-xs [&>div]:mr-auto [&>strong]:text-[#006556]">
           <div>
             Synthetic data ·{" "}
             {run ? local(run.referenceTime) : "18 Dec 2026 · 09:00 IST"}{" "}
@@ -486,7 +486,7 @@ export function Archive() {
               <Layers3 size={18} aria-hidden />
               Morning briefing
             </div>
-            <h1 className="my-4 max-w-[16ch] text-[clamp(34px,5vw,62px)] leading-[1.03] font-medium tracking-[-.058em]">
+            <h1 className="my-4 max-w-[16ch] text-balance text-[clamp(34px,5vw,62px)] leading-[1.03] font-medium tracking-[-.058em]">
               {newest
                 ? "Your saved briefing"
                 : "See what qualifies for your class"}
