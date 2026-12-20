@@ -333,5 +333,24 @@
     "input": "result",
     "output": ["result"],
     "fallback": "preserve archiveStatus"
+  },
+  "release": {
+    "scope": "synthetic fixtures with deterministic digest",
+    "verifiedAt": "2026-12-20",
+    "baseline": "f151d5fdbce0c80557128f041c6539a790dabf08",
+    "workerVersion": "9eb0a0f8-e4b2-4b43-a27f-a71e1a05c117",
+    "radarImport": "https://cloud.xpectrum.dev/import/JBw7X1CafH1JIjtneeam6Q",
+    "scheduledEntry": "private, daily at 09:00 Asia/Kolkata",
+    "verifiedCases": {
+      "morning-five": "21d44708-80dc-47d0-ae86-c0c5a8e421fa",
+      "class-2028": "68cd0eb7-7b74-4276-a5ac-11c1954e0dda",
+      "multiple-match": "06a6efaa-d2ca-48cd-8b8c-b5bcc0d336c8",
+      "missing-eligibility": "0b55703c-becc-4571-91d4-c65db5bc4a60",
+      "feed-a-down": "452f7aa5-97c2-455a-98d9-40cd6480edce",
+      "feed-b-down": "615ae9aa-362a-475a-ba0c-e25412273023",
+      "both-down": "a1594588-2f59-4aba-889b-6795b9894539",
+      "empty": "ec437d9b-30bd-4fe1-9cca-b683b6f3db75"
+    },
+    "officialPack": false
   }
 }

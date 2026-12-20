@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { evaluateCase } from "../../scripts/decision-run";
 import { validateRun } from "../../src/routes/api/radar/validate";
+import manifest from "../../workflows/manifest.json";
 import { cases } from "../oracle";
 
 test.each(cases)(
@@ -10,6 +11,10 @@ test.each(cases)(
     const caseId = fixture.caseId;
     const raw = readFileSync(`docs/evidence/${caseId}.json`, "utf8");
     const snapshot = JSON.parse(raw);
+    expect(manifest.release.verifiedCases).toHaveProperty(
+      caseId,
+      snapshot.runId,
+    );
     const parsed = validateRun(
       {
         id: snapshot.runId,
