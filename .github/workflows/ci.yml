@@ -1,9 +1,9 @@
-name: Radar
+name: Context War
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited, ready_for_review]
   push:
-    branches: [main]
+    branches: [main, radarix/context-war, codex/context-war-cleanup]
   merge_group:
 permissions:
   contents: read
@@ -32,13 +32,8 @@ jobs:
             fi
           fi
   checks:
-    name: ${{ matrix.suite }}
     runs-on: ubuntu-latest
-    timeout-minutes: 12
-    strategy:
-      fail-fast: false
-      matrix:
-        suite: [static, unit, nodes, integration, browser]
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -51,32 +46,15 @@ jobs:
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
-      - run: |
-          case "${{ matrix.suite }}" in
-            static) bun run lint && bun run typecheck ;;
-            unit) bun run test:unit && bun run test:rubric && bun run benchmark:feeds ;;
-            nodes) bun run build:nodes && bun run test:nodes ;;
-            browser)
-              bunx playwright install --with-deps chromium webkit
-              bun run build | tee build.log
-              bun run test:e2e ;;
-            *) bun run test:${{ matrix.suite }} ;;
-          esac
-        shell: bash
-      - if: always() && matrix.suite == 'unit'
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        with:
-          name: synthetic-decisions
-          path: |
-            artifacts/evaluation/
-            artifacts/coverage/
-      - if: always() && matrix.suite == 'browser'
+      - run: bunx playwright install --with-deps chromium webkit
+      - run: bun run cw:check
+      - run: bun run cw:benchmark
+      - run: bun run cw:unseen
+      - if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: browser
-          path: |
-            test-results/
-            build.log
+          path: artifacts/context-war/playwright/
   radar-gate:
     if: always()
     needs: [checks, policy]

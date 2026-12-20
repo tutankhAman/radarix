@@ -11,5 +11,5 @@
     "noEmit": true,
     "jsx": "react-jsx"
   },
-  "include": ["src", "scripts", "tests", "workflows", "*.ts"]
+  "include": ["src", "scripts", "tests", "*.ts"]
 }
