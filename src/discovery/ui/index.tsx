@@ -138,8 +138,7 @@ export function DiscoveryPage() {
       const remaining = end - Date.now();
       if (remaining <= 0) {
         setView(null);
-        setRetry(null);
-        setError(expired);
+        if (!retry && !active.current) setError(expired);
       } else timer = window.setTimeout(check, Math.min(remaining, 2147483647));
     }
     check();
@@ -148,7 +147,7 @@ export function DiscoveryPage() {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", check);
     };
-  }, [result]);
+  }, [result, retry]);
 
   function saveIds(ids: string[]) {
     setHistory(ids);

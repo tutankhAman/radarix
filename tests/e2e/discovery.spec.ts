@@ -378,3 +378,36 @@ test("access denial, rate limiting and a disabled backend never auto-start a sea
     0,
   );
 });
+test("expiring an older view keeps recovery for a new search", async ({
+  page,
+}) => {
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  let requests = 0;
+  await page.route(path, (route) => {
+    if (++requests === 2) return route.abort();
+    return route.fulfill({
+      json: {
+        result: {
+          ...response(route.request().postDataJSON().requestId, [
+            lead("previous"),
+          ]),
+          validUntil: new Date(now + 120000).toISOString(),
+        },
+      },
+    });
+  });
+  await visit(page);
+  await discover(page);
+  await expect(
+    page.getByText("Software intern previous", { exact: true }),
+  ).toBeVisible();
+  await discover(page);
+  const retry = page.getByRole("button", { name: "Retry request" });
+  await expect(retry).toBeVisible();
+  await page.clock.fastForward(121000);
+  await expect(
+    page.getByText("Software intern previous", { exact: true }),
+  ).toHaveCount(0);
+  await expect(retry).toBeVisible({ timeout: 800 });
+});
