@@ -214,12 +214,12 @@ function Radar({ initial }: { initial: Account }) {
           {notice}
         </div>
       )}
+      {saving && (
+        <div role="status" className="text-center">
+          Updating profile…
+        </div>
+      )}
       <div inert={saving}>
-        {saving && (
-          <div role="status" className="text-center">
-            Updating profile…
-          </div>
-        )}
         {mode ? (
           <Credentials
             create={mode === "register"}
