@@ -113,6 +113,11 @@ function Comparison({
   original: Snapshot;
   current: Snapshot;
 }) {
+  const unchanged =
+    original.result.evidence.length === current.result.evidence.length &&
+    current.result.evidence.every((key) =>
+      original.result.evidence.includes(key),
+    );
   return (
     <section className="compare">
       <header>
@@ -120,6 +125,12 @@ function Comparison({
         {verdict[original.result.decision]} ·{" "}
         {original.result.evidence.join(", ")}
       </header>
+      <p>
+        {original.result.decision === current.result.decision
+          ? "Same decision"
+          : "Decision changed"}{" "}
+        · {unchanged ? "Same citations" : "Citations changed"}
+      </p>
       {current.packet.documents
         .filter((d) => !original.packet.documents.some((o) => o.id === d.id))
         .map((d) => (
@@ -226,12 +237,8 @@ function report({ packet, result }: Snapshot) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
-export function ReviewPane({
-  initial: original,
-  onEvaluate,
-  onPaste,
-  onShare,
-}: Props) {
+export function ReviewPane({ initial, onEvaluate, onPaste, onShare }: Props) {
+  const [original] = useState(initial);
   const [snapshot, setSnapshot] = useState(original);
   const [history, store] = useState<
     Array<{ snapshot: Snapshot; label: string; key: number }>
@@ -349,6 +356,11 @@ export function ReviewPane({
     show("Add record");
   }
   const official = result.records.find((r) => r.kind === "official");
+  const correctedText = lower
+    ? "Official correction to D3, Asha: CGPA 6.9."
+    : official
+      ? `Official correction to ${official.id}: ${docs.find((d) => d.id === official.id)?.text ?? ""}`
+      : "Official correction: ";
   const guidance = result.guidance ?? [];
   const suggestion = guidance.find((g) => g.trial)?.trial;
   const step =
@@ -519,15 +531,18 @@ export function ReviewPane({
               </div>
             </section>
             {guidanceCard}
-            <section className="rp-card">
-              <h2>Evidence checks</h2>
-              <Sensitivity result={result} />
-            </section>
+            {!!result.audit?.length && (
+              <section className="rp-card">
+                <h2>Evidence checks</h2>
+                <Sensitivity result={result} />
+              </section>
+            )}
           </div>
           <section className="rp-card">
             <h2>Scenario history</h2>
             <p>Compare the last 12 runs with the original.</p>
             <button
+              aria-pressed={!comparison}
               className="rp-entry"
               type="button"
               disabled={busy}
@@ -669,13 +684,7 @@ export function ReviewPane({
                 <button
                   type="button"
                   className="secondary"
-                  onClick={() =>
-                    edit(
-                      official
-                        ? `Official correction to ${official.id}: ${docs.find((d) => d.id === official.id)?.text ?? ""}`
-                        : "Official correction: ",
-                    )
-                  }
+                  onClick={() => edit(correctedText)}
                 >
                   Official correction
                 </button>

@@ -354,10 +354,10 @@
   cursor: pointer;
   color: var(--case-green);
   padding: 9px 0;
-  list-style: disclosure-closed;
+  list-style: inside disclosure-closed;
 }
 .case-detail .audit[open] summary {
-  list-style: disclosure-open;
+  list-style: inside disclosure-open;
 }
 .case-detail .audit > div {
   border-left: 3px solid #b4dacb;
