@@ -118,6 +118,17 @@ function CoveragePanel({ result }: { result: Discovery }) {
               </span>
             </div>
             <p>Checked {local(c.checkedAt)}</p>
+            {c.pagesRead !== undefined && (
+              <p>
+                {c.pagesRead} {c.pagesRead === 1 ? "page" : "pages"} checked
+              </p>
+            )}
+            {Boolean(c.omitted) && (
+              <p>{c.omitted} outside the 80-listing limit</p>
+            )}
+            {c.pageFailure && (
+              <p>Second page {c.pageFailure}. Earlier results are shown.</p>
+            )}
             {c.internshipFailure && (
               <p>
                 Internship search {c.internshipFailure}. Other results are
@@ -130,8 +141,8 @@ function CoveragePanel({ result }: { result: Discovery }) {
                 minute
               </p>
             )}
-            {c.truncated && !c.internshipFailure && (
-              <p>First page only. More listings may exist.</p>
+            {c.truncated && !c.internshipFailure && !c.pageFailure && (
+              <p>More listings may exist beyond the pages checked.</p>
             )}
             {c.rejected > 0 && <p>{c.rejected} rejected before screening</p>}
             {c.expired !== undefined && c.expired > 0 && (

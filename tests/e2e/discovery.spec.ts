@@ -223,7 +223,15 @@ test("partial results distinguish checked, confirmed, excluded, duplicate and ex
     result.status = "partial";
     result.coverage = result.coverage.map((s) =>
       s.source === "jobicy"
-        ? { ...s, truncated: true, rejected: 1, expired: 3, overlaps: 2 }
+        ? {
+            ...s,
+            truncated: true,
+            pagesRead: 4,
+            omitted: 12,
+            rejected: 1,
+            expired: 3,
+            overlaps: 2,
+          }
         : { ...s, status: "throttled", retryAfter: 90 },
     );
     return route.fulfill({ json: { result } });
@@ -235,7 +243,9 @@ test("partial results distinguish checked, confirmed, excluded, duplicate and ex
   ).toBeVisible();
   await expect(page.getByText(/90 seconds/)).toBeVisible();
   await expect(page.getByText(/Partial results/)).toBeVisible();
-  await expect(page.getByText(/First page/)).toBeVisible();
+  await expect(page.getByText(/4 pages checked/)).toBeVisible();
+  await expect(page.getByText(/12 outside the 80-listing limit/)).toBeVisible();
+  await expect(page.getByText(/More listings may exist/)).toBeVisible();
   await expect(page.getByText("3 expired before screening")).toBeVisible();
   await expect(
     page.getByText("2 overlapping search hits removed"),

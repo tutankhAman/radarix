@@ -23,7 +23,7 @@ export type Coverage = {
   checkedAt: string;
   status: "ok" | "empty" | "failed" | "throttled" | "stale" | "rejected";
   truncated: boolean;
-  pagesRead?: number;
+  pagesRead?: number | undefined;
   omitted?: number;
   pageFailure?: "throttled" | "failed" | "rejected" | undefined;
   rejected: number;
