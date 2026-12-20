@@ -1,11 +1,12 @@
 import type { DescriptionEvidence, Extraction, Field } from "../evidence";
-import { closing } from "./closing";
+import { anchor, closing } from "./closing";
 import { visible } from "./text";
 
 const preference =
   /\b(prefer(?:red|able|ence)?|ideally|nice to have|a plus|optional|bonus|desirable)\b/i;
 const mandatory =
   /\b(must|requir(?:e[sd]?|ed|ements?)|mandatory|minimum|essential|need(?:ed)?|only)\b/i;
+const proficiency = /\b(?:required skills|proficiency in|proficient in)\b/i;
 function graduation(sentence: string) {
   const line = sentence.replace(/\bapply (?:by|before|until) .+$/i, "").trim();
 
@@ -16,7 +17,7 @@ function graduation(sentence: string) {
   const years = line.match(/\b20\d{2}\b/g);
   if (!years && !open) return null;
   if (
-    /\b(not|except|excluding|before|after|later|earlier|until|through|between|by|from \d{4} to|ineligible|no|outside|onwards?|above|below|beyond|unless|prior|newer|older)\b|\d\s*[-–+]\s*\d|\d\s*\+|20\d{2}\s*(?:or|and|,|\/)\s*\d{2}\b/i.test(
+    /n[’\x27]t\b|\b(cannot|never|excluded?|prohibited|barred|disqualified|disallowed|unable|hired|previously|alumni|not|except|excluding|before|after|later|earlier|until|through|between|by|from \d{4} to|ineligible|no|outside|onwards?|above|below|beyond|unless|prior|newer|older)\b|\d\s*[-–+]\s*\d|\d\s*\+|20\d{2}\s*(?:or|and|,|\/)\s*\d{2}\b/i.test(
       line,
     ) ||
     preference.test(line)
@@ -78,34 +79,56 @@ export function extract(raw: unknown): Extraction {
     const line = sentence.trim().slice(0, 600);
     if (sentence.length > 600) details.state = "truncated";
     if (!line) continue;
-    function add(field: Field, value: string, strength: Finding["strength"]) {
+    function add(
+      field: Field,
+      value: string,
+      strength: Finding["strength"],
+      pattern: RegExp,
+    ) {
       if (details.findings.length >= 12) {
         details.state = "truncated";
         return;
       }
+      const start = Math.max(
+        0,
+        Math.min(line.length - 200, line.search(pattern) - 60),
+      );
+      const quote = line.slice(start, start + 200);
       details.findings.push({
         field,
-        value: value.slice(0, 120),
-        quote: line.slice(0, 200),
+        value: (value === line ? quote : value).slice(0, 120),
+        quote,
         strength,
       });
     }
     const cohort = graduation(line);
     if (cohort) {
       years.add(cohort);
-      add("cohort", cohort, cohort === "conflict" ? "unclear" : "explicit");
+      add(
+        "cohort",
+        cohort,
+        cohort === "conflict" ? "unclear" : "explicit",
+        /\b(?:20\d{2}|(?:any|all) graduation)/i,
+      );
     }
     const cutoff = closing(line);
     if (cutoff) {
       deadlines.add(cutoff);
-      add("deadline", cutoff, cutoff === "conflict" ? "unclear" : "explicit");
+      add(
+        "deadline",
+        cutoff,
+        cutoff === "conflict" ? "unclear" : "explicit",
+        cutoff === "rolling" ? /rolling|filled/i : anchor,
+      );
     }
+    const waiver =
+      /\b(?:no [^.!?]{0,45}required|not required|not necessary)\b/i.test(line);
     const mixed =
+      (waiver && /,|\b(?:and|or|plus|also|must|mandatory)\b/i.test(line)) ||
       /\b(?:but|however|whereas|although)\b/i.test(line) ||
       (preference.test(line) && mandatory.test(line));
-    const waived =
-      !mixed &&
-      /\b(?:no [^.!?]{0,45}required|not required|not necessary)\b/i.test(line);
+    const waived = waiver && !mixed;
+    const before = details.findings.length;
     const strength = mixed
       ? "unclear"
       : preference.test(line)
@@ -119,7 +142,7 @@ export function extract(raw: unknown): Extraction {
       const restricted =
         field === "authorization" &&
         /\b(no|not|cannot|unavailable)\b/i.test(line);
-      add(field, line, restricted ? "required" : strength);
+      add(field, line, restricted ? "required" : strength, pattern);
     }
     const names = ["typescript", "sql", "python"].filter((name) =>
       new RegExp(`\\b${name}\\b`, "i").test(line),
@@ -130,11 +153,27 @@ export function extract(raw: unknown): Extraction {
       !/\b(?:no|not|without|never)\b/i.test(line)
     ) {
       for (const name of names) skills.add(name);
-      add("skills", names.join(", "), strength);
+      add(
+        "skills",
+        names.join(", "),
+        strength,
+        /\b(?:typescript|sql|python)\b/i,
+      );
     } else if (
-      /\b(?:required skills|proficiency in|proficient in)\b/i.test(line)
+      proficiency.test(line) ||
+      (!waived &&
+        mandatory.test(line) &&
+        details.findings.length === before &&
+        (mixed ||
+          /\b(?:required|mandatory|essential)\b/i.test(line) ||
+          (!cohort && !cutoff)))
     )
-      add("skills", line, strength);
+      add(
+        "skills",
+        line,
+        strength,
+        proficiency.test(line) ? proficiency : mandatory,
+      );
   }
   const cohort = [...years][0];
   const cutoff = [...deadlines][0];

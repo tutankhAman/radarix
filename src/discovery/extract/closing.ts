@@ -21,7 +21,7 @@ function calendar(value: string) {
     tail: value.slice(date[0].length),
   };
 }
-const anchor =
+export const anchor =
   /\b(?:apply (?:by|before|until)|applications? (?:close[sd]?|end[sd]?|due|accepted until|must be (?:received|submitted) by)|submit (?:your )?applications? by|application deadline|deadline (?:to apply|for applications?)|last date (?:to apply|for applications?))\b|^deadline\b/i;
 export function closing(line: string) {
   const rolling =

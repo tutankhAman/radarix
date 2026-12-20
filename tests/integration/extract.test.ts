@@ -228,3 +228,31 @@ test("explicit year and application deadline can share a paragraph", () => {
   expect(result.cohorts).toEqual([2026, 2027]);
   expect(result.deadline).toBe("2027-02-01T10:00:00.000Z");
 });
+test.each([
+  "Class of 2027 cannot apply.",
+  "2027 graduates aren’t eligible.",
+  "Class of 2027 excluded.",
+  "We hired the class of 2027.",
+])("unsafe cohort wording %s", (raw) => {
+  expect(extract(raw).details.conflict).toBe(true);
+});
+test.each([
+  ["No experience required and a degree is mandatory.", "degree"],
+  ["Python required, SQL not required.", "skills"],
+  ["Java required.", "skills"],
+])("preserves a separate requirement in %s", (raw, field) => {
+  expect(
+    extract(raw).details.findings.some(
+      (f) => f.field === field && ["required", "unclear"].includes(f.strength),
+    ),
+  ).toBe(true);
+});
+test.each([
+  "Class of 2027",
+  "Apply by 2027-03-04",
+  "Degree required",
+  "SQL required",
+])("late evidence remains visible for %s", (phrase) => {
+  const result = extract("Intro ".repeat(50) + phrase);
+  expect(result.details.findings[0]?.quote).toContain(phrase);
+});
