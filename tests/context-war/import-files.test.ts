@@ -103,3 +103,15 @@ it("accepts multiple large Word sources and combined extracted text beyond 3 MB"
     readFiles([docx(paragraph), docx(paragraph)]),
   ).resolves.toHaveLength(1);
 });
+it("keeps indented Word record labels and ignores paragraph tab stops", async () => {
+  const data = docx(
+    ["[D1] Policy", "[D2] Transcript", "  [D3] Correction"]
+      .map(
+        (t) =>
+          `<doc:p><doc:pPr><doc:tabs><doc:tab doc:val="left"/></doc:tabs></doc:pPr><doc:r><doc:t>${t}</doc:t></doc:r></doc:p>`,
+      )
+      .join(""),
+  );
+  const [packet] = await readFiles([data]);
+  expect(packet?.documents.map((d) => d.id)).toEqual(["D1", "D2", "D3"]);
+});

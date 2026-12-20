@@ -115,7 +115,7 @@ function textRecords(name: string, raw: string) {
   const lines = raw.replace(/\r\n?/g, "\n").trim().split("\n");
   // Brackets mark arbitrary IDs. Restrict bare labels to numbered keys so prose like "CGPA: 7" stays intact.
   const marker =
-    /^(?:#{1,6}\s+)?(?:\[([^\]\n]+)\]\s*:?|([A-Za-z][\w-]*\d)\s*:)\s*(.*)$/;
+    /^\s*(?:#{1,6}\s+)?(?:\[([^\]\n]+)\]\s*:?|([A-Za-z][\w-]*\d)\s*:)\s*(.*)$/;
   if (!marker.test(lines[0] ?? ""))
     return [
       {

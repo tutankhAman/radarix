@@ -73,6 +73,7 @@ export function docxText(data: Uint8Array, remaining: number) {
       if (tag.local === "body") body = true;
       if (!body) return;
       switch (tag.local) {
+        case "pPr":
         case "del":
         case "moveFrom":
         case "drawing":
@@ -108,7 +109,7 @@ export function docxText(data: Uint8Array, remaining: number) {
     const text = output.result();
     if (!text)
       throw new ImportError(
-        "No text found in the Word document. For a scan, use OCR before uploading.",
+        "No text found in the Word document. Upload scanned pages as PDF or images.",
       );
     return text;
   } catch (e) {
