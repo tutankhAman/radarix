@@ -72,12 +72,19 @@ export async function runs(req: Request, env: Bindings) {
         variables: { caseId: input.data.caseId },
       }),
     });
+    if (!response.ok)
+      return Response.json(
+        { error: "Upstream refused request", status: response.status },
+        { status: 502, headers: { "cache-control": "no-store" } },
+      );
     if (
-      !response.ok ||
       !response.body ||
       !response.headers.get("content-type")?.startsWith("text/event-stream")
     )
-      return fail(502);
+      return Response.json(
+        { error: "Expected an event stream" },
+        { status: 502, headers: { "cache-control": "no-store" } },
+      );
     const channel = new TransformStream<Uint8Array, Uint8Array>();
     void stream(response.body, channel.writable.getWriter()).catch(() =>
       console.warn("Probe stream closed before delivery"),

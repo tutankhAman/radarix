@@ -99,3 +99,12 @@ test("disconnect releases the upstream reader", async () => {
     timeout: 300,
   });
 });
+test("reports the upstream status without disclosing the error body", async () => {
+  vi.stubGlobal("fetch", async () => new Response("secret", { status: 403 }));
+  const result = await runs(request(), env);
+  expect(result.status).toBe(502);
+  expect(await result.json()).toEqual({
+    error: "Upstream refused request",
+    status: 403,
+  });
+});
