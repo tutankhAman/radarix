@@ -16,5 +16,60 @@
     "output": ["caseId", "ids"],
     "fallback": "fail on missing, multiple or inconsistent results",
     "sha256": "6a1bc8ea44717654b4417683617635827038c4ba727fbbc92d1b763743226554"
+  },
+  "form": {
+    "title": "on Form submission",
+    "type": "start",
+    "input": "caseId (required, text)",
+    "output": ["caseId"],
+    "fallback": "reject empty submission"
+  },
+  "output": {
+    "title": "Output",
+    "type": "end",
+    "input": "caseId and ids from Verify IDs",
+    "output": ["caseId", "ids"],
+    "fallback": "stop when required output is missing"
+  },
+  "schedule": {
+    "title": "on Schedule Trigger",
+    "type": "schedule",
+    "input": "daily at 09:00 Asia/Kolkata",
+    "output": ["trigger time"],
+    "fallback": "no catch-up"
+  },
+  "tool": {
+    "title": "Sprout Probe",
+    "type": "tool",
+    "input": "caseId=morning-five",
+    "output": ["json", "text", "files"],
+    "fallback": "take failure path to Run locally"
+  },
+  "scheduledOutput": {
+    "title": "Output",
+    "type": "end",
+    "input": "caseId and ids from Read result",
+    "output": ["caseId", "ids"],
+    "fallback": "stop when required output is missing"
+  },
+  "paths": {
+    "callable": ["form", "echo", "output"],
+    "morning": ["schedule", "tool", "unwrap", "scheduledOutput"],
+    "failure": ["schedule", "tool", "scheduled", "standaloneOutput"]
+  },
+  "scheduled": {
+    "title": "Run locally",
+    "type": "Custom Function",
+    "input": "main({errorType: Sprout Probe.error_type})",
+    "output": ["caseId", "ids", "route"],
+    "fallback": "fail without a tool error",
+    "sha256": "60dcd145841db3096007d75df7b79660a4457195304258f4553a6cc309e9f924"
+  },
+  "standaloneOutput": {
+    "title": "Output",
+    "type": "end",
+    "input": "caseId, ids and route from Run locally",
+    "output": ["caseId", "ids", "route"],
+    "fallback": "stop when required output is missing"
   }
 }

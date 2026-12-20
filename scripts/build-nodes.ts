@@ -3,7 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
 
 await mkdir("artifacts", { recursive: true });
-for (const name of ["echo", "unwrap"]) {
+for (const name of ["echo", "unwrap", "scheduled"]) {
   const result = await build({
     entryPoints: [`workflows/nodes/${name}.ts`],
     bundle: true,

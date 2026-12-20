@@ -25,3 +25,13 @@ test("scheduled node preserves the direct result without manufacturing missing r
     "Invalid tool result",
   );
 });
+test("standalone fallback runs the same fixture and discloses its path", () => {
+  const code = readFileSync("artifacts/scheduled.js", "utf8");
+  expect(createHash("sha256").update(code).digest("hex")).toBe(
+    manifest.scheduled.sha256,
+  );
+  expect(runInNewContext(`${code}main({errorType:'ToolError'})`)).toEqual({
+    ...main({ caseId: "morning-five" }),
+    route: "standalone",
+  });
+});
