@@ -309,3 +309,11 @@ test.each([
       .conflict,
   ).toBe(true);
 });
+test("a parenthetical experience waiver cannot clear a skill check", () => {
+  const result = extract(
+    "Required skills: proficiency in Python (no prior experience required)",
+  );
+  expect(result.details.findings).toContainEqual(
+    expect.objectContaining({ field: "skills", strength: "unclear" }),
+  );
+});

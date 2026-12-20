@@ -134,7 +134,10 @@ export function extract(raw: unknown): Extraction {
     const waiver =
       /\b(?:no [^.!?]{0,45}required|not required|not necessary)\b/i.test(line);
     const mixed =
-      (waiver && /,|\b(?:and|or|plus|also|must|mandatory)\b/i.test(line)) ||
+      (waiver &&
+        /[,()]|\brequired\b.*\brequired\b|\b(?:and|or|plus|also|must|mandatory)\b/i.test(
+          line,
+        )) ||
       /\b(?:but|however|whereas|although)\b/i.test(line) ||
       (preference.test(line) && mandatory.test(line));
     const waived = waiver && !mixed;
