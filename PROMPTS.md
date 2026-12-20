@@ -94,3 +94,9 @@ The user confirmed the graph dashboard with a screenshot and authorized the exis
 ## Verification before deployment
 
 Extended accessibility checks to the chart dashboard, uploader and evidence map. Resolved mismatched accessible names in both browser engines. Added failing tests for ambiguous measurement edits and provider outages, then restricted suggested rewrites to a single occurrence and requested policy clarification when the threshold is unknown. Check proof consistency before sending a decisive compact verdict. All 249 unit checks passed. Ran the 1,000-case generated benchmark including 500 flips, plus the 60-request scoring suite. The original opportunity app passed its unit, integration, feed, node, build and 78 browser checks.
+
+## Independent measurement and expanded import request
+
+At release 3ffb8a5 the frozen 24-case set produced 18 correct decisions, 17 perfect proofs, 0 malformed responses and 82.93 mean points. The first run exposed generic official headings hiding unrelated names and an extra unknown clause for “must graduate in”. Added failing tests, tightened scope and removed the duplicated graduation constraint. The local retest scored 24/24. This set is now a regression suite.
+
+The user requested PDF ingestion and the original live Radarix progress screen. Parallel work covers a local PDF and Word reader, actual document fixtures and the Scan view adapted from Radarix. Keep file extraction local, show editable records before evaluation, and track real validation, review, proof and storage stages.

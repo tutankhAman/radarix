@@ -129,7 +129,10 @@ export function identify(
     target.student &&
     !person &&
     linked !== "student" &&
-    !anonymousRecord.test(text)
+    (!anonymousRecord.test(text) ||
+      /\b(?:for|record of|profile of|belongs to)\s+(?!(?:the|this|a|an|all|student|candidate|term|semester|class|year|batch|attendance|graduation|exam|drive|placement|registration|cgpa)\b)[\p{L}-]+(?:\s+[\p{L}-]+){0,2}\s*(?:[:,.]|$)/iu.test(
+        text,
+      ))
   )
     return "other";
   if (!hasAuthority && !(linked === "student" && revision.test(text)))

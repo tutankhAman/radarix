@@ -193,7 +193,7 @@ export function parse(text: string, isRule: boolean, amendment = false) {
       /\b(?:must|required|mandatory|needs?|requires?|completed?|compulsory|only)\b/i.test(
         piece,
       ) &&
-      !/\b(?:branches?|batch|graduation|class of|cohort|all students|drive policy only)\b/i.test(
+      !/\b(?:branches?|batch|graduation|graduate in|class of|cohort|all students|drive policy only)\b/i.test(
         piece,
       ) &&
       !branchNames(piece).length

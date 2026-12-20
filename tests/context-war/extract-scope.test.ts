@@ -93,3 +93,21 @@ test("handles unnamed records without assigning other named students or drives",
     ).map((r) => r.kind),
   ).toEqual(["final", "official", "official", "other", "other", "other"]);
 });
+test("generic attendance and backlog headings cannot hide another student's name", () => {
+  expect(
+    read(
+      question,
+      "Official attendance register for Ashani: 78%.",
+      "Exam office: no active backlogs on the record of Tara Kapoor.",
+      "Official attendance: 78%.",
+    ).map((r) => r.kind),
+  ).toEqual(["other", "other", "official"]);
+});
+test("graduation phrasing produces one threshold", () => {
+  expect(
+    read(
+      question,
+      "Final Nexa policy: applicants must graduate in 2028 and have no active backlogs.",
+    )[0]?.clauses.map((c) => c.key),
+  ).toEqual(["backlogs", "batch"]);
+});
