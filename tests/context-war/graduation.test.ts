@@ -48,3 +48,13 @@ it("keeps an undetermined graduation date missing", () => {
     parse("Graduation records checked on 2026-10-10.", true).clauses,
   ).toEqual([]);
 });
+it.each([
+  "Only 2027 graduates. Approved on 4 December 2026.",
+  "2027 pass-outs only, updated in 2026.",
+  "Applicants must be in the graduating class of 2027. Signed 2026.",
+  "Graduation must be in the year 2027. Confirmed 2026-02-01.",
+])("does not invent a separate requirement for %s", (text) => {
+  expect(parse(text, true).clauses).toMatchObject([
+    { key: "batch", op: "=", value: 2027 },
+  ]);
+});

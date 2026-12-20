@@ -76,7 +76,7 @@ function branchNames(text: string) {
 const cohort =
   /\b(?:batch(?:es)?|cohorts?|graduat(?:es?|ed|ing|ion)|class of|pass(?:ing)?[- ]?outs?|year of passing|yop)\b/i;
 const followsLabel =
-  /\b(?:batch(?:es)?|cohorts?|graduat(?:es?|ed|ing|ion)|class of|pass(?:ing)?[- ]?outs?|year of passing|yop)\b(?:[\s:=-]+(?:class|year|date|of|in|is|are|must be|should be|corrected to|changed to|revised to|now|expected)){0,4}[\s:=-]*$/i;
+  /\b(?:batch(?:es)?|cohorts?|graduat(?:es?|ed|ing|ion)|class of|pass(?:ing)?[- ]?outs?|year of passing|yop)\b(?:[\s:=-]+(?:class|year|date|of|in|the|is|are|must be|should be|corrected to|changed to|revised to|now|expected)){0,4}[\s:=-]*$/i;
 const precedesLabel =
   /^[\s-]+(?:batch(?:es)?|cohorts?|graduating (?:class|batch)|graduates?|pass(?:ing)?[- ]?outs?)\b/i;
 function cohorts(text: string) {
@@ -210,7 +210,7 @@ export function parse(text: string, isRule: boolean, amendment = false) {
       /\b(?:must|required|mandatory|needs?|requires?|completed?|compulsory|only)\b/i.test(
         piece,
       ) &&
-      !/\b(?:branches?|batch|graduation|graduate in|class of|cohort|all students|drive policy only)\b/i.test(
+      !/\b(?:branches?|batch|graduation|graduate in|graduates|pass(?:ing)?[- ]?outs?|class of|cohort|all students|drive policy only)\b/i.test(
         piece,
       ) &&
       !branchNames(piece).length
