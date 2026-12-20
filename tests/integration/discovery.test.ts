@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 import { afterAll, beforeAll, expect, test } from "vitest";
+import { expires } from "../../src/discovery/ui/client";
 
 const runtime = new Miniflare(
   convertV4MiniflareOptions({
@@ -487,4 +488,46 @@ test("an unavailable upgrade retains usable legacy rows without trusting their e
   };
   expect(result.leads[0]?.details?.state).toBe("missing");
   expect(result.status).toBe("partial");
+});
+test("skip paid dispatch if the employer cutoff will expire during the call", async () => {
+  const data = batch();
+  for (const row of data.listings)
+    row.deadline = new Date(Date.now() + 5000).toISOString();
+  source.mockResolvedValueOnce(data);
+  expect((await call(query())).status).toBe(410);
+  expect(invoke).not.toHaveBeenCalled();
+});
+test("an uncertain past date does not expire the entire response", async () => {
+  const data = batch();
+  for (const row of data.listings) {
+    row.deadline = new Date(Date.now() - 5000).toISOString();
+    if (row.details) {
+      row.details.closing = "instant";
+      row.details.conflict = true;
+    }
+  }
+  source.mockResolvedValueOnce(data);
+  const { result } = (await (await call(query())).json()) as {
+    result: Discovery;
+  };
+  expect(result.leads[0]?.action).toBe("review");
+  expect(expires(result)).toBe(Date.parse(result.validUntil));
+});
+
+test("defer only imminent cutoffs when another lead can be screened", async () => {
+  const data = batch();
+  const row = data.listings[0];
+  if (!row) throw Error("missing fixture");
+  data.listings.push({
+    ...row,
+    id: "jobicy:2",
+    deadline: new Date(Date.now() + 5000).toISOString(),
+  });
+  source.mockResolvedValueOnce(data);
+  const { result } = (await (await call(query())).json()) as {
+    result: Discovery;
+  };
+  expect(result.leads.map((row) => row.id)).toEqual(["jobicy:1"]);
+  expect(result.coverage[0]?.expiring).toBe(1);
+  expect(invoke).toHaveBeenCalledOnce();
 });

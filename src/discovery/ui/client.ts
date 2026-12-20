@@ -96,7 +96,17 @@ export function expires(result: Discovery) {
   for (const item of result.leads) {
     if (item.action === "expired") continue;
     if (item.expiresAt) end = Math.min(end, Date.parse(item.expiresAt));
-    if (item.deadline) end = Math.min(end, Date.parse(item.deadline));
+    if (item.deadline) {
+      const cutoff = Date.parse(item.deadline);
+      // A disputed past cutoff is historical evidence, not a live timer.
+      if (
+        result.policyVersion === "discovery-v2" &&
+        item.action !== "confirmed" &&
+        cutoff <= Date.parse(result.observedAt)
+      )
+        continue;
+      end = Math.min(end, cutoff);
+    }
   }
   return end;
 }
