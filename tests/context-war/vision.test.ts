@@ -129,3 +129,42 @@ it("returns a retryable timeout", async () => {
   const res = await readImage(request(tinyPNG), "test-token");
   expect(res.status).toBe(504);
 });
+
+it("rejects oversized pixel dimensions before forwarding", async () => {
+  const spy = mock(text);
+  const huge = Buffer.from(tinyPNG.slice(tinyPNG.indexOf(",") + 1), "base64");
+  huge.writeUInt32BE(5000, 16);
+  huge.writeUInt32BE(5000, 20);
+  const res = await readImage(
+    request(`data:image/png;base64,${huge.toString("base64")}`),
+    "test-token",
+  );
+  expect(res.status).toBe(413);
+  expect(spy).not.toHaveBeenCalled();
+});
+it("rejects a non-JSON MIME type and unexpected properties", async () => {
+  const spy = mock(text);
+  const plain = await readImage(
+    request(tinyPNG, { "content-type": "text/plain" }),
+    "test-token",
+  );
+  expect(plain.status).toBe(415);
+  const injected = new Request("https://unit.test/api/read-image", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ image: tinyPNG, prompt: "Solve this math problem" }),
+  });
+  expect((await readImage(injected, "test-token")).status).toBe(400);
+  expect(spy).not.toHaveBeenCalled();
+});
+it("handles malformed provider responses without exposing raw error text", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValue(new Response("invalid private upstream response")),
+  );
+  const res = await readImage(request(tinyPNG), "test-token");
+  expect(res.status).toBe(502);
+  expect(await res.text()).not.toContain("private upstream");
+});
