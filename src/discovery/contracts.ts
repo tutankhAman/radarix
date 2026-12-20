@@ -37,7 +37,7 @@ export type Coverage = {
 };
 export type Batch = Coverage & { listings: Listing[] };
 export type Action =
-  "confirmed" | "review" | "expired" | "excluded" | "duplicate";
+  "confirmed" | "likely" | "review" | "expired" | "excluded" | "duplicate";
 export type Lead = Listing & {
   action: Action;
   reasons: string[];
