@@ -1,6 +1,6 @@
 # Manual live discovery
 
-Open [Discovery](https://sprout-radar-probe.tutankhaman.workers.dev/discover). Choose a graduation year from 2026 through 2032 and a work location. Signed-in students start with their saved choices. The browser orders results within each screening group by matching roles, skills, city, work mode and opportunity type. The screening score still uses the reference skills. **Discover** starts a new search and can consume Xpectrum credits. Closing the page does not refund an invocation. To reopen a saved result in this tab, enter the token and choose a request under **Search history**. A read never invokes a provider or Xpectrum. **Evaluation** returns to the fixed cases.
+Open [Discovery](https://sprout-radar-probe.tutankhaman.workers.dev/discover). Choose a graduation year from 2026 through 2032 and a work location. Signed-in students start with their saved choices. The browser orders results within each screening group by matching roles, skills, city, work mode and opportunity type. The screening score still uses the reference skills. **Discover** starts a new search and can consume Xpectrum credits. Closing the page does not refund an invocation. Use **Open last search** or select an entry in **Search history**. This tab retains up to 20 request IDs with check and expiry times. A read never invokes a provider or Xpectrum. **Evaluation** returns to the fixed cases.
 
 ## What the numbers mean
 

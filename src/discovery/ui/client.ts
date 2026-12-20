@@ -12,10 +12,17 @@ export type Search = {
 export type Action =
   { kind: "open"; requestId: string } | { kind: "discover"; query: Search };
 
-export function readHistory() {
+const savedSearch = z.object({
+  id: z.uuid(),
+  checked: z.iso.datetime().optional(),
+  until: z.iso.datetime().optional(),
+});
+type SavedSearch = z.infer<typeof savedSearch>;
+export function readHistory(): SavedSearch[] {
   try {
     return z
-      .array(z.uuid())
+      .array(z.union([savedSearch, z.uuid().transform((id) => ({ id }))]))
+      .max(20)
       .parse(
         JSON.parse(sessionStorage.getItem("sprout.demo.discovery") ?? "[]"),
       );
@@ -23,7 +30,7 @@ export function readHistory() {
     return [];
   }
 }
-export function retain(ids: string[]) {
+export function retain(ids: SavedSearch[]) {
   sessionStorage.setItem("sprout.demo.discovery", JSON.stringify(ids));
 }
 export class SearchError extends Error {

@@ -179,6 +179,9 @@ test("intentional search, provider attribution, comparison and read-only history
   expect(saved).not.toContain("Bearer ");
   expect(saved).not.toContain("Software intern");
   expect(saved).toContain(latest);
+  await page.getByText("Search history · 2").click();
+  await expect(page.getByText(/^Expires .*IST$/)).toHaveCount(2);
+  await page.getByText("Search history · 2").click();
   expect(methods).toEqual(["POST", "POST"]);
   await page.getByRole("button", { name: "Open last search" }).click();
   await expect(

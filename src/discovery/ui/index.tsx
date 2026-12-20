@@ -34,7 +34,7 @@ import {
   SearchError,
 } from "./client";
 import { Fit, type FitHandle } from "./Fit";
-import { Attribution, Results, summary } from "./Results";
+import { Attribution, local, Results, summary } from "./Results";
 
 const select = `block mt-1 w-full min-h-11 rounded-xl bg-[#f5f7f7] pl-3 text-[15px] font-medium cursor-pointer appearance-none bg-[url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%3E%3Cpath%20d='M3%206L8%2011L13%206'%20fill='none'%20stroke='%23006556'%20stroke-width='2'/%3E%3C/svg%3E")] bg-size-[16px] bg-position-[right_12px_center] bg-no-repeat pr-10 forced-colors:appearance-auto`;
 
@@ -164,7 +164,7 @@ function SearchPage({ account }: { account: Account }) {
     };
   }, [result, retry]);
 
-  function saveIds(ids: string[]) {
+  function saveHistory(ids: ReturnType<typeof readHistory>) {
     setHistory(ids);
     try {
       retain(ids);
@@ -195,10 +195,14 @@ function SearchPage({ account }: { account: Account }) {
       edit(false);
       setProfile(data.profileId);
       setScope(data.scope);
-      saveIds(
+      saveHistory(
         [
-          data.requestId,
-          ...history.filter((id) => id !== data.requestId),
+          {
+            id: data.requestId,
+            checked: new Date(data.observedAt).toISOString(),
+            until: new Date(expires(data)).toISOString(),
+          },
+          ...history.filter(({ id }) => id !== data.requestId),
         ].slice(0, 20),
       );
     } catch (e) {
@@ -211,7 +215,7 @@ function SearchPage({ account }: { account: Account }) {
           const revoked =
             action.kind === "open" ? action.requestId : action.query.snapshotId;
           if (revoked) {
-            saveIds(history.filter((id) => id !== revoked));
+            saveHistory(history.filter(({ id }) => id !== revoked));
             if (revoked === result?.requestId) setView(null);
           }
         }
@@ -322,10 +326,18 @@ function SearchPage({ account }: { account: Account }) {
                   <button
                     className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold hover:underline"
                     type="button"
-                    onClick={() => open(last)}
+                    onClick={() => open(last.id)}
                   >
                     <History aria-hidden size={16} />
                     Open last search
+                    {last.checked && (
+                      <span
+                        aria-hidden="true"
+                        className="text-xs font-medium text-slate-600"
+                      >
+                        {local(last.checked)}
+                      </span>
+                    )}
                   </button>
                 )}
                 <details className="max-w-full text-sm">
@@ -333,17 +345,23 @@ function SearchPage({ account }: { account: Account }) {
                     Search history · {history.length}
                   </summary>
                   <p className="max-w-prose text-[#50625c]">
-                    Recent requests in this tab, newest first. Opening a saved
-                    search never contacts providers.
+                    Searches in this tab, most recently opened first. Opening a
+                    saved search never contacts providers.
                   </p>
-                  {history.map((id) => (
+                  {history.map(({ id, checked, until }) => (
                     <button
-                      className="block min-h-11 cursor-pointer text-left font-mono text-xs text-[#006556] hover:underline"
+                      className="block min-h-11 cursor-pointer text-left text-sm text-[#006556] hover:underline"
                       type="button"
                       key={id}
                       onClick={() => open(id)}
                     >
-                      {id}
+                      {checked ? local(checked) : "Saved search"} ·{" "}
+                      {id.slice(0, 6)}
+                      {until && (
+                        <span className="block text-xs text-slate-600">
+                          Expires {local(until)}
+                        </span>
+                      )}
                       {id === result?.requestId ? " · Current" : ""}
                     </button>
                   ))}

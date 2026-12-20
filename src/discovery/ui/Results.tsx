@@ -50,7 +50,7 @@ const formatter = new Intl.DateTimeFormat("en-IN", {
   minute: "2-digit",
   timeZone: "Asia/Kolkata",
 });
-function local(value: string) {
+export function local(value: string) {
   return `${formatter.format(new Date(value))} IST`;
 }
 function Provider({ source }: { source: Source }) {
