@@ -33,7 +33,11 @@ test("only the requested outage is simulated", async () => {
   expect((await get("morning-five/A", "POST")).status).toBe(405);
 });
 test("additional synthetic packs are isolated from the original five", async () => {
-  expect(await (await get("multiple-match/A")).json()).toMatchObject({
+  const { jobs } = await (await get("multiple-match/A")).json();
+  const { listings } = await (await get("multiple-match/B")).json();
+  expect(jobs).toHaveLength(28);
+  expect(listings).toHaveLength(20);
+  expect({ jobs: jobs.slice(0, 3) }).toMatchObject({
     jobs: [{ id: "A-104" }, { id: "A-105" }, { id: "A-106" }],
   });
   expect(await (await get("missing-eligibility/B")).json()).toMatchObject({
