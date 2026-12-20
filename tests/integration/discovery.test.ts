@@ -1,0 +1,195 @@
+import { readFileSync } from "node:fs";
+import { convertV4MiniflareOptions, Miniflare } from "miniflare";
+import { afterAll, beforeAll, expect, test } from "vitest";
+
+const runtime = new Miniflare(
+  convertV4MiniflareOptions({
+    workers: [
+      {
+        name: "storage",
+        script: "export default {fetch(){return new Response()}}",
+        modules: true,
+        d1Databases: ["DB"],
+      },
+    ],
+  }),
+);
+const db = await runtime.getD1Database("DB", "storage");
+
+import { afterEach, beforeEach, vi } from "vitest";
+import type { Batch, Discovery } from "../../src/discovery/contracts";
+import { fetchSource } from "../../src/discovery/providers";
+import worker from "../../src/worker";
+import { main } from "../../workflows/discovery";
+
+vi.mock("../../src/discovery/providers", () => ({ fetchSource: vi.fn() }));
+beforeAll(async () => {
+  for (const stmt of readFileSync(
+    "migrations/0003_discovery.sql",
+    "utf8",
+  ).split(";"))
+    if (stmt.trim()) await db.prepare(stmt).run();
+});
+afterAll(() => runtime.dispose());
+const token = "T".repeat(36),
+  owner = crypto.randomUUID();
+const env = {
+  DB: db,
+  DISCOVERY_API_KEY: "private",
+  PROBE_TOKEN: token,
+  LIMIT: { limit: vi.fn(async () => ({ success: true })) },
+};
+const query = () => ({
+  requestId: crypto.randomUUID(),
+  scope: "india",
+  profileId: "class-2027",
+});
+function call(
+  input: object | string,
+  session: string = owner,
+  auth = token,
+  bindings: typeof env = env,
+) {
+  const get = typeof input === "string",
+    body = get ? "" : JSON.stringify(input);
+  return worker.fetch(
+    new Request(
+      `https://example.com/api/discovery/runs${get ? `/${input}` : ""}`,
+      {
+        method: get ? "GET" : "POST",
+        headers: {
+          authorization: `Bearer ${auth}`,
+          "x-sprout-session": session,
+          "content-type": "application/json",
+          "content-length": String(body.length),
+        },
+        body: get ? null : body,
+      },
+    ),
+    bindings,
+  );
+}
+const source = vi.mocked(fetchSource);
+const invoke = vi.fn(async (_url: string, options: RequestInit) => {
+  const { variables } = JSON.parse(String(options.body));
+  return Response.json({
+    id: crypto.randomUUID(),
+    status: "succeeded",
+    error: "",
+    outputs: main(variables),
+  });
+});
+function batch(): Batch {
+  const now = Date.now();
+  return {
+    source: "jobicy",
+    checkedAt: new Date(now).toISOString(),
+    status: "ok",
+    truncated: false,
+    rejected: 0,
+    retryAfter: null,
+    listings: [
+      {
+        source: "jobicy",
+        id: "jobicy:1",
+        company: "Secret Company",
+        title: "Example",
+        location: "India",
+        role: "junior",
+        url: "https://jobicy.com/jobs/1-example",
+        publishedAt: new Date(now - 5000).toISOString(),
+        expiresAt: new Date(now + 600000).toISOString(),
+        deadline: null,
+        cohorts: null,
+        region: "yes",
+        skills: ["sql"],
+      },
+    ],
+  };
+}
+beforeEach(async () => {
+  await db.exec("DELETE FROM discovery_sources; DELETE FROM discovery_runs;");
+  vi.clearAllMocks();
+  source.mockImplementation(async (name) =>
+    name === "jobicy"
+      ? batch()
+      : {
+          ...batch(),
+          source: name,
+          status: "throttled",
+          retryAfter: 120,
+          listings: [],
+        },
+  );
+  vi.stubGlobal("fetch", invoke);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+test("strict session, key, switch and query validation before any external work", async () => {
+  expect((await call(query(), owner, "bad")).status).toBe(401);
+  expect((await call(query(), "bad")).status).toBe(401);
+  expect(
+    (await call(query(), owner, token, { ...env, DISCOVERY_API_KEY: "" }))
+      .status,
+  ).toBe(503);
+  for (const edit of [
+    { scope: "any" },
+    { profileId: "me" },
+    { url: "http://example.com" },
+    { clock: 1 },
+  ])
+    expect((await call({ ...query(), ...edit })).status).toBe(400);
+  expect(source).not.toHaveBeenCalled();
+  expect(invoke).not.toHaveBeenCalled();
+});
+test("one paid invocation under contention, opaque inputs, scoped read and replay", async () => {
+  const q = query();
+  const responses = await Promise.all([call(q), call(q)]);
+  expect(responses.map((r) => r.status)).toContain(200);
+  const first = (await responses.find((r) => r.ok)?.json()) as {
+    result: Discovery;
+  };
+  expect(first.result.status).toBe("partial");
+  expect(first.result.leads[0]?.action).toBe("review");
+  expect(JSON.stringify(invoke.mock.calls)).not.toMatch(
+    /Secret Company|Example|jobicy|India|sql|2027|https:\/\/jobicy/,
+  );
+  expect(await (await call(q)).json()).toEqual(first);
+  expect(await (await call(q.requestId)).json()).toEqual(first);
+  expect((await call(q.requestId, crypto.randomUUID())).status).toBe(404);
+  expect((await call({ ...q, scope: "worldwide" })).status).toBe(409);
+  expect(invoke).toHaveBeenCalledTimes(1);
+  expect(
+    (
+      await call({
+        ...query(),
+        profileId: "class-2028",
+        snapshotId: q.requestId,
+      })
+    ).status,
+  ).toBe(200);
+  expect((await call(query())).status).toBe(200);
+  expect(source).toHaveBeenCalledTimes(2);
+});
+test("expired snapshot cannot start comparison or replay", async () => {
+  const q = query();
+  expect((await call(q)).status).toBe(200);
+  await db.prepare("UPDATE discovery_runs SET until_ms=1").run();
+  for (const item of [q, q.requestId, { ...query(), snapshotId: q.requestId }])
+    expect((await call(item)).status).toBe(410);
+  expect(invoke).toHaveBeenCalledTimes(1);
+});
+test("untrusted graph results fail closed and cannot trigger a fresh charge on retry", async () => {
+  invoke.mockResolvedValueOnce(
+    Response.json({
+      id: crypto.randomUUID(),
+      status: "succeeded",
+      outputs: { result: { decisions: [] } },
+    }),
+  );
+  const q = query();
+  expect((await call(q)).status).toBe(502);
+  expect((await call(q)).status).toBe(410);
+  expect(invoke).toHaveBeenCalledTimes(1);
+});

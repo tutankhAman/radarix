@@ -1,12 +1,18 @@
+import { discovery } from "./discovery/api";
 import { feedResponse } from "./routes/api/feeds";
 import { type RadarEnv, radar } from "./routes/api/radar";
 import { runs } from "./routes/api/runs";
 export default {
   fetch(
     req: Request,
-    env: RadarEnv & { ASSETS?: { fetch(req: Request): Promise<Response> } },
+    env: RadarEnv & {
+      DISCOVERY_API_KEY?: string;
+      DISCOVERY_DISABLED?: string;
+      ASSETS?: { fetch(req: Request): Promise<Response> };
+    },
   ) {
     const path = new URL(req.url).pathname;
+    if (path.startsWith("/api/discovery/")) return discovery(req, env, path);
     if (path.startsWith("/api/feeds/")) return feedResponse(path, req.method);
     if (
       (path === "/discover" || path === "/archive" || path === "/probe") &&

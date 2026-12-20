@@ -1,0 +1,135 @@
+import { z } from "zod";
+import type { RadarEnv } from "../routes/api/radar";
+import {
+  type Coverage,
+  type Discovery,
+  type Listing,
+  sources,
+} from "./contracts";
+import { evaluate } from "./graph";
+import { freshness, load, Runs } from "./store";
+
+const launch = z.strictObject({
+  requestId: z.uuid(),
+  profileId: z.enum(["class-2027", "class-2028"]),
+  scope: z.enum(["india", "worldwide"]),
+  snapshotId: z.uuid().optional(),
+});
+function reply(data: Discovery | number) {
+  return Response.json(
+    typeof data === "number"
+      ? { error: "Discovery unavailable" }
+      : { result: data },
+    {
+      status: typeof data === "number" ? data : 200,
+      headers: { "cache-control": "no-store" },
+    },
+  );
+}
+type Env = RadarEnv & {
+  DISCOVERY_API_KEY?: string;
+  DISCOVERY_DISABLED?: string;
+};
+export async function discovery(req: Request, env: Env, path: string) {
+  try {
+    const { DB, PROBE_TOKEN, DISCOVERY_API_KEY, LIMIT } = env;
+    if (!DB || !PROBE_TOKEN || PROBE_TOKEN.length < 32 || !LIMIT)
+      return reply(503);
+    const owner = z.uuid().safeParse(req.headers.get("x-sprout-session"));
+    if (
+      !owner.success ||
+      req.headers.get("authorization") !== `Bearer ${PROBE_TOKEN}`
+    )
+      return reply(401);
+    const runs = new Runs(DB, owner.data);
+    const base = "/api/discovery/runs";
+    if (path !== base) {
+      const id = path.slice(base.length + 1);
+      if (!path.startsWith(`${base}/`) || !z.uuid().safeParse(id).success)
+        return reply(404);
+      return req.method === "GET" ? reply(await runs.read(id)) : reply(405);
+    }
+    if (req.method !== "POST") return reply(405);
+    if (env.DISCOVERY_DISABLED === "true" || !DISCOVERY_API_KEY)
+      return reply(503);
+    const size = Number(req.headers.get("content-length"));
+    if (
+      !Number.isSafeInteger(size) ||
+      size < 1 ||
+      size > 1024 ||
+      req.headers.get("content-type")?.split(";")[0] !== "application/json"
+    )
+      return reply(400);
+    const parsed = launch.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) return reply(400);
+    const { requestId, scope, profileId, snapshotId } = parsed.data;
+    const fingerprint = JSON.stringify(parsed.data);
+    const prior = await runs.read(requestId, fingerprint);
+    if (prior !== 404) return reply(prior);
+    let rows: Listing[], coverage: Coverage[], until: number, now: number;
+    let snapshot: Discovery | undefined;
+    if (snapshotId) {
+      const parent = await runs.read(snapshotId);
+      if (typeof parent === "number") return reply(parent);
+      if (parent.scope !== scope) return reply(409);
+      snapshot = parent;
+    }
+    if (!(await LIMIT.limit({ key: "discovery" })).success) return reply(429);
+    if (!(await runs.claim(requestId, fingerprint)))
+      return reply(await runs.read(requestId, fingerprint));
+    try {
+      req.signal.throwIfAborted();
+      if (snapshot) {
+        rows = snapshot.leads;
+        coverage = snapshot.coverage;
+        until = Date.parse(snapshot.validUntil);
+        now = Date.parse(snapshot.observedAt);
+      } else {
+        const batches = await Promise.all(
+          sources.map((source) => load(DB, source, scope, req.signal)),
+        );
+        rows = batches.flatMap((batch) => batch.listings);
+        coverage = batches.map(({ listings: _, ...meta }) => meta);
+        now = Date.now();
+        until = Math.min(
+          ...batches.map((b) =>
+            b.status === "ok" || b.status === "empty"
+              ? freshness(b)
+              : now + 60000,
+          ),
+          ...rows.flatMap((row) =>
+            row.deadline && Date.parse(row.deadline) > now
+              ? [Date.parse(row.deadline)]
+              : [],
+          ),
+        );
+      }
+      if (until <= Date.now()) throw Error("Expired");
+      const decision = await evaluate(
+        DISCOVERY_API_KEY,
+        rows,
+        coverage,
+        profileId,
+        now,
+        req.signal,
+      );
+      if (until <= Date.now()) throw Error("Expired");
+      const result = {
+        ...decision,
+        requestId,
+        profileId,
+        scope,
+        coverage,
+        observedAt: new Date(now).toISOString(),
+        validUntil: new Date(until).toISOString(),
+      };
+      await runs.finish(requestId, result);
+      return reply(result);
+    } catch {
+      await runs.finish(requestId);
+      return reply(502);
+    }
+  } catch {
+    return reply(503);
+  }
+}
