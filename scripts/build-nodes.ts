@@ -3,7 +3,14 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
 
 await mkdir("artifacts", { recursive: true });
-for (const name of ["echo", "scheduled"]) {
+for (const name of [
+  "echo",
+  "scheduled",
+  "context",
+  "health",
+  "normalize",
+  "merge",
+]) {
   const result = await build({
     entryPoints: [`workflows/nodes/${name}.ts`],
     bundle: true,
@@ -14,7 +21,7 @@ for (const name of ["echo", "scheduled"]) {
     minify: true,
   });
   const file = result.outputFiles[0];
-  if (!file) throw Error("Missing echo bundle");
+  if (!file) throw Error(`Missing ${name} bundle`);
   const source = `${file.text}function main(input){return probe.main(input)}\n`;
 
   await writeFile(`artifacts/${name}.js`, source);

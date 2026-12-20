@@ -1,5 +1,5 @@
 {
-  "verified": true,
+  "verified": false,
   "checks": ["policy", "static", "unit", "nodes", "integration", "browser"],
   "echo": {
     "title": "Verify IDs",
@@ -39,7 +39,27 @@
   },
   "paths": {
     "callable": ["form", "echo", "output"],
-    "morning": ["schedule", "scheduled", "scheduledOutput"]
+    "morning": ["schedule", "scheduled", "scheduledOutput"],
+    "feeds": [
+      "form",
+      "context",
+      "fetch-a",
+      "fetch-b",
+      "health",
+      "availability",
+      "normalize",
+      "merge",
+      "feedOutput"
+    ],
+    "outage": [
+      "form",
+      "context",
+      "fetch-a",
+      "fetch-b",
+      "health",
+      "availability",
+      "unavailable"
+    ]
   },
   "scheduled": {
     "title": "Verify IDs",
@@ -48,5 +68,97 @@
     "output": ["caseId", "ids"],
     "fallback": "fail closed on invalid case",
     "sha256": "9d2d7f5c625c3a0456c4116a1e9ba72e2a98a1331ec3be72969ca848df83a8fd"
+  },
+  "verification": {
+    "callable": true,
+    "morning": true,
+    "feeds": false
+  },
+  "context": {
+    "title": "Bind case",
+    "type": "Custom Function",
+    "input": "caseId",
+    "output": [
+      "caseId",
+      "mode",
+      "policyVersion",
+      "profileId",
+      "referenceTime",
+      "urlA",
+      "urlB"
+    ],
+    "fallback": "stop before requests for unknown scenario",
+    "sha256": "09dce488cf4681986d41bb05a540a8bdc7dd6b8b8f3100c47d2be448a06513d2"
+  },
+  "fetch-a": {
+    "title": "Feed A",
+    "type": "API Request",
+    "input": "GET urlA",
+    "output": ["status_code", "body", "error_type"],
+    "fallback": "continue with error_type after one retry",
+    "timeoutSeconds": 5,
+    "retries": 1
+  },
+  "fetch-b": {
+    "title": "Feed B",
+    "type": "API Request",
+    "input": "GET urlB",
+    "output": ["status_code", "body", "error_type"],
+    "fallback": "continue with error_type after one retry",
+    "timeoutSeconds": 5,
+    "retries": 1
+  },
+  "health": {
+    "title": "Check feeds",
+    "type": "Custom Function",
+    "input": "statusA bodyA errorA statusB bodyB errorB",
+    "output": ["status", "batches", "feedErrors", "sources"],
+    "fallback": "isolate malformed envelopes and failed requests",
+    "sha256": "0f0f1625bf1c07df927ce0e2ebb2042fb82e2f180bb3ea1040a30a0f1474960f"
+  },
+  "availability": {
+    "title": "Any source?",
+    "type": "Switch",
+    "input": "status",
+    "output": ["available", "unavailable"],
+    "fallback": "return errors and suppress publication"
+  },
+  "normalize": {
+    "title": "Normalize",
+    "type": "Custom Function",
+    "input": "batches",
+    "output": ["rows"],
+    "fallback": "isolate invalid rows with field evidence",
+    "sha256": "96ebef99ca5cb03ae5d94cd6494d8c87ee9849f5ebd8a051a78db480ae1b1fc6"
+  },
+  "merge": {
+    "title": "Merge",
+    "type": "Custom Function",
+    "input": "rows",
+    "output": ["records", "merged", "inputCount", "distinctCount"],
+    "fallback": "hold unresolved material conflicts",
+    "sha256": "c76c7409e4251b8ebb46b21789a31e3e9d2e6eb196d96621a500ea54dc699165"
+  },
+  "feedOutput": {
+    "title": "Feed results",
+    "type": "end",
+    "input": "status sources feedErrors records merged inputCount distinctCount",
+    "output": [
+      "status",
+      "sources",
+      "feedErrors",
+      "records",
+      "merged",
+      "inputCount",
+      "distinctCount"
+    ],
+    "fallback": "no publication in feed tests"
+  },
+  "unavailable": {
+    "title": "No sources",
+    "type": "end",
+    "input": "status feedErrors",
+    "output": ["status", "feedErrors"],
+    "fallback": "stop before normalization"
   }
 }
