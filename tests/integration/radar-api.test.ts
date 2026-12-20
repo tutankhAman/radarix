@@ -138,7 +138,9 @@ test("scheduled calls bind the same clock, deduplicate a slot, and reject a diff
   const fn = mock();
   const path = "archive/morning";
   const input = {
-    slot: new Date(Math.floor(Date.now() / 60000) * 60000).toISOString(),
+    slot: new Date(
+      Math.floor((Date.now() - 12600000) / 86400000) * 86400000 + 12600000,
+    ).toISOString(),
     caseId: "morning-five",
     policyVersion: "synthetic-v1",
     profileId: "class-2027",

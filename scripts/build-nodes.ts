@@ -6,6 +6,8 @@ await mkdir("artifacts", { recursive: true });
 for (const name of [
   "echo",
   "scheduled",
+  "slot",
+  "receipt",
   "context",
   "retry",
   "health",
@@ -20,8 +22,9 @@ for (const name of [
   "output",
   "outageResult",
 ]) {
+  const folder = name === "slot" || name === "receipt" ? "scheduler" : "nodes";
   const result = await build({
-    entryPoints: [`workflows/nodes/${name}.ts`],
+    entryPoints: [`workflows/${folder}/${name}.ts`],
     bundle: true,
     write: false,
     format: "iife",

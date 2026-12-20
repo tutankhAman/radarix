@@ -15,7 +15,8 @@ export async function schedule(data: unknown) {
   const { slot, caseId, profileId, policyVersion } = entry.data;
   const time = Date.parse(slot);
   const age = Date.now() - time;
-  if (time % 60000 !== 0 || age < -60000 || age > 86400000) return null;
+  if (time % 86400000 !== 12600000 || age < -60000 || age > 86400000)
+    return null;
   const scheduledFor = new Date(time).toISOString();
   const fingerprint = JSON.stringify([
     "morning",

@@ -23,3 +23,36 @@ test("the native schedule needs no inputs and matches the form", () => {
     manifest.scheduled.sha256,
   );
 });
+
+test("Morning sends a stable daily slot and rejects a failed callback", () => {
+  function run(name: "slot" | "receipt", input: unknown) {
+    const code = readFileSync(`artifacts/${name}.js`, "utf8");
+    expect(createHash("sha256").update(code).digest("hex")).toBe(
+      manifest[name].sha256,
+    );
+    return runInNewContext(`${code}main(input)`, { input });
+  }
+  const { payload } = run("slot", {
+    scheduled_for: "2026-12-20T09:02:00+05:30",
+  });
+  expect(JSON.parse(payload)).toMatchObject({
+    caseId: "morning-five",
+    slot: "2026-12-20T03:30:00.000Z",
+  });
+  const expected = {
+    result: {
+      caseId: "morning-five",
+      runId: "run",
+      requestId: "request",
+      archiveStatus: "saved",
+    },
+  };
+  const body = JSON.stringify(expected);
+  expect(run("receipt", { body, status_code: 200 })).toEqual(expected);
+  expect(() => run("receipt", { body, status_code: 401 })).toThrow(
+    "callback unavailable",
+  );
+  expect(() => run("receipt", { body: "{}", status_code: 200 })).toThrow(
+    "Missing scheduled result",
+  );
+});

@@ -32,7 +32,7 @@
   },
   "paths": {
     "callable": ["form", "echo", "probeOutput"],
-    "morning": ["schedule", "scheduled", "scheduledOutput"],
+    "morning": ["schedule", "slot", "callRadar", "receipt", "morningResult"],
     "decisions": [
       "form",
       "context",
@@ -94,7 +94,7 @@
     "feeds": true,
     "outage": true,
     "decisions": true,
-    "radarApi": false,
+    "radarApi": true,
     "model": false
   },
   "context": {
@@ -303,5 +303,35 @@
     "input": "result",
     "output": ["result"],
     "fallback": "never publish failed decisions"
+  },
+  "slot": {
+    "title": "Morning slot",
+    "type": "Custom Function",
+    "input": "none",
+    "output": ["payload"],
+    "fallback": "use most recent 09:00 IST slot",
+    "sha256": "8f8a335ed92e511639876bad26faa0de51e84b58110736a5a5ba7b02ae80bec2"
+  },
+  "callRadar": {
+    "title": "Call Radar",
+    "type": "Web request",
+    "input": "PUT Morning slot.payload as JSON with custom Authorization header",
+    "output": ["body", "status_code"],
+    "fallback": "two retries at 500 ms"
+  },
+  "receipt": {
+    "title": "Read result",
+    "type": "Custom Function",
+    "input": "body status_code",
+    "output": ["result"],
+    "fallback": "stop on non-200 or missing IDs",
+    "sha256": "a4a33f7f8a540d141d230b5cc2b92c2f77387ac83d9560ee36f61b4fe7283157"
+  },
+  "morningResult": {
+    "title": "Morning result",
+    "type": "end",
+    "input": "result",
+    "output": ["result"],
+    "fallback": "preserve archiveStatus"
   }
 }
