@@ -26,7 +26,7 @@ import { Attribution, Results, summary } from "./Results";
 
 const select = `${field} cursor-pointer appearance-none bg-[url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%3E%3Cpath%20d='M3%206L8%2011L13%206'%20fill='none'%20stroke='%23006556'%20stroke-width='2'/%3E%3C/svg%3E")] bg-size-[16px] bg-position-[right_12px_center] bg-no-repeat pr-10 forced-colors:appearance-auto`;
 
-function Masthead({ lock }: { lock: (() => void) | null }) {
+function Masthead({ reset }: { reset: (() => void) | null }) {
   return (
     <header className="flex min-h-17 flex-wrap items-center gap-x-6 gap-y-1 border-b border-[#d7ded8] py-2">
       <div className="mr-auto flex items-center gap-2.5 text-[19px] font-bold tracking-[-0.04em]">
@@ -63,9 +63,9 @@ function Masthead({ lock }: { lock: (() => void) | null }) {
           Live discovery
         </a>
       </nav>
-      {lock && (
-        <button type="button" className={secondary} onClick={lock}>
-          Lock
+      {reset && (
+        <button type="button" className={secondary} onClick={reset}>
+          Reset
         </button>
       )}
     </header>
@@ -96,21 +96,16 @@ export function DiscoveryPage() {
   const [student, update] = useState(emptyProfile);
   const [profile, setProfile] = useState<Profile>("class-2027");
   const [scope, setScope] = useState<Scope>("india");
-  const [signedIn, setSignedIn] = useState(false);
   const [pending, setPending] = useState<Action | null>(null);
   const [retry, setRetry] = useState<Action | null>(null);
   const [error, setError] = useState("");
-  const password = useRef<HTMLInputElement>(null);
-  const token = useRef("");
   const active = useRef<AbortController | null>(null);
   const [last] = history;
   const result = view?.result;
-  const lock = useCallback(() => {
+  const reset = useCallback(() => {
     active.current?.abort();
     active.current = null;
-    token.current = "";
     update(emptyProfile);
-    setSignedIn(false);
     setPending(null);
     setRetry(null);
     setView(null);
@@ -118,13 +113,12 @@ export function DiscoveryPage() {
   }, []);
   useEffect(() => {
     function clear() {
-      token.current = "";
       update(emptyProfile);
       active.current?.abort();
       active.current = null;
     }
     function onShow(event: PageTransitionEvent) {
-      if (event.persisted) lock();
+      if (event.persisted) reset();
     }
     window.addEventListener("pagehide", clear);
     window.addEventListener("pageshow", onShow);
@@ -133,7 +127,7 @@ export function DiscoveryPage() {
       window.removeEventListener("pagehide", clear);
       window.removeEventListener("pageshow", onShow);
     };
-  }, [lock]);
+  }, [reset]);
   useEffect(() => {
     if (!result) return;
     const end = expires(result);
@@ -164,12 +158,6 @@ export function DiscoveryPage() {
   }
   async function run(action: Action) {
     if (active.current) return;
-    const credential = token.current || password.current?.value.trim();
-    if (!credential) {
-      password.current?.focus();
-      setError("Enter an operator token to continue.");
-      return;
-    }
     const controller = new AbortController();
     active.current = controller;
     setError("");
@@ -178,12 +166,9 @@ export function DiscoveryPage() {
     try {
       const data = await request(
         action,
-        credential,
         AbortSignal.any([controller.signal, AbortSignal.timeout(45000)]),
       );
       if (controller.signal.aborted) return;
-      token.current = credential;
-      setSignedIn(true);
       const comparison =
         action.kind === "discover" &&
         result &&
@@ -203,8 +188,7 @@ export function DiscoveryPage() {
       if (controller.signal.aborted) return;
       if (e instanceof SearchError) {
         if (e.status === 401) {
-          if (password.current) password.current.value = "";
-          lock();
+          reset();
         }
         if (e.status === 410 || e.status === 404) {
           const revoked =
@@ -261,7 +245,7 @@ export function DiscoveryPage() {
   }
   return (
     <main className="mx-auto min-h-dvh max-w-[1248px] px-4 pb-14 text-[#172724] tabular-nums wrap-anywhere sm:px-8 lg:px-12 [&_:focus-visible]:outline-3 [&_:focus-visible]:outline-offset-3 [&_:focus-visible]:outline-[#1958c7]">
-      <Masthead lock={signedIn ? lock : null} />
+      <Masthead reset={result ? reset : null} />
       <div
         className={
           result
@@ -298,19 +282,6 @@ export function DiscoveryPage() {
           onSubmit={submit}
           className="grid grid-cols-1 items-end gap-4 rounded-xl border border-[#d7ded8] bg-white p-5 text-sm font-semibold sm:grid-cols-2 lg:flex lg:p-6 [&_label]:min-w-0 [&_label]:flex-1"
         >
-          {!signedIn && (
-            <label>
-              Operator token
-              <input
-                className={field}
-                type="password"
-                ref={password}
-                placeholder="Enter token"
-                required
-                autoComplete="off"
-              />
-            </label>
-          )}
           <label>
             Graduation year
             <select
@@ -419,7 +390,6 @@ export function DiscoveryPage() {
           fitPanel={
             <Fit
               result={result}
-              credential={() => token.current}
               student={student}
               update={update}
               busy={!!pending}

@@ -2,7 +2,6 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import type { Discovery, Lead, Source } from "../../src/discovery/contracts";
 
-const token = "test-discovery-only";
 const path = "**/api/discovery/runs**";
 const stamp = new Date().toISOString();
 function lead(id: string, source: Source = "jobicy"): Lead {
@@ -56,7 +55,7 @@ function response(requestId: string, leads: Lead[]): Discovery {
 }
 async function visit(page: Page) {
   await page.goto("/discover");
-  await page.getByLabel("Operator token").fill(token, { timeout: 5000 });
+  await expect(page.getByLabel("Operator token")).toHaveCount(0);
 }
 async function discover(page: Page) {
   await page.getByRole("button", { name: "Discover", exact: true }).click();
@@ -88,7 +87,8 @@ test("intentional search, provider attribution, comparison and read-only history
   await page.route(path, (route) => {
     const request = route.request();
     methods.push(request.method());
-    expect(request.headers().authorization).toBe(`Bearer ${token}`);
+    expect(request.headers().authorization).toBeUndefined();
+    expect(request.headers()["x-sprout-access"]).toBe("demo");
     const session = request.headers()["x-sprout-session"] ?? "";
     expect(session).toMatch(/^[a-f0-9-]{36}$/);
     sessions.add(session);
@@ -170,15 +170,15 @@ test("intentional search, provider attribution, comparison and read-only history
     page.getByText("Same listings, same decisions for both classes."),
   ).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("Operator token")).toHaveValue("");
+  await expect(page.getByLabel("Operator token")).toHaveCount(0);
   const saved = await page.evaluate(() =>
     JSON.stringify([sessionStorage, localStorage]),
   );
-  expect(saved).not.toContain(token);
+  expect(saved).not.toContain("Bearer ");
   expect(saved).not.toContain("Software intern");
   expect(saved).toContain(latest);
   expect(methods).toEqual(["POST", "POST"]);
-  await page.getByLabel("Operator token").fill(token);
+  await expect(page.getByLabel("Operator token")).toHaveCount(0);
   await page.getByRole("button", { name: "Open last search" }).click();
   await expect(
     page.getByText("Software intern first", { exact: true }),
@@ -372,7 +372,7 @@ test("access denial, rate limiting and a disabled backend never auto-start a sea
   await visit(page);
   await discover(page);
   await expect(page.getByRole("alert")).toContainText("Access denied");
-  await page.getByLabel("Operator token").fill(token);
+  await expect(page.getByLabel("Operator token")).toHaveCount(0);
   await discover(page);
   await expect(page.getByRole("alert")).toContainText("Too many requests");
   await discover(page);

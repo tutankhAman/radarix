@@ -16,13 +16,15 @@ export function readHistory() {
   try {
     return z
       .array(z.uuid())
-      .parse(JSON.parse(sessionStorage.getItem("sprout.discovery") ?? "[]"));
+      .parse(
+        JSON.parse(sessionStorage.getItem("sprout.demo.discovery") ?? "[]"),
+      );
   } catch {
     return [];
   }
 }
 export function retain(ids: string[]) {
-  sessionStorage.setItem("sprout.discovery", JSON.stringify(ids));
+  sessionStorage.setItem("sprout.demo.discovery", JSON.stringify(ids));
 }
 export class SearchError extends Error {
   constructor(
@@ -34,7 +36,7 @@ export class SearchError extends Error {
 }
 const errors: Record<number, string> = {
   400: "Check the selected class and region, then start a new search.",
-  401: "Access denied. Enter a valid operator token.",
+  401: "Access denied. Demo access is unavailable.",
   404: "This search is unavailable in this session.",
   409: "The search is still running. Check the same request again shortly.",
   410: "Search expired. Select Discover to check current listings.",
@@ -44,7 +46,6 @@ const errors: Record<number, string> = {
 };
 export async function request(
   action: Action,
-  token: string,
   signal: AbortSignal,
 ): Promise<Discovery> {
   const open = action.kind === "open";
@@ -54,7 +55,7 @@ export async function request(
     method: open ? "GET" : "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
+      "X-Sprout-Access": "demo",
       "X-Sprout-Session": session(),
     },
     body: open ? null : JSON.stringify(action.query),

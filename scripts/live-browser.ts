@@ -24,10 +24,11 @@ for (const browserType of [chromium, webkit]) {
     await page.goto(`${origin}/probe`);
     if (new URL(page.url()).origin !== origin)
       throw Error("Unexpected preview origin");
-    await page.getByLabel("Access token").fill(token);
+    if (await page.locator('input[type="password"]').count())
+      throw Error("Unexpected token prompt");
     const response = page.waitForResponse(`${origin}/api/runs`);
     const start = performance.now();
-    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: /Run check/ }).click();
     const res = await response;
     const body = await res.text();
     if (body.includes(token) || body.includes("xpectrum_"))

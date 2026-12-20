@@ -65,7 +65,7 @@ export type Reply = z.infer<typeof envelope>;
 export class Problem extends Error {}
 export class AccessDenied extends Problem {}
 export function session() {
-  const key = "sprout.session";
+  const key = "sprout.demo.session";
   const saved = z.uuid().safeParse(sessionStorage.getItem(key));
   if (saved.success) return saved.data;
   const id = crypto.randomUUID();
@@ -117,11 +117,7 @@ function endpoint(task: Task) {
       };
   }
 }
-export async function call(
-  token: string,
-  task: Task,
-  report?: (state: Progress) => void,
-) {
+export async function call(task: Task, report?: (state: Progress) => void) {
   const { path, method, body } = endpoint(task);
   const response = await fetch(`/api/${path}`, {
     method,
@@ -130,7 +126,7 @@ export async function call(
         task.kind === "start" && report
           ? "application/x-ndjson"
           : "application/json",
-      Authorization: `Bearer ${token}`,
+      "X-Sprout-Access": "demo",
       "X-Sprout-Session": session(),
       "Content-Type": "application/json",
     },
@@ -140,9 +136,7 @@ export async function call(
     signal: AbortSignal.timeout(45000),
   });
   if (response.status === 401 || response.status === 403)
-    throw new AccessDenied(
-      "Access denied. Check your operator token and session.",
-    );
+    throw new AccessDenied("Access denied. Demo access is unavailable.");
   if (response.status === 409 && task.kind === "review")
     throw new Problem(
       "This record changed while you were reviewing it. Check History for the latest revision.",
@@ -193,7 +187,7 @@ export function list() {
   try {
     return z
       .array(entry)
-      .parse(JSON.parse(sessionStorage.getItem("sprout.runs") ?? "[]"));
+      .parse(JSON.parse(sessionStorage.getItem("sprout.demo.runs") ?? "[]"));
   } catch {
     return [];
   }
@@ -208,6 +202,6 @@ export function remember(run: Run, previous: Entry[]) {
     0,
     40,
   );
-  sessionStorage.setItem("sprout.runs", JSON.stringify(saved));
+  sessionStorage.setItem("sprout.demo.runs", JSON.stringify(saved));
   return saved;
 }

@@ -47,7 +47,7 @@ function ProfileEditor({
         filled
       </summary>
       <p className="mb-3 text-sm">
-        Optional. Stays in this tab until you lock or reload. Edits update your
+        Optional. Stays in this tab until you reset or reload. Edits update your
         shortlist for free.
       </p>
       <div className="grid gap-3 text-sm font-medium sm:grid-cols-2 [&_label]:min-w-0">
@@ -95,13 +95,11 @@ function ProfileEditor({
 
 export function Fit({
   result,
-  credential,
   student,
   update,
   busy,
 }: {
   result: Discovery;
-  credential: () => string;
   student: Student;
   update: (value: Student) => void;
   busy: boolean;
@@ -148,7 +146,7 @@ export function Fit({
         redirect: "error",
         cache: "no-store",
         headers: {
-          authorization: `Bearer ${credential()}`,
+          "X-Sprout-Access": "demo",
           "Content-Type": "application/json",
           "X-Sprout-Session": session(),
         },
