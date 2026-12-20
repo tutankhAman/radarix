@@ -549,6 +549,9 @@ test("description evidence distinguishes likely leads, conflicting requirements 
   await expect(row("rolling").locator("summary")).toContainText(
     "Source evidence · 2",
   );
+  await expect(
+    row("rolling").getByText("Graduation years listed · 2027"),
+  ).toBeVisible();
   await open("rolling");
   await expect(
     row("rolling").getByText("Graduating class of 2027.", { exact: true }),

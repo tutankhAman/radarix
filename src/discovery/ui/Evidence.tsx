@@ -48,7 +48,9 @@ function Findings({ findings }: { findings: DescriptionEvidence["findings"] }) {
             </dt>
             <dd className="min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <strong className="font-semibold">{finding.value}</strong>
+                {!finding.quote.startsWith(finding.value) && (
+                  <strong className="font-semibold">{finding.value}</strong>
+                )}
                 <span
                   className={
                     finding.strength === "unclear"
@@ -89,7 +91,7 @@ export function Evidence({ item }: { item: Lead }) {
     ...new Map(
       details.findings.map((finding) => [JSON.stringify(finding), finding]),
     ).values(),
-  ];
+  ].sort((a, b) => fields.indexOf(a.field) - fields.indexOf(b.field));
   return (
     <div className="mt-3 text-[15px]">
       {details.conflict && (
@@ -110,6 +112,13 @@ export function Evidence({ item }: { item: Lead }) {
         <details className="rounded-lg open:border open:border-[#d7ded8] open:bg-white open:px-4">
           <summary className="min-h-11 cursor-pointer py-3 font-semibold text-[#006556] hover:underline">
             Source evidence · {findings.length}
+            {item.cohorts?.length &&
+            details.state === "read" &&
+            !details.conflict ? (
+              <span className="block text-sm font-medium text-[#50625c]">
+                Graduation years listed · {item.cohorts.join(", ")}
+              </span>
+            ) : null}
             <span className="sr-only"> for {item.title}</span>
           </summary>
           <Findings findings={findings} />
