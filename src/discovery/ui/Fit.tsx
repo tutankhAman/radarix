@@ -220,7 +220,7 @@ export function Fit({
       </summary>
       <p className="text-sm">
         Choose one description for Xpectrum and Meta Muse Ember to read. Each
-        new check uses credits. Himalayas stays on standard screening.
+        new check uses credits. Other sources use standard screening.
       </p>
       <ProfileEditor student={student} update={update} />
       {selected && data?.ready && (

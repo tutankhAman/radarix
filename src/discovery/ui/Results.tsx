@@ -17,6 +17,9 @@ import { orderLeads } from "./preferences";
 const providers = {
   jobicy: { name: "Jobicy", url: "https://jobicy.com/" },
   himalayas: { name: "Himalayas", url: "https://himalayas.app/" },
+  greenhouse: { name: "Greenhouse", url: "https://www.greenhouse.com/" },
+  ashby: { name: "Ashby", url: "https://www.ashbyhq.com/" },
+  lever: { name: "Lever", url: "https://www.lever.co/" },
 };
 const statusText: Record<Coverage["status"], string> = {
   ok: "Available",
@@ -70,8 +73,10 @@ function Provider({ source }: { source: Source }) {
 export function Attribution() {
   return (
     <div className="flex flex-wrap items-center gap-x-2 text-sm text-[#50625c]">
-      Listings provided by <Provider source="jobicy" /> and{" "}
-      <Provider source="himalayas" />
+      Listings provided by{" "}
+      {sources.map((source) => (
+        <Provider key={source} source={source} />
+      ))}
     </div>
   );
 }
@@ -138,6 +143,12 @@ function CoveragePanel({ result }: { result: Discovery }) {
             ) : (
               <p>Checked {local(c.checkedAt)}</p>
             )}
+            {!!c.missingBoards && (
+              <p>
+                {c.missingBoards} employer boards unavailable or awaiting
+                refresh.
+              </p>
+            )}
             {c.pagesRead !== undefined && (
               <p>
                 {c.pagesRead} {c.pagesRead === 1 ? "page" : "pages"} checked
@@ -153,7 +164,7 @@ function CoveragePanel({ result }: { result: Discovery }) {
               </p>
             )}
             {c.pageFailure && (
-              <p>Second page {c.pageFailure}. Earlier results are shown.</p>
+              <p>Later page {c.pageFailure}. Earlier results are shown.</p>
             )}
             {c.internshipFailure && (
               <p>
@@ -263,7 +274,11 @@ function LeadRow({
       </p>
       <p className="mt-2 text-sm text-[#50625c]">
         {providers[item.source].name} ·{" "}
-        {item.source === "jobicy" ? "Published" : "Updated"}{" "}
+        {item.source === "himalayas" || item.source === "greenhouse"
+          ? "Updated"
+          : item.source === "lever"
+            ? "Created"
+            : "Published"}{" "}
         {local(item.publishedAt)}
       </p>
       <div className="mt-3 rounded-xl bg-[#f6f8f7] px-4 py-3 text-sm">
@@ -312,7 +327,7 @@ function LeadRow({
 }
 
 export function summary(result: Discovery) {
-  if (result.status === "unavailable") return "Both providers unavailable";
+  if (result.status === "unavailable") return "All providers unavailable";
   if (!result.leads.length) return "No listings returned";
   const count = result.leads.filter(
     (item) => item.action === "confirmed",
@@ -453,7 +468,7 @@ export function Results({
             </details>
           ) : (
             <p className="mt-4">
-              We couldn’t check either provider. Try a new search later.
+              We couldn’t check any provider. Try a new search later.
             </p>
           )}
           {fitPanel}

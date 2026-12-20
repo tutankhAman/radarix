@@ -19,6 +19,42 @@ function cutoff(row: Listing) {
     return Date.parse(row.details.date) + 36 * 3600000;
   return row.deadline ? Date.parse(row.deadline) : 0;
 }
+// This only selects the sample. Xpectrum still decides eligibility and rank.
+function sample(listings: Listing[], take: number, year: number, now: number) {
+  if (listings.length <= take) return listings;
+  return listings
+    .map((row) => {
+      const details = row.details;
+      const reliable =
+        details?.state === "read" &&
+        !details.conflict &&
+        details.closing !== "conflict";
+      const cohort = reliable && (details.open || row.cohorts?.includes(year));
+      const end = reliable ? cutoff(row) : 0;
+      const blocked =
+        row.region === "no" ||
+        (reliable && !!row.cohorts?.length && !cohort) ||
+        (end !== 0 && end <= now);
+      return {
+        row,
+        blocked,
+        region: row.region === "yes",
+        cohort: !!cohort,
+        upcoming: end > now,
+        internship: row.role === "internship",
+      };
+    })
+    .sort(
+      (a, b) =>
+        Number(a.blocked) - Number(b.blocked) ||
+        Number(b.region) - Number(a.region) ||
+        Number(b.cohort) - Number(a.cohort) ||
+        Number(b.upcoming) - Number(a.upcoming) ||
+        Number(b.internship) - Number(a.internship),
+    )
+    .slice(0, take)
+    .map(({ row }) => row);
+}
 const launch = z.strictObject({
   requestId: z.uuid(),
   profileId: z.enum(cohorts),
@@ -149,12 +185,24 @@ export async function discovery(req: Request, env: Env, path: string) {
           return reply(410);
         }
         rows = [];
-        coverage = batches.map(({ listings, ...meta }, index) => {
-          // Reserve 40 places per board and lend any unused places to the other board.
-          const other = batches[1 - index]?.listings.length ?? 0;
-          const take = 80 - Math.min(40, other);
-          rows.push(...listings.slice(0, take));
-          return { ...meta, omitted: Math.max(0, listings.length - take) };
+        // Allocate one slot per active board per round.
+        const year = Number(profileId.slice(-4));
+        let remaining = 80;
+        const allocations = batches.map((batch) => ({ batch, take: 0 }));
+        while (remaining > 0) {
+          const active = allocations.filter(
+            ({ batch, take }) => take < batch.listings.length,
+          );
+          if (!active.length) break;
+          for (const board of active) {
+            board.take++;
+            if (--remaining === 0) break;
+          }
+        }
+        coverage = allocations.map(({ batch, take }) => {
+          const { listings, ...meta } = batch;
+          rows.push(...sample(listings, take, year, now));
+          return { ...meta, omitted: listings.length - take };
         });
         until = Math.min(
           ...batches.map((b) =>

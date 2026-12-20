@@ -459,7 +459,7 @@ function SearchPage({ account }: { account: Account }) {
             {[
               {
                 Icon: Radar,
-                title: "Search both boards",
+                title: "Search job boards",
                 text: "Choose India or worldwide remote. Discover starts a new search. Reopen a saved one from this tab for free.",
                 color: "bg-[#e0f5ee]",
               },
@@ -507,7 +507,7 @@ function SearchPage({ account }: { account: Account }) {
               ? "Opening saved search…"
               : pending.query.snapshotId
                 ? "Comparing the same listings…"
-                : "Checking both providers…"
+                : "Checking providers…"
             : result
               ? summary(result)
               : ""}

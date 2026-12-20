@@ -92,7 +92,7 @@ Use the [rehearsal guide](docs/demo.md) for live verification, failure recovery 
 
 ## Separate experiments outside the hackathon demo
 
-**[Live discovery](https://sprout-radar-probe.tutankhaman.workers.dev/discover)** is a separate manual search. Choose India or worldwide remote and select **Discover**. Jobicy and Himalayas supply real postings. Open **Source evidence** to inspect graduation years, requirements and application dates from the board description. Xpectrum ranks confirmed matches and lists what you still need to check for other leads. See [sources, limits and private workflow setup](docs/discovery.md).
+**[Live discovery](https://sprout-radar-probe.tutankhaman.workers.dev/discover)** is a separate manual search. Choose India or worldwide remote and select **Discover**. Live sources include Jobicy, Himalayas and selected employer boards on Greenhouse, Ashby and Lever. Open **Source evidence** to inspect graduation years, requirements and application dates from the board description. Xpectrum ranks confirmed matches and lists what you still need to check for other leads. See [sources, limits and private workflow setup](docs/discovery.md).
 
 **[AI profile fit](docs/fit.md)** lets you choose a Jobicy role for an on-demand check through Xpectrum and Meta Muse Ember. Expand **AI evidence** to see the wording behind each match. Profile edits and saved checks are free.
 

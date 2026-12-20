@@ -44,7 +44,10 @@ function encode(
     ...(legacy ? {} : { v: 2, profileBit: year === 2027 ? 1 : 2 }),
     now,
     health: coverage.flatMap((c) =>
-      c.internshipFailure || c.pageFailure || c.refreshFailure
+      c.internshipFailure ||
+      c.pageFailure ||
+      c.refreshFailure ||
+      (c.missingBoards && c.pagesRead)
         ? [true, false]
         : [c.status === "ok" || c.status === "empty"],
     ),
