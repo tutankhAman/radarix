@@ -51,6 +51,8 @@ Set Call Radar to PUT the raw JSON from Morning slot.payload to the protected Wo
 
 The editor invocation saved morning-five in 4.885 seconds. The native trigger scheduled for 06:15 UTC fired at 06:15:18.293 UTC and completed all five steps in 0.97 seconds. It returned the saved result. D1 contained one morning request and one run for the 03:30 UTC slot. The records matched both direct browser runs. The test time was restored to 09:00 Asia/Kolkata, exactly on time with catch-up off.
 
+After testing, recurrence was suspended by publishing a manual form start. The verified schedule remains in Morning version history as **Daily 09:00 IST**. Restore that version and publish only when authorized to resume recurring execution.
+
 ## Reviewing a correction
 
 Apply the two D1 migrations in order. The Worker requires DB, LIMIT, PROBE_TOKEN, ARCHIVE_SECRET, RADAR_API_KEY and SCHEDULE_TOKEN. The original probe also uses XPECTRUM_API_KEY. Keep all credentials in Worker secrets and out of client bundles.
@@ -64,8 +66,8 @@ Both live desktop Chromium and mobile WebKit completed two POSTs and three GETs 
 The protected preview received a sealed synthetic five-row save, an identical retry and a GET per iteration. Each of two passes used one warm-up and 20 measured iterations. Each response preserved the run ID and decision records. D1 counted 42 benchmark runs across the two passes, including warm-ups. The second pass used Worker ff838589. Its p95 values in milliseconds were as follows.
 
 | Operation | Round trip | Worker time in D1 store | Remaining network and processing |
-| --- | ---: | ---: | ---: |
-| Save | 317 | 162 | 157 |
-| Read | 303 | 162 | 152 |
+| --------- | ---------: | ----------------------: | -------------------------------: |
+| Save      |        317 |                     162 |                              157 |
+| Read      |        303 |                     162 |                              152 |
 
 Each column is an independent percentile. Server-Timing measures the store call including D1 transport. Remaining time includes request handling and network overhead. These timings exclude Xpectrum execution.
