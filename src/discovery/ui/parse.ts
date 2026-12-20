@@ -67,6 +67,7 @@ const coverage = z.object({
   expiring: count.default(0),
   omitted: count.default(0),
   pagesRead: count.max(4).optional(),
+  refreshFailure: z.enum(["failed", "throttled"]).optional(),
   pageFailure: z.enum(["throttled", "failed", "rejected"]).optional(),
   internshipFailure: z.enum(["throttled", "failed", "rejected"]).optional(),
   overlaps: count.default(0),

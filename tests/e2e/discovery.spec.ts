@@ -646,3 +646,28 @@ test("reject invalid evidence instead of exposing unsupported decisions", async 
   }
   expect(index).toBe(invalidRows.length);
 });
+test("a failed refresh identifies cached listings separately from pagination", async ({
+  page,
+}) => {
+  await page.route(path, (route) => {
+    const result = response(route.request().postDataJSON().requestId, [
+      lead("cached"),
+    ]);
+    result.status = "partial";
+    result.coverage = result.coverage.map((c) =>
+      c.source === "jobicy"
+        ? { ...c, refreshFailure: "failed", pagesRead: 0 }
+        : c,
+    );
+    return route.fulfill({ json: { result } });
+  });
+  await visit(page);
+  await discover(page);
+  await expect(
+    page.getByText("Cached listings", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Refresh failed. Showing earlier listings/),
+  ).toBeVisible();
+  await expect(page.getByText(/Second page failed/)).toHaveCount(0);
+});

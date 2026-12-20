@@ -100,7 +100,8 @@ WHERE discovery_sources.until_ms<=? OR (
     if (freshness(previous) > Date.now() + refreshMargin) {
       batch = {
         ...previous,
-        pageFailure: batch.status,
+        refreshFailure: batch.status,
+        pagesRead: 0,
         retryAfter: batch.retryAfter,
       };
     }

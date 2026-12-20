@@ -27,6 +27,7 @@ export type Coverage = {
   truncated: boolean;
   pagesRead?: number | undefined;
   omitted?: number;
+  refreshFailure?: "failed" | "throttled" | undefined;
   pageFailure?: "throttled" | "failed" | "rejected" | undefined;
   rejected: number;
   expired?: number;
@@ -62,6 +63,7 @@ export function completeCoverage(c: Coverage) {
   return (
     !c.internshipFailure &&
     !c.pageFailure &&
+    !c.refreshFailure &&
     (c.status === "ok" || c.status === "empty")
   );
 }

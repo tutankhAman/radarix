@@ -487,6 +487,11 @@ test("an unavailable upgrade retains usable legacy rows without trusting their e
     result: Discovery;
   };
   expect(result.leads[0]?.details?.state).toBe("missing");
+  expect(result.coverage[0]).toMatchObject({
+    refreshFailure: "failed",
+    pagesRead: 0,
+  });
+  expect(result.coverage[0]?.pageFailure).toBeUndefined();
   expect(result.status).toBe("partial");
 });
 test("skip paid dispatch if the employer cutoff will expire during the call", async () => {

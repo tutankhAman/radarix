@@ -117,7 +117,7 @@ function CoveragePanel({ result }: { result: Discovery }) {
                   ok ? "text-[#006556]" : "font-semibold text-[#a1282c]"
                 }
               >
-                {statusText[c.status]}
+                {c.refreshFailure ? "Cached listings" : statusText[c.status]}
               </span>
             </div>
             <p>Checked {local(c.checkedAt)}</p>
@@ -128,6 +128,12 @@ function CoveragePanel({ result }: { result: Discovery }) {
             )}
             {Boolean(c.omitted) && (
               <p>{c.omitted} outside the 80-listing limit</p>
+            )}
+            {c.refreshFailure && (
+              <p>
+                Refresh {c.refreshFailure}. Showing earlier listings without
+                description evidence.
+              </p>
             )}
             {c.pageFailure && (
               <p>Second page {c.pageFailure}. Earlier results are shown.</p>
