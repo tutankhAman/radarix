@@ -1,4 +1,5 @@
 import { A, B } from "../../../../fixtures/morning-five";
+import { multiple } from "../../../../fixtures/multiple-match";
 import { scenario } from "../../../contracts/feed";
 
 export function feedResponse(path: string, method: string) {
@@ -18,8 +19,18 @@ export function feedResponse(path: string, method: string) {
       { error: "Synthetic outage", feed },
       { status: 503, headers },
     );
-  const empty = id === "empty";
-  const data =
-    feed === "A" ? (empty ? { jobs: [] } : A) : empty ? { listings: [] } : B;
+  const jobs =
+    id === "empty" || id === "missing-eligibility"
+      ? []
+      : id === "multiple-match"
+        ? multiple
+        : A.jobs;
+  const listings =
+    id === "empty" || id === "multiple-match"
+      ? []
+      : id === "missing-eligibility"
+        ? B.listings.filter((row) => row.key === "B-202")
+        : B.listings;
+  const data = feed === "A" ? { jobs } : { listings };
   return Response.json(data, { headers });
 }

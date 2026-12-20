@@ -1,4 +1,5 @@
 import { scenario } from "../../src/contracts/feed";
+import { policy } from "./policy";
 export function main(input: { caseId: unknown }) {
   const caseId = scenario(input.caseId);
   if (!caseId) throw Error("Unknown synthetic scenario");
@@ -6,9 +7,9 @@ export function main(input: { caseId: unknown }) {
   return {
     caseId,
     mode: "demo",
-    policyVersion: "synthetic-v1",
-    profileId: "class-2027",
-    referenceTime: "2026-12-18T09:00:00+05:30",
+    policyVersion: policy.version,
+    profileId: caseId === "class-2028" ? "class-2028" : "class-2027",
+    referenceTime: policy.referenceTime,
     urlA: `${root}/A`,
     urlB: `${root}/B`,
   };

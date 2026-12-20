@@ -32,3 +32,14 @@ test("only the requested outage is simulated", async () => {
     expect((await get(path)).status).toBe(404);
   expect((await get("morning-five/A", "POST")).status).toBe(405);
 });
+test("additional synthetic packs are isolated from the original five", async () => {
+  expect(await (await get("multiple-match/A")).json()).toMatchObject({
+    jobs: [{ id: "A-104" }, { id: "A-105" }, { id: "A-106" }],
+  });
+  expect(await (await get("missing-eligibility/B")).json()).toMatchObject({
+    listings: [{ key: "B-202", eligible: null }],
+  });
+  expect(await (await get("class-2028/A")).text()).toBe(
+    await (await get("morning-five/A")).text(),
+  );
+});

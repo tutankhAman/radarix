@@ -1,5 +1,5 @@
 {
-  "verified": true,
+  "verified": false,
   "checks": ["policy", "static", "unit", "nodes", "integration", "browser"],
   "echo": {
     "title": "Verify IDs",
@@ -72,8 +72,8 @@
   "verification": {
     "callable": true,
     "morning": true,
-    "feeds": true,
-    "outage": true
+    "feeds": false,
+    "outage": false
   },
   "context": {
     "title": "Bind case",
@@ -89,7 +89,7 @@
       "urlB"
     ],
     "fallback": "stop before requests for unknown scenario",
-    "sha256": "da4210bbf567d59944d698f481e10fa28531df52fbe30a8cf69ebbdba35b505f"
+    "sha256": "eac4e9f4ab63bf14ec4986e350fec8e2f31f1a3feaa2d76a8a51392153a456c6"
   },
   "fetch-a": {
     "title": "Feed A",
@@ -117,7 +117,7 @@
     "input": "statusA bodyA statusB bodyB",
     "output": ["status", "batches", "feedErrors", "sources"],
     "fallback": "isolate malformed envelopes and failed requests",
-    "sha256": "f67081365566adaa7f75a09ec7e96a6c0f377c7135c260b35f3e5ac5de40027d"
+    "sha256": "90e165197b2faf940d099bd83253f67795cb26de829e7c41ee1bb2760febf794"
   },
   "availability": {
     "title": "Any source",
@@ -132,7 +132,7 @@
     "input": "batches",
     "output": ["rows"],
     "fallback": "isolate invalid rows with field evidence",
-    "sha256": "0ecf8163290bc0bf4d956f4914723b48d6774b878d10cb1abd02ab393b664c19"
+    "sha256": "71d0033f3d2989fb7b153a2129057b49d1bcb2c0a0bd59c7cbfcea9fe375496b"
   },
   "merge": {
     "title": "Merge",
