@@ -3,7 +3,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, edited, ready_for_review]
   push:
-    branches: [main, radarix/context-war, refactor/context-war-cleanup]
+    branches: [main, radarix/context-war, refactor/repository-cleanup-and-optmisations]
   merge_group:
 permissions:
   contents: read
