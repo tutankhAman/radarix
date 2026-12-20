@@ -68,3 +68,16 @@ test("unknown experience is distinct from zero and changing stage changes overla
   });
   expect(match("3", "graduate").blocker).toBe(true);
 });
+test.each([
+  ["0 to 2", "2"],
+  ["1.5", "5"],
+  ["1–3", "3"],
+])(
+  "do not infer an experience minimum from the final digit of %s",
+  (raw, value) => {
+    const quote = `Need ${raw} years of experience.`;
+    expect(() =>
+      verify({ facts: [{ ...fact, value, quote }] }, quote, false),
+    ).toThrow();
+  },
+);

@@ -75,7 +75,10 @@ function signal(f: Fact, profile: Student, year: Profile): Signal {
         /up to|less than|more than|at most|maximum|under /i.test(f.quote)
       )
         return "Check";
-      const [lo, hi] = value.replace("+", "").split(/[-–]/).map(Number);
+      const [lo, hi] = value
+        .replace("+", "")
+        .split(/[-–]|to/i)
+        .map(Number);
       return compare(
         Number(profile.years) >= (lo ?? Infinity) &&
           (hi === undefined || Number(profile.years) <= hi),

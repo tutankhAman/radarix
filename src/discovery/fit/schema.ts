@@ -34,7 +34,7 @@ const fact = z
   .refine(
     (f) =>
       f.kind !== "experience" ||
-      /\b(\d{1,2}(?:\s*[-–]\s*\d{1,2}|\+)?)\s*(?:yrs?|years?)\b/i.exec(
+      /^[^\d]*(\d{1,2}(?:\s*(?:[-–]|to)\s*\d{1,2}|\+)?)\s*(?:yrs?|years?)\b/i.exec(
         f.quote,
       )?.[1] === f.value,
   )
@@ -48,5 +48,8 @@ export function verify(raw: unknown, text: string, partial: boolean): Report {
   const { facts } = extraction.parse(obj);
   if (facts.some((f) => !text.includes(f.quote)))
     throw Error("Unsupported evidence");
-  return { facts, partial: partial || facts.length === 10 };
+  const unique = [
+    ...new Map(facts.map((f) => [JSON.stringify(f), f])).values(),
+  ];
+  return { facts: unique, partial: partial || facts.length === 10 };
 }
