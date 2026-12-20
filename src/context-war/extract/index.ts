@@ -1,4 +1,4 @@
-import type { Extracted, Packet } from "../types";
+import type { Extracted, Packet, RecordInfo } from "../types";
 
 import { parse } from "./attributes";
 
@@ -21,14 +21,22 @@ export function extract(packet: Packet): Extracted {
     text,
     ...references(text, id, ids),
   }));
-  // Resolve links without assuming that records arrive in chronological order.
-  const roles = new Map(
-    input.map(({ id, body }) => [id, identify(body, target)]),
-  );
-  const records = input.map(({ id, text, body, supersedes }) => {
-    const source = supersedes
-      .map((ref) => roles.get(ref))
-      .find((kind) => kind && kind !== "other");
+  // Memoize source resolution so a link can point forward, backward or
+  // through another correction. A cycle alone cannot establish authority.
+  const nodes = new Map(input.map((node) => [node.id, node]));
+  const cache = new Map<string, RecordInfo>();
+  const visiting = new Set<string>();
+  function resolve(node: (typeof input)[number]): RecordInfo {
+    const { id, text, body, supersedes } = node;
+    const known = cache.get(id);
+    if (known) return known;
+    visiting.add(id);
+    const parents = supersedes.flatMap((ref) => {
+      const parent = nodes.get(ref);
+      return parent && !visiting.has(ref) ? [resolve(parent)] : [];
+    });
+    visiting.delete(id);
+    const source = parents.find((r) => r.kind !== "other")?.kind;
     const linked = !source
       ? undefined
       : source === "official" || source === "correction"
@@ -46,8 +54,7 @@ export function extract(packet: Packet): Extracted {
       !data.facts.length &&
       supersedes.length === 1
     ) {
-      const prior = input.find((r) => r.id === supersedes[0]);
-      const original = prior && parse(prior.body, false).facts;
+      const original = parents[0]?.facts;
       // Only inherit a field when there is exactly one possible referent.
       const key = original?.length === 1 ? original[0]?.key : undefined;
       const value = body.match(
@@ -60,7 +67,7 @@ export function extract(packet: Packet): Extracted {
       )
         data.facts.push({ key, value: Number(value) });
     }
-    return {
+    const result: RecordInfo = {
       id,
       kind,
       ...data,
@@ -69,6 +76,8 @@ export function extract(packet: Packet): Extracted {
       quote: text,
       reason: reasons[kind],
     };
-  });
-  return { packet, records };
+    cache.set(id, result);
+    return result;
+  }
+  return { packet, records: input.map(resolve) };
 }
