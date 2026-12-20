@@ -79,7 +79,8 @@ WHERE discovery_sources.until_ms<=?`)
   const delay =
     Math.min(batch.retryAfter ?? 0, Number.MAX_SAFE_INTEGER / 2000) * 1000;
   const ttl =
-    batch.status === "ok" || batch.status === "empty"
+    !batch.internshipFailure &&
+    (batch.status === "ok" || batch.status === "empty")
       ? freshness(batch) - refreshMargin
       : Date.now() + 60000;
   const until = Math.max(ttl, Date.now() + delay);

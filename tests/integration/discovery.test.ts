@@ -232,3 +232,17 @@ test("preserve useful rows while marking a missing internship query partial", as
     result: { status: "partial", leads: [{ id: "jobicy:1" }] },
   });
 });
+test("incomplete coverage retries after provider backoff", async () => {
+  source.mockResolvedValueOnce({
+    ...batch(),
+    internshipFailure: "throttled",
+    retryAfter: 85,
+  });
+  expect((await call(query())).status).toBe(200);
+  const row = await db
+    .prepare("SELECT until_ms FROM discovery_sources WHERE source='jobicy'")
+    .first<{ until_ms: number }>();
+  const delay = (row?.until_ms ?? 0) - Date.now();
+  expect(delay).toBeGreaterThan(80000);
+  expect(delay).toBeLessThanOrEqual(85000);
+});

@@ -259,3 +259,11 @@ test("full Jobicy pages are bounded even without pagination metadata", async () 
   pages({ jobs: Array(20).fill(job) }, { jobs: [] });
   expect((await fetchSource("jobicy", "india", signal)).truncated).toBe(true);
 });
+test("an empty early-career page still counts when internships fail", async () => {
+  pages({ jobs: [] }, new Response(null, { status: 503 }));
+  expect(await fetchSource("jobicy", "india", signal)).toMatchObject({
+    status: "empty",
+    internshipFailure: "failed",
+    listings: [],
+  });
+});

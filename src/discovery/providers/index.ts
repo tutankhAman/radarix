@@ -77,7 +77,8 @@ export async function fetchSource(
   const limit = AbortSignal.any([signal, AbortSignal.timeout(7000)]);
   const normalize = source === "jobicy" ? jobicy : himalayas;
   const unique = new Map<string, Listing | null>();
-  let truncated = false,
+  let completed = 0,
+    truncated = false,
     overlaps = 0,
     rejected = 0;
   function finish(
@@ -86,13 +87,14 @@ export async function fetchSource(
   ): Batch {
     const listings = Array.from(unique.values()).filter((row) => row !== null);
     const missing =
-      listings.length &&
+      completed > 0 &&
+      (listings.length > 0 || rejected === 0) &&
       (status === "failed" || status === "throttled" || status === "rejected")
         ? { internshipFailure: status }
         : {};
-    if (listings.length) {
+    if (listings.length || "internshipFailure" in missing) {
       truncated ||= status !== "ok";
-      status = "ok";
+      status = listings.length ? "ok" : "empty";
     } else if (status === "ok") status = rejected ? "rejected" : "empty";
     return {
       source,
@@ -144,6 +146,7 @@ export async function fetchSource(
           unique.set(row.id, null);
         } else overlaps++;
       }
+      completed++;
     }
     return finish("ok");
   } catch {
