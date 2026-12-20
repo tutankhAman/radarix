@@ -4,7 +4,7 @@
 
 Built for the [Klymb.ai](https://klymb.ai) Vibe Code Hackathon.
 
-[check deployed version](https://radarix-context-war.tutankhaman.workers.dev/api/version) · [ai usage log](PROMPTS.md)
+[**open radarix**](https://radarix.aamn.dev/) · [check deployed version](https://radarix.aamn.dev/api/version) · [ai usage log](PROMPTS.md)
 
 does a student qualify for a campus placement drive? radarix reads all 30 records and returns a decision with the smallest set of supporting records it can find, up to five.
 
@@ -38,7 +38,7 @@ the dashboard accepts files up to 100 mib each, including scans and photos. when
 send one json packet per request to `/api/context-war` using post. no sign-in is required. this shortened example uses five records.
 
 ```sh
-curl https://radarix-context-war.tutankhaman.workers.dev/api/context-war --json @- <<'json'
+curl https://radarix.aamn.dev/api/context-war --json @- <<'json'
 {
   "case_id": "cw-001",
   "question": "does asha qualify for the nexa drive?",
@@ -111,7 +111,7 @@ use bun 1.4.4 and node.js. check out the deployed revision before running the te
 ```sh
 git clone https://github.com/tutankhaman/sprout.git
 cd sprout
-git checkout cc048a89a7e5b03c912e365614cdc33cff57ed9a
+git checkout 8223f9d8dd835bb59e42ad7d18c38400643de4ff
 bun install --frozen-lockfile
 bun run cw:test
 bun run cw:score
