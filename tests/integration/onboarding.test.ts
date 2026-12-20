@@ -71,3 +71,16 @@ test("broken or stale preferences are discarded", () => {
   ])
     expect(parseSaved(raw)).toBeNull();
 });
+test("partial campus runs preserve authoritative community copies when the official source is unavailable", () => {
+  const ids = campusIds({
+    caseId: "multiple-match",
+    status: "partial",
+    shortlist: Array.from({ length: 6 }, (_, index) => ({
+      sourceId: `B-${217 + index}`,
+    })),
+  });
+  expect(ids).toHaveLength(6);
+  expect(
+    rank(sample, ids).filter((r) => r.job.source === "Campus"),
+  ).toHaveLength(6);
+});

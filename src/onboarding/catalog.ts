@@ -232,6 +232,7 @@ const campusRoles: Record<Role, string[]> = {
 const campus: Job[] = [
   ...campusJobs.map((j) => ({
     id: j.id,
+    roleKey: j.id,
     title: j.title,
     host: j.organization,
     kind: j.kind,
@@ -241,6 +242,11 @@ const campus: Job[] = [
   })),
   ...campusListings.map((j) => ({
     id: j.key,
+    roleKey:
+      "posting" in j
+        ? (campusJobs.find((a) => "role" in a && a.role === j.posting)?.id ??
+          j.key)
+        : j.key,
     title: j.name,
     host: j.host,
     kind: j.category,
@@ -249,7 +255,7 @@ const campus: Job[] = [
     deadline: j.applyBy,
   })),
 ].flatMap((j) => {
-  const role = roles.find((r) => campusRoles[r].includes(j.id));
+  const role = roles.find((r) => campusRoles[r].includes(j.roleKey));
   const kind = kinds.find((k) => k.toLowerCase() === j.kind.toLowerCase());
   if (!role || !kind || !j.years || !j.deadline) return [];
   return [
