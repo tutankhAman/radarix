@@ -225,6 +225,7 @@ function Review({
 }
 
 export function Archive() {
+  const [scenario, selectScenario] = useState<string>("morning-five");
   const judging = location.pathname === "/judge";
   const [entries, setEntries] = useState(list);
   const [reply, setReply] = useState<Reply | null>(null);
@@ -527,6 +528,8 @@ export function Archive() {
                   run ? `${selectStyle} sm:mt-0 sm:w-auto` : selectStyle
                 }
                 name="scenario"
+                value={scenario}
+                onChange={(event) => selectScenario(event.target.value)}
               >
                 {scenarios.map((id) => (
                   <option key={id} value={id}>

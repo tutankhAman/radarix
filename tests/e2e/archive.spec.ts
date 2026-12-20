@@ -357,6 +357,9 @@ test("the judge scenario wins over an unrelated saved campus run", async ({
   await expect(
     page.getByRole("button", { name: "Open saved run" }),
   ).toHaveCount(0);
+  await page.getByLabel("Next scenario").selectOption("multiple-match");
   await page.getByRole("button", { name: "History" }).click();
   await expect(page.getByText(/32 shortlisted/)).toBeVisible();
+  await page.getByRole("button", { name: "Briefing" }).click();
+  await expect(page.getByLabel("Next scenario")).toHaveValue("multiple-match");
 });
