@@ -34,11 +34,23 @@ function assess(
       .filter((f) => f.key === key)
       .map((f) => ({ id: r.id, value: f.value })),
   );
-  const rule = [
-    label,
-    op,
-    Array.isArray(value) ? value.join(", ") : value,
-  ].join(" ");
+  const comparison = {
+    ">=": "at least",
+    ">": "more than",
+    "<=": "at most",
+    "<": "less than",
+    "=": "exactly",
+    in: "one of",
+    not_in: "outside",
+  };
+  const target = Array.isArray(value) ? value.join(", ") : value;
+  const unit = ["percentage", "tenth", "twelfth", "attendance"].includes(key)
+    ? "%"
+    : "";
+  const rule =
+    op === "=" && typeof value === "string"
+      ? value
+      : `${comparison[op]} ${target}${unit}`;
   const checks = facts.flatMap((f) =>
     f.value === null ? [] : [{ ...f, pass: meets(clause, f.value) }],
   );
@@ -48,8 +60,8 @@ function assess(
     return {
       label,
       status: "conflict",
-      detail: `${yes.value} meets the requirement and ${no.value} does not. Both records have equal authority.`,
-      ids: [...policy, yes.id, no.id],
+      detail: `${yes.value} meets the requirement and ${no.value} does not. Neither value takes precedence.`,
+      ids: [...new Set([...policy, yes.id, no.id])],
     };
   const fact = yes ?? no;
   if (!fact)
@@ -57,14 +69,19 @@ function assess(
       label,
       status: "missing",
       detail: facts.length
-        ? `The result is pending. Required: ${rule}.`
+        ? `The result is pending. The policy requires ${rule}.`
         : `No official record confirms this requirement (${rule}).`,
       ids: [...policy, ...facts.slice(0, 1).map((f) => f.id)],
     };
   return {
     label,
     status: fact.pass ? "pass" : "fail",
-    detail: `Recorded value: ${fact.value}. Required: ${rule}.`,
+    detail:
+      key === "backlogs" && value === 0 && op === "<="
+        ? fact.pass
+          ? "No active backlogs. The policy allows none."
+          : `${fact.value} active backlog${fact.value === 1 ? "" : "s"} on record. The policy allows none.`
+        : `Recorded ${fact.value}${unit}. The policy requires ${rule}.`,
     ids: [...policy, fact.id],
   };
 }
@@ -145,7 +162,12 @@ export function prove({ packet, records }: Extracted): Review {
   const ordered = [...records].sort((a, b) =>
     a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
   );
-  const final = ordered.find((r) => r.kind === "final");
+  const policies = ordered.filter((r) => r.kind === "final");
+  const usable = policies.filter((r) => r.clauses.length);
+  const final =
+    usable.find((r) => /\b(final|approved|confirmed)\b/i.test(r.quote)) ??
+    usable[0] ??
+    policies[0];
   const draft = ordered.find((r) => r.kind === "draft");
   const sources = resolveSources(ordered);
   const base = {
@@ -158,7 +180,15 @@ export function prove({ packet, records }: Extracted): Review {
           : "Superseded by an official correction.";
       if (final && kind === "draft")
         reason = "The final policy replaces this draft.";
-      return { id, quote, reason };
+      if (kind === "final" && final && id !== final.id)
+        reason = "This notice does not set the governing requirements.";
+      // Only highlight a literal substring. Keep source headings visible outside the mark.
+      const content = quote.match(/^[^:\n]{1,90}:\s+(.+)$/s)?.[1];
+      const excerpt =
+        content && (facts.length || kind === "final" || kind === "amendment")
+          ? content.replace(/[.]$/, "").trim()
+          : quote;
+      return { id, quote: excerpt || quote, reason };
     }),
   };
   if (!final?.clauses.length) {

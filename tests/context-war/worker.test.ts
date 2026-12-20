@@ -85,3 +85,42 @@ test("audit each citation against the rest of the packet without changing the ju
     ],
   });
 });
+test("a drive reminder sorting before the policy cannot become the policy", async () => {
+  const res = await post({
+    ...sample,
+    documents: [
+      { id: "A", text: "Nexa drive: please bring a printed CV." },
+      ...sample.documents,
+    ],
+  });
+  expect(await res.json()).toMatchObject({
+    decision: "eligible",
+    evidence: ["D1", "D3", "D5"],
+  });
+});
+test("show exact decisive wording and readable requirements", async () => {
+  const res = await post(sample, "?explain=1");
+  expect(await res.json()).toMatchObject({
+    records: expect.arrayContaining([
+      { id: "D3", quote: "CGPA 7.2", reason: expect.any(String) },
+    ]),
+    checks: [
+      { detail: expect.stringContaining("at least 7") },
+      { detail: expect.stringContaining("No active backlogs") },
+    ],
+  });
+});
+test("equal-authority contradictions inside a record cannot create duplicate citations", async () => {
+  const res = await post({
+    ...sample,
+    documents: sample.documents.map((d) =>
+      d.id === "D3"
+        ? { ...d, text: "Official transcript, Asha: CGPA 6.5; CGPA 7.5." }
+        : d,
+    ),
+  });
+  expect(await res.json()).toMatchObject({
+    decision: "insufficient_info",
+    evidence: ["D1", "D3"],
+  });
+});

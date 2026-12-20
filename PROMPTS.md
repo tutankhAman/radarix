@@ -32,3 +32,9 @@ The first dialog fix passed Chromium but failed WebKit. Explicit focus on the tr
 ## 18:34 IST · evidence audit
 
 Prompt: “use the FULL packet minus one cited record in each trial. This lets alternative proof surface.” A new failing API test includes an alternate transcript. The explanation route now reruns extraction and proof separately for each removal. The compact API stays unchanged. All 37 tests passed, including substitution of the backup transcript.
+
+## 18:35 IST · review and regression
+
+A reminder that sorted before the qualifying policy displaced it. Added an HTTP regression, prioritized usable final rules, and required literal supporting text in the inspector. Asha’s highlighted text is now “CGPA 7.2”. Converted comparison symbols to plain English. The extraction agent found that “7.0 or above” was incorrectly strict and tested boundary wording and non-numeric criteria. The integrated suite reached 89 passing checks.
+
+A parallel Playwright run lost a video artifact because both suites wrote to the same folder. Isolated the Context War output and repeated the legacy run. All 78 legacy browser tests passed. The review flow passed 10 Chromium and WebKit tests, including long IDs on a 320px screen.
