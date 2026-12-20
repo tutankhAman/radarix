@@ -285,3 +285,27 @@ test.each([
 ])("no invented requirement for %s", (raw) =>
   expect(extract(raw).details.findings).toEqual([]),
 );
+test.each([
+  "are ineligible",
+  "will be excluded",
+  "are not eligible",
+  "may not apply",
+  "are prohibited",
+])("preserve cohort continuation %s", (phrase) => {
+  expect(extract("Class of 2027 applicants<br>" + phrase).cohorts).toBeNull();
+});
+test("waived proficiency cannot create a skill requirement", () =>
+  expect(
+    extract("Proficiency in Python is not required").details.findings,
+  ).toEqual([]));
+test.each([
+  'class="overflow-hidden"',
+  'title="hidden"',
+  'title="the hidden attribute"',
+  'data-label="display:none"',
+])("visible section %s", (attr) => {
+  expect(
+    extract(`<section ${attr}>Class of 2027 cannot apply</section>`).details
+      .conflict,
+  ).toBe(true);
+});

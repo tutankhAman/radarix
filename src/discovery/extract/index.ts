@@ -76,7 +76,7 @@ export function extract(raw: unknown): Extraction {
   const lines = text
     .replace(/ *\n[ \n]*/g, "\n")
     .replace(
-      /\n(?=(?:not|cannot|never|ineligible|excluded|prohibited|aren['’]t|are not|may not)\b)/gi,
+      /\n(?=(?:(?:are|is|will be|shall be|would be|remain) )?(?:not|cannot|never|ineligible|excluded|prohibited|aren['’]t|are not|may not)\b)/gi,
       " ",
     )
     .replace(
@@ -169,7 +169,7 @@ export function extract(raw: unknown): Extraction {
         /\b(?:typescript|sql|python)\b/i,
       );
     } else if (
-      proficiency.test(line) ||
+      (!waived && proficiency.test(line)) ||
       (!waived &&
         /\b(?:must|require[sd]?|mandatory|essential|need to|needs to)\b/i.test(
           line,

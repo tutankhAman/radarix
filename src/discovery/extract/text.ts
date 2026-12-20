@@ -28,6 +28,20 @@ function decode(value: string) {
     },
   );
 }
+function hidden(tag: string) {
+  for (const [, key, doubled, single, bare] of tag.matchAll(
+    /\s+([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g,
+  )) {
+    const value = decode(doubled ?? single ?? bare ?? "").trim();
+    if (key?.toLowerCase() === "hidden") return true;
+    if (
+      key?.toLowerCase() === "style" &&
+      /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\b/i.test(value)
+    )
+      return true;
+  }
+  return false;
+}
 export function visible(raw: string) {
   const source = raw.slice(0, 48000);
   let truncated = source.length < raw.length;
@@ -59,7 +73,7 @@ export function visible(raw: string) {
     if (
       !match?.[1] &&
       (/^(script|style|template|noscript|iframe|svg|object)$/.test(name) ||
-        /\bhidden\b|display\s*:\s*none|visibility\s*:\s*hidden/i.test(tag))
+        hidden(tag))
     ) {
       skip = name;
       depth = 1;
