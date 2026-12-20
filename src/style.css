@@ -1,0 +1,168 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f7f7f2;
+  color: #172724;
+  font: 16px / 1.5 system-ui;
+}
+main {
+  width: min(90%, 760px);
+  margin: auto;
+}
+header,
+section,
+ol {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+header {
+  padding: 24px 0;
+  border-bottom: 1px solid #c9d4ce;
+  font-size: 14px;
+}
+b,
+small {
+  color: #006556;
+}
+section {
+  padding: clamp(32px, 7vw, 74px) 0;
+  position: relative;
+}
+small,
+footer {
+  font: 12px monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+h1 {
+  font:
+    clamp(40px, 7vw, 74px) / 1 Georgia,
+    serif;
+  letter-spacing: -0.055em;
+  margin: 18px 0;
+}
+p,
+output,
+footer,
+span {
+  color: #50625c;
+}
+p {
+  max-width: 420px;
+  margin: 0;
+}
+.radar {
+  position: relative;
+  width: 190px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle, #00655640 0 1px, transparent 2px 26px),
+    conic-gradient(from 15deg, #00655633, transparent 100deg);
+  border: 1px solid #00655640;
+}
+i {
+  position: absolute;
+  background: #006556;
+  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+  left: 48%;
+  top: 48%;
+}
+i:first-child {
+  left: 28%;
+  top: 30%;
+}
+i:nth-child(2) {
+  left: 62%;
+  top: 19%;
+}
+i:nth-child(3) {
+  left: 79%;
+  top: 41%;
+}
+i:last-child {
+  left: 39%;
+  top: 78%;
+}
+article {
+  background: white;
+  border: 1px solid #d7ded8;
+  border-radius: 18px;
+  padding: clamp(18px, 4vw, 36px);
+}
+h2,
+label {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+ol {
+  padding: 0;
+  list-style: none;
+  gap: 5px;
+  margin: 14px 0 30px;
+}
+li {
+  background: #eef5f0;
+  color: #005548;
+  font: clamp(12px, 2vw, 16px) monospace;
+  text-align: center;
+  padding: 15px 0;
+  flex: 1;
+  border-radius: 6px;
+}
+form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+}
+label {
+  grid-column: 1 / -1;
+}
+input,
+button {
+  min-width: 0;
+  font: inherit;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid #697d75;
+}
+button {
+  background: #006556;
+  color: white;
+  cursor: pointer;
+  border: none;
+  padding-inline: 24px;
+}
+button:hover {
+  background: #004e43;
+}
+:focus-visible {
+  outline: 3px solid #006556;
+  outline-offset: 3px;
+}
+output {
+  display: block;
+  font-size: 14px;
+  margin-top: 20px;
+  overflow-wrap: anywhere;
+}
+footer {
+  margin: 24px 0;
+}
+@media (max-width: 700px) {
+  .radar {
+    display: none;
+  }
+  form {
+    grid-template-columns: 1fr;
+  }
+  header {
+    font-size: 12px;
+  }
+}

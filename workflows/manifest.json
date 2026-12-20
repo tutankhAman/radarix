@@ -1,0 +1,52 @@
+{
+  "verified": true,
+  "checks": ["policy", "static", "unit", "nodes", "integration", "browser"],
+  "echo": {
+    "title": "Verify IDs",
+    "type": "Custom Function",
+    "input": "main({caseId})",
+    "output": ["caseId", "ids"],
+    "fallback": "abort on unknown case",
+    "sha256": "86a34be3d665c8797b0906e09c05fdc910872912ee4bdfae357fcddfbc377a57"
+  },
+  "form": {
+    "title": "on Form submission",
+    "type": "start",
+    "input": "caseId (required, text)",
+    "output": ["caseId"],
+    "fallback": "reject empty submission"
+  },
+  "output": {
+    "title": "Output",
+    "type": "end",
+    "input": "caseId and ids from Verify IDs",
+    "output": ["caseId", "ids"],
+    "fallback": "stop when required output is missing"
+  },
+  "schedule": {
+    "title": "on Schedule Trigger",
+    "type": "schedule",
+    "input": "daily at 09:00 Asia/Kolkata",
+    "output": ["scheduled_for", "fired_at", "timezone", "cron"],
+    "fallback": "no catch-up"
+  },
+  "scheduledOutput": {
+    "title": "Output",
+    "type": "end",
+    "input": "caseId and ids from Verify IDs",
+    "output": ["caseId", "ids"],
+    "fallback": "stop when required output is missing"
+  },
+  "paths": {
+    "callable": ["form", "echo", "output"],
+    "morning": ["schedule", "scheduled", "scheduledOutput"]
+  },
+  "scheduled": {
+    "title": "Verify IDs",
+    "type": "Custom Function",
+    "input": "main() calls echo with morning-five",
+    "output": ["caseId", "ids"],
+    "fallback": "fail closed on invalid case",
+    "sha256": "9d2d7f5c625c3a0456c4116a1e9ba72e2a98a1331ec3be72969ca848df83a8fd"
+  }
+}
