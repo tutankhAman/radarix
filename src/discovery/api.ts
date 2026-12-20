@@ -149,12 +149,23 @@ export async function discovery(req: Request, env: Env, path: string) {
           return reply(410);
         }
         rows = [];
-        coverage = batches.map(({ listings, ...meta }, index) => {
-          // Reserve 40 places per board and lend any unused places to the other board.
-          const other = batches[1 - index]?.listings.length ?? 0;
-          const take = 80 - Math.min(40, other);
+        // Allocate one slot per active board per round, keeping each board's order.
+        let remaining = 80;
+        const allocations = batches.map((batch) => ({ batch, take: 0 }));
+        while (remaining > 0) {
+          const active = allocations.filter(
+            ({ batch, take }) => take < batch.listings.length,
+          );
+          if (!active.length) break;
+          for (const board of active) {
+            board.take++;
+            if (--remaining === 0) break;
+          }
+        }
+        coverage = allocations.map(({ batch, take }) => {
+          const { listings, ...meta } = batch;
           rows.push(...listings.slice(0, take));
-          return { ...meta, omitted: Math.max(0, listings.length - take) };
+          return { ...meta, omitted: listings.length - take };
         });
         until = Math.min(
           ...batches.map((b) =>

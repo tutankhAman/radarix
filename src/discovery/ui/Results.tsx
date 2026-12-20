@@ -15,6 +15,9 @@ import { orderLeads } from "./preferences";
 const providers = {
   jobicy: { name: "Jobicy", url: "https://jobicy.com/" },
   himalayas: { name: "Himalayas", url: "https://himalayas.app/" },
+  greenhouse: { name: "Greenhouse", url: "https://www.greenhouse.com/" },
+  ashby: { name: "Ashby", url: "https://www.ashbyhq.com/" },
+  lever: { name: "Lever", url: "https://www.lever.co/" },
 };
 const statusText: Record<Coverage["status"], string> = {
   ok: "Available",
@@ -68,8 +71,10 @@ function Provider({ source }: { source: Source }) {
 export function Attribution() {
   return (
     <div className="flex flex-wrap items-center gap-x-2 text-sm text-[#50625c]">
-      Listings provided by <Provider source="jobicy" /> and{" "}
-      <Provider source="himalayas" />
+      Listings provided by{" "}
+      {sources.map((source) => (
+        <Provider key={source} source={source} />
+      ))}
     </div>
   );
 }
@@ -250,7 +255,11 @@ function LeadRow({ item, interests }: { item: Lead; interests: string[] }) {
       </p>
       <p className="mt-2 text-sm text-[#50625c]">
         {providers[item.source].name} ·{" "}
-        {item.source === "jobicy" ? "Published" : "Updated"}{" "}
+        {item.source === "himalayas" || item.source === "greenhouse"
+          ? "Updated"
+          : item.source === "lever"
+            ? "Created"
+            : "Published"}{" "}
         {local(item.publishedAt)}
       </p>
       <div className="mt-3 border-l-2 border-[#c9d6d1] pl-3 text-[15px]">
@@ -287,7 +296,7 @@ function LeadRow({ item, interests }: { item: Lead; interests: string[] }) {
 }
 
 export function summary(result: Discovery) {
-  if (result.status === "unavailable") return "Both providers unavailable";
+  if (result.status === "unavailable") return "All providers unavailable";
   if (!result.leads.length) return "No listings returned";
   const count = result.leads.filter(
     (item) => item.action === "confirmed",

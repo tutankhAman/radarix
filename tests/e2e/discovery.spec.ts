@@ -1,6 +1,11 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import type { Discovery, Lead, Source } from "../../src/discovery/contracts";
+import {
+  type Discovery,
+  type Lead,
+  type Source,
+  sources,
+} from "../../src/discovery/contracts";
 
 const path = "**/api/discovery/runs**";
 const stamp = new Date().toISOString();
@@ -41,7 +46,7 @@ function response(requestId: string, leads: Lead[]): Discovery {
     validUntil: new Date(Date.now() + 1800000).toISOString(),
     policyVersion: "discovery-v1",
     status: "complete",
-    coverage: (["jobicy", "himalayas"] as const).map((source) => ({
+    coverage: sources.map((source) => ({
       source,
       checkedAt: stamp,
       status: leads.some((l) => l.source === source) ? "ok" : "empty",
@@ -86,6 +91,18 @@ test("intentional search, provider attribution, comparison and read-only history
   const records = [
     lead("first"),
     { ...lead("second", "himalayas"), cohorts: [2027, 2028] },
+    {
+      ...lead("third", "greenhouse"),
+      url: "https://job-boards.greenhouse.io/canonical/jobs/42",
+    },
+    {
+      ...lead("fourth", "ashby"),
+      url: "https://jobs.ashbyhq.com/sarvam/811d4537-ade2-43fa-83c5-e2d07839b402",
+    },
+    {
+      ...lead("fifth", "lever"),
+      url: "https://jobs.lever.co/fampay/811d4537-ade2-43fa-83c5-e2d07839b402",
+    },
   ];
   await page.route(path, (route) => {
     const request = route.request();
@@ -152,6 +169,12 @@ test("intentional search, provider attribution, comparison and read-only history
   await expect(
     page.getByRole("link", { name: "Himalayas", exact: true }),
   ).toHaveAttribute("href", "https://himalayas.app/");
+  for (const name of ["Greenhouse", "Ashby", "Lever"]) {
+    await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
+    await expect(
+      page.locator("#coverage").getByText(name, { exact: true }),
+    ).toBeVisible();
+  }
   for (const item of records)
     await expect(page.locator(`a[href="${item.url}"]`)).toHaveAttribute(
       "rel",
@@ -233,7 +256,9 @@ test("partial results distinguish checked, confirmed, excluded, duplicate and ex
             expired: 3,
             overlaps: 2,
           }
-        : { ...s, status: "throttled", retryAfter: 90 },
+        : s.source === "himalayas"
+          ? { ...s, status: "throttled", retryAfter: 90 }
+          : s,
     );
     return route.fulfill({ json: { result } });
   });
@@ -288,7 +313,7 @@ test("empty, outage and unsafe payload are distinct outcomes", async ({
   await discover(page);
   await expect(
     page.getByRole("heading", {
-      name: "Both providers unavailable",
+      name: "All providers unavailable",
       exact: true,
     }),
   ).toBeVisible();

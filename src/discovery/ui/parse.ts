@@ -100,7 +100,7 @@ const envelope = z.object({
     validUntil: instant,
     policyVersion: z.string(),
     status: z.enum(["complete", "partial", "unavailable"]),
-    coverage: z.array(coverage).length(sources.length),
+    coverage: z.array(coverage).max(sources.length),
     leads: z.array(lead),
     digest: z.string(),
   }),
@@ -109,8 +109,12 @@ export function parseDiscovery(value: unknown): Discovery | null {
   const parsed = envelope.safeParse(value);
   if (!parsed.success) return null;
   const result = parsed.data.result;
-  if (new Set(result.coverage.map((c) => c.source)).size !== sources.length)
-    return null;
+  const covered = new Set(result.coverage.map((c) => c.source));
+  if (covered.size !== result.coverage.length) return null;
+  // Previously saved searches used only the original two feeds.
+  const legacy =
+    covered.size === 2 && covered.has("jobicy") && covered.has("himalayas");
+  if (!legacy && covered.size !== sources.length) return null;
   if (result.status === "unavailable" && result.leads.length) return null;
   if (result.previous) {
     const checked = Date.parse(result.previous.checkedAt);

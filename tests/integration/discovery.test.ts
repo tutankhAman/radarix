@@ -18,7 +18,11 @@ const runtime = new Miniflare(
 const db = await runtime.getD1Database("DB", "storage");
 
 import { afterEach, beforeEach, vi } from "vitest";
-import type { Batch, Discovery } from "../../src/discovery/contracts";
+import {
+  type Batch,
+  type Discovery,
+  sources,
+} from "../../src/discovery/contracts";
 import { fetchSource } from "../../src/discovery/providers";
 import worker from "../../src/worker";
 import { main } from "../../workflows/discovery";
@@ -187,7 +191,7 @@ test("one paid invocation under contention, opaque inputs, scoped read and repla
   ).toBe(409);
   expect(invoke).toHaveBeenCalledTimes(1);
   expect((await call(query())).status).toBe(200);
-  expect(source).toHaveBeenCalledTimes(2);
+  expect(source).toHaveBeenCalledTimes(sources.length);
 });
 test("expired snapshot cannot start comparison or replay", async () => {
   const q = query();
@@ -224,7 +228,7 @@ test("a class switch reuses saved coverage only when the employer lists eligible
   expect(await reply.json()).toMatchObject({
     result: { leads: [{ action: "excluded" }] },
   });
-  expect(source).toHaveBeenCalledTimes(2);
+  expect(source).toHaveBeenCalledTimes(sources.length);
 });
 test("short-lived listings cannot spoil the other source or start expiring paid work", async () => {
   const b = batch();
@@ -286,7 +290,7 @@ test("a disconnected search cannot spend credits or turn shared coverage into an
   expect(await (await call(query())).json()).toMatchObject({
     result: { status: "complete", leads: [{ id: "jobicy:1" }] },
   });
-  expect(source).toHaveBeenCalledTimes(2);
+  expect(source).toHaveBeenCalledTimes(sources.length);
   expect(invoke).toHaveBeenCalledTimes(1);
 });
 test("two sessions share source refreshes without sharing paid run results", async () => {
@@ -298,7 +302,7 @@ test("two sessions share source refreshes without sharing paid run results", asy
     ),
   );
   expect(new Set(runs.map((r) => r.runId)).size).toBe(2);
-  expect(source).toHaveBeenCalledTimes(2);
+  expect(source).toHaveBeenCalledTimes(sources.length);
   expect(invoke).toHaveBeenCalledTimes(2);
 });
 test("partial runs cannot outlive even one listing", async () => {
@@ -350,26 +354,48 @@ test("an interrupted lease waiter still finishes its other shared provider write
   expect(saved?.batch).toBeTruthy();
   expect(invoke).not.toHaveBeenCalled();
 });
-test("share the 80 decision budget across boards, retaining overflow counts", async () => {
-  const [sample] = batch().listings;
-  if (!sample) throw Error("Missing example");
-  source.mockImplementation(async (name) => ({
-    ...batch(),
-    source: name,
-    listings: Array.from({ length: 60 }, (_, i) => ({
-      ...sample,
+test.each([
+  { counts: [60, 60, 60, 60, 60], omitted: [44, 44, 44, 44, 44] },
+  { counts: [60, 60, 3, 0, 0], omitted: [21, 22, 0, 0, 0] },
+  { counts: [0, 0, 0, 0, 80], omitted: [0, 0, 0, 0, 0] },
+])(
+  "share the 80 decision budget across boards with $counts listings",
+  async ({ counts, omitted }) => {
+    const [sample] = batch().listings;
+    if (!sample) throw Error("Missing example");
+    source.mockImplementation(async (name) => ({
+      ...batch(),
       source: name,
-      id: `${name}:${i}`,
-      url: `https://${name}.com/jobs/${i}`,
-    })),
-  }));
-  const { result } = (await (await call(query())).json()) as {
-    result: Discovery;
-  };
-  expect(result.leads).toHaveLength(80);
-  expect(result.coverage.map((c) => c.omitted)).toEqual([20, 20]);
-  expect(invoke).toHaveBeenCalledOnce();
-});
+      status: counts[sources.indexOf(name)] ? "ok" : "failed",
+      listings: Array.from(
+        { length: counts[sources.indexOf(name)] ?? 0 },
+        (_, i) => ({
+          ...sample,
+          source: name,
+          id: `${name}:${i}`,
+          url: `https://${name}.com/jobs/${i}`,
+        }),
+      ),
+    }));
+    const response = await call(query());
+    expect(response.status).toBe(200);
+    const { result } = (await response.json()) as {
+      result: Discovery;
+    };
+    expect(result.leads).toHaveLength(80);
+    expect(result.coverage.map((c) => c.omitted)).toEqual(omitted);
+    expect(result.status).toBe(counts.includes(0) ? "partial" : "complete");
+    for (const [i, provider] of sources.entries()) {
+      const expected = (counts[i] ?? 0) - (omitted[i] ?? 0);
+      expect(
+        result.leads
+          .filter((row) => row.source === provider)
+          .map((row) => row.id),
+      ).toEqual(Array.from({ length: expected }, (_, j) => `${provider}:${j}`));
+    }
+    expect(invoke).toHaveBeenCalledOnce();
+  },
+);
 test("80 private descriptions become anonymous bounded Xpectrum facts", async () => {
   const [row] = batch().listings;
   if (!row) throw Error("missing fixture");
@@ -473,7 +499,9 @@ test.each([null, 120, 0])(
     expect(result.leads[0]?.details?.state).toBe(
       retryAfter !== null ? "missing" : "read",
     );
-    expect(source).toHaveBeenCalledTimes(retryAfter !== null ? 1 : 2);
+    expect(source).toHaveBeenCalledTimes(
+      retryAfter !== null ? sources.length - 1 : sources.length,
+    );
   },
 );
 
@@ -729,7 +757,7 @@ test("board cooldown keeps safe prior links separate from evaluation and paid in
     ],
   });
   expect(JSON.stringify(invoke.mock.calls)).not.toContain("Archive valid");
-  expect(source).toHaveBeenCalledTimes(1);
+  expect(source).toHaveBeenCalledTimes(sources.length - 1);
   expect(await (await call(q.requestId)).json()).toEqual({ result });
   prior.checkedAt = new Date(now - 86400001).toISOString();
   await db

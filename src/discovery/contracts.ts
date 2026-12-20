@@ -1,6 +1,12 @@
 import { years } from "../onboarding/profile";
 import type { DescriptionEvidence } from "./evidence";
-export const sources = ["jobicy", "himalayas"] as const;
+export const sources = [
+  "jobicy",
+  "himalayas",
+  "greenhouse",
+  "ashby",
+  "lever",
+] as const;
 export type Source = (typeof sources)[number];
 export type Scope = "india" | "worldwide";
 export type Profile = `class-${(typeof years)[number]}`;

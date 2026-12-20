@@ -1,12 +1,13 @@
 import { z } from "zod";
 import type { Batch, Listing, Scope, Source } from "../contracts";
 import { sameInput } from "../fit/passages";
+import { employerListing, employers } from "./employers";
 import { himalayas, jobicy } from "./normalize";
 
 const pageSize = 20;
 const maxBytes = 1_000_000;
 const envelope = z.object({
-  jobs: z.array(z.unknown()),
+  jobs: z.array(z.unknown()).max(1000),
   totalCount: z.int().nonnegative().optional(),
   hasMore: z.boolean().optional(),
   nextCursor: z.string().nullish(),
@@ -14,6 +15,8 @@ const envelope = z.object({
 });
 
 function urls(source: Source, scope: Scope) {
+  if (source !== "jobicy" && source !== "himalayas")
+    return [employers[source].url];
   if (source === "jobicy") {
     const root = `https://jobicy.com/api/jobs?count=${pageSize}&geo=${scope === "india" ? "india,anywhere" : "anywhere"}`;
     return [`${root}&level=entry-level,junior`, `${root}&type=internship`];
@@ -33,7 +36,7 @@ function retryDelay(value: string | null) {
   return Number.isSafeInteger(seconds) && seconds > 0 ? seconds : 60;
 }
 
-async function read(response: Response) {
+async function read(response: Response, source: Source) {
   const media = response.headers
     .get("content-type")
     ?.split(";")[0]
@@ -59,7 +62,10 @@ async function read(response: Response) {
       if (bytes > maxBytes) return null;
       body += decoder.decode(chunk.value, { stream: true });
     }
-    const parsed = envelope.safeParse(JSON.parse(body + decoder.decode()));
+    const payload: unknown = JSON.parse(body + decoder.decode());
+    const parsed = envelope.safeParse(
+      source === "lever" ? { jobs: payload } : payload,
+    );
     return parsed.success ? parsed.data : null;
   } catch (error) {
     if (error instanceof SyntaxError || error instanceof TypeError) return null;
@@ -76,7 +82,7 @@ export async function fetchSource(
 ): Promise<Batch> {
   const checkedAt = new Date().toISOString();
   const limit = AbortSignal.any([signal, AbortSignal.timeout(7000)]);
-  const normalize = source === "jobicy" ? jobicy : himalayas;
+  const employer = source !== "jobicy" && source !== "himalayas";
   const unique = new Map<string, Listing | null>();
   let secondPage = false,
     completed = 0,
@@ -139,7 +145,7 @@ export async function fetchSource(
           return finish("throttled", retryDelay(retry));
         return finish("failed", retry ? retryDelay(retry) : null);
       }
-      const page = await read(response);
+      const page = await read(response, source);
       if (!page) return finish("rejected");
       const cursor = page.nextCursor;
       const more =
@@ -148,6 +154,7 @@ export async function fetchSource(
         !!cursor ||
         Math.max(knownTotal, page.totalCount ?? 0) > prior + page.jobs.length;
       if (
+        !employer &&
         !second &&
         (source === "himalayas"
           ? page.jobs.length > 0
@@ -163,12 +170,21 @@ export async function fetchSource(
           prior: page.jobs.length,
           knownTotal: page.totalCount ?? 0,
         });
-      } else truncated ||= more;
-      truncated ||= page.jobs.length > pageSize;
-      const rows = await Promise.all(
-        page.jobs.slice(0, pageSize).map((row) => normalize(row, scope)),
-      );
+      } else if (!employer) truncated ||= more;
+      if (!employer) truncated ||= page.jobs.length > pageSize;
+      const rows = employer
+        ? page.jobs.map((row) => employerListing(source, row, scope))
+        : await Promise.all(
+            page.jobs
+              .slice(0, pageSize)
+              .map((row) =>
+                source === "jobicy"
+                  ? jobicy(row, scope)
+                  : himalayas(row, scope),
+              ),
+          );
       for (const row of rows) {
+        if (row === undefined) continue;
         if (!row) {
           rejected++;
           continue;
