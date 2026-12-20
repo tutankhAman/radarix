@@ -14,6 +14,13 @@ const headers = {
   "cache-control": "no-store",
   "content-type": "application/x-ndjson",
 };
+function mediaType(message: Request | Response) {
+  return message.headers
+    .get("content-type")
+    ?.split(";", 1)[0]
+    ?.trim()
+    .toLowerCase();
+}
 function fail(status: number) {
   return Response.json(
     { error: "Probe unavailable" },
@@ -48,11 +55,7 @@ export async function runs(req: Request, env: Bindings) {
   if (req.headers.get("authorization") !== `Bearer ${env.PROBE_TOKEN}`)
     return fail(401);
   const size = Number(req.headers.get("content-length"));
-  if (
-    !size ||
-    size > 512 ||
-    req.headers.get("content-type") !== "application/json"
-  )
+  if (!size || size > 512 || mediaType(req) !== "application/json")
     return fail(400);
   const input = schema.safeParse(await req.json().catch(() => null));
   if (!input.success) return fail(400);
@@ -77,10 +80,7 @@ export async function runs(req: Request, env: Bindings) {
         { error: "Upstream refused request", status: response.status },
         { status: 502, headers: { "cache-control": "no-store" } },
       );
-    if (
-      !response.body ||
-      !response.headers.get("content-type")?.startsWith("text/event-stream")
-    )
+    if (!response.body || mediaType(response) !== "text/event-stream")
       return Response.json(
         { error: "Expected an event stream" },
         { status: 502, headers: { "cache-control": "no-store" } },

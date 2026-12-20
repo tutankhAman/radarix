@@ -108,3 +108,31 @@ test("reports the upstream status without disclosing the error body", async () =
     status: 403,
   });
 });
+
+test.each([
+  ["text/event-stream-invalid", 502],
+  ["Text/Event-Stream; charset=utf-8", 200],
+])(
+  "recognizes the exact upstream media type %s",
+  async (contentType, status) => {
+    vi.stubGlobal(
+      "fetch",
+      async () =>
+        new Response("data: [DONE]\n\n", {
+          headers: { "Content-Type": contentType },
+        }),
+    );
+    const response = await runs(request(), env);
+    expect(response.status).toBe(status);
+    await response.text();
+  },
+);
+test("allows JSON parameters but rejects similar media types", async () => {
+  const req = request();
+  req.headers.set("Content-Type", "Application/Json; charset=utf-8");
+  vi.stubGlobal("fetch", async () => new Response(null, { status: 403 }));
+  expect((await runs(req, env)).status).toBe(502);
+  const invalid = request();
+  invalid.headers.set("Content-Type", "application/jsonp");
+  expect((await runs(invalid, env)).status).toBe(400);
+});
