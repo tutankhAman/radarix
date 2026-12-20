@@ -65,38 +65,59 @@ function App() {
     }
   }
   return (
-    <main>
-      <header>
-        <b>◉　Opportunity Radar</b>
-        <span>Workflow check</span>
+    <main className="mx-auto w-[90%] max-w-[760px] text-[#172724]">
+      <header className="flex items-center justify-between border-b border-[#c9d4ce] py-6 text-xs sm:text-sm">
+        <b className="text-[#006556]">◉　Opportunity Radar</b>
+        <span className="text-[#50625c]">Workflow check</span>
       </header>
-      <section>
+      <section className="flex items-center justify-between py-[clamp(32px,7vw,74px)]">
         <div>
-          <small>Synthetic case　/　01</small>
-          <h1>Morning check</h1>
-          <p>
+          <small className="font-mono text-xs uppercase tracking-widest text-[#006556]">
+            Synthetic case　/　01
+          </small>
+          <h1 className="my-[18px] font-serif text-[clamp(40px,7vw,74px)] leading-none tracking-[-0.055em]">
+            Morning check
+          </h1>
+          <p className="max-w-[420px] text-[#50625c]">
             Send the case ID to Xpectrum and verify that all five synthetic
             source IDs come back in order.
           </p>
         </div>
-        <div className="radar" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
+        <div
+          className="relative hidden size-[190px] rounded-full border border-teal-700/25 bg-[repeating-radial-gradient(circle,#00655640_0_1px,transparent_2px_26px),conic-gradient(from_15deg,#00655633,transparent_100deg)] min-[701px]:block"
+          aria-hidden="true"
+        >
+          <i className="absolute size-2 rounded-full bg-[#006556] left-[28%] top-[30%]" />
+          <i className="absolute size-2 rounded-full bg-[#006556] left-[62%] top-[19%]" />
+          <i className="absolute size-2 rounded-full bg-[#006556] left-[79%] top-[41%]" />
+          <i className="absolute size-2 rounded-full bg-[#006556] left-[48%] top-[48%]" />
+          <i className="absolute size-2 rounded-full bg-[#006556] left-[39%] top-[78%]" />
         </div>
       </section>
-      <article>
-        <h2>Expected response</h2>
-        <ol>
+      <article className="rounded-[18px] border border-[#d7ded8] bg-white p-[clamp(18px,4vw,36px)]">
+        <h2 className="text-[15px] font-semibold">Expected response</h2>
+        <ol className="mt-3.5 mb-7 flex gap-1.5">
           {fixture.ids.map((id) => (
-            <li key={id}>{id}</li>
+            <li
+              className="flex-1 rounded-md bg-[#eef5f0] py-4 text-center font-mono text-[clamp(12px,2vw,16px)] text-[#005548]"
+              key={id}
+            >
+              {id}
+            </li>
           ))}
         </ol>
-        <form onSubmit={run}>
-          <label htmlFor="token">Access token</label>
+        <form
+          className="grid gap-2.5 min-[701px]:grid-cols-[1fr_auto]"
+          onSubmit={run}
+        >
+          <label
+            className="col-span-full text-[15px] font-semibold"
+            htmlFor="token"
+          >
+            Access token
+          </label>
           <input
+            className="min-w-0 rounded-lg border border-[#697d75] px-4 py-3 placeholder:text-[#50625c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
             id="token"
             type="password"
             name="token"
@@ -105,13 +126,24 @@ function App() {
             required
             disabled={busy}
           />
-          <button type="submit" disabled={busy}>
+          <button
+            className="cursor-pointer rounded-lg bg-[#006556] px-4 py-3 font-semibold text-white hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-wait"
+            type="submit"
+            disabled={busy}
+          >
             {busy ? "Checking…" : "Run check →"}
           </button>
         </form>
-        <output aria-live="polite">{message}</output>
+        <output
+          className="mt-5 block text-sm wrap-anywhere text-[#50625c]"
+          aria-live="polite"
+        >
+          {message}
+        </output>
       </article>
-      <footer>morning-five　 /　 No student data</footer>
+      <footer className="my-6 font-mono text-xs uppercase tracking-widest text-[#50625c]">
+        morning-five　 /　 No student data
+      </footer>
     </main>
   );
 }
