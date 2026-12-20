@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, resolve, sep } from "node:path";
 import { expect, test } from "vitest";
 
 test("the journal links to the public workflow, release examples and valid local files", () => {
@@ -18,7 +18,7 @@ test("the journal links to the public workflow, release examples and valid local
       if (!link || link.startsWith("https://") || link.startsWith("#"))
         continue;
       const dest = resolve(dirname(path), link.split("#")[0] ?? "");
-      expect(dest.startsWith(`${process.cwd()}/`)).toBe(true);
+      expect(dest.startsWith(`${process.cwd()}${sep}`)).toBe(true);
       expect(existsSync(dest), `${path} links to missing ${link}`).toBe(true);
     }
   }

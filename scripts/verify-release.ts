@@ -35,6 +35,7 @@ for (const [index, caseId] of sequence.entries()) {
   if (!response.ok) throw Error(`Workflow HTTP ${response.status}`);
   const data: unknown = await response.json();
   const elapsedMs = Math.round(performance.now() - start);
+  if (elapsedMs > 25000) throw Error(`Time budget exceeded for ${caseId}`);
   const verified = validateRun(data, caseId);
   const expected = {
     ...result,
@@ -69,5 +70,5 @@ for (const [index, caseId] of sequence.entries()) {
     );
 }
 const median = timings.sort((a, b) => a - b)[2];
-if (!median || median > 12000 || timings.some((ms) => ms > 25000))
+if (!median || median > 12000)
   throw Error("Rehearsal exceeded the time budget");
