@@ -163,3 +163,24 @@ test("a claimed URL outranks weaker fields in every priority order", () => {
     expect(group?.conflicts).toContain("title");
   }
 });
+
+test("overlapping URL disputes hold all involved roles regardless of priority", () => {
+  const rows = [
+    ["x", "a"],
+    ["x", "b"],
+    ["y", "a"],
+    ["z", "b"],
+  ].map(([role, url], id) => ({
+    ...A.jobs[0],
+    id: String(id),
+    role,
+    url: `https://example.org/${url}`,
+  }));
+  const input = normalize({ batches: [{ feed: "A", rows }] });
+  for (const key of ["A:0", "A:1", "A:2", "A:3"]) {
+    const { records } = main({ ...input, priorities: { [key]: 0 } });
+    expect(records).toHaveLength(3);
+    for (const record of records)
+      expect(record.conflicts).toContain("identity");
+  }
+});

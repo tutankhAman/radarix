@@ -79,12 +79,13 @@ export function main({
       const ids = new Set<string>();
       for (const row of bucket) {
         const group = owners.get(row.key);
-        if (!group || group.disputed) continue;
+        if (!group) continue;
         groups.add(group);
         if (group.roleId) ids.add(group.roleId);
       }
       if (groups.size < 2) continue;
-      if (ids.size > 1) {
+      const disputed = [...groups].some((group) => group.disputed);
+      if (ids.size > 1 || (kind === "fields" && disputed)) {
         for (const group of groups)
           if (kind === "url" || !group.roleId) group.disputed = true;
         continue;
@@ -94,7 +95,7 @@ export function main({
         .sort((a, b) => position(a) - position(b));
       const joined: Group = {
         members,
-        disputed: false,
+        disputed,
         roleId: ids.values().next().value ?? null,
       };
       for (const group of groups) {

@@ -137,7 +137,7 @@
     "input": "rows",
     "output": ["records", "merged", "inputCount", "distinctCount"],
     "fallback": "hold unresolved material conflicts",
-    "sha256": "73fbec078a00b43d7ae6d2e0f175308c809f08c6633c20cc129a349e743f870f"
+    "sha256": "e07b3712a07a74fd1454cde99ae77ec49ae2c2fa8d2aeb4af88505306349a90c"
   },
   "feedOutput": {
     "title": "Feed results",
