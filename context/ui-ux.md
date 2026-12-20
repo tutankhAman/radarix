@@ -8,13 +8,13 @@ A reviewer needs to answer three questions quickly. **Does the student qualify? 
 
 The [dashboard](../src/context-war/ui/Dashboard.tsx) opens on a sample workspace with fictional history. **My workspace** shows the reviewer’s imports on this device. The Radarix mark returns to the dashboard. The navigation rail offers **Dashboard**, **Cases**, **In review**, **History** and **Workspace**. The header gives access to **Evaluation** and either **Paste JSON** or **New review**, depending on the current screen.
 
-| If the reviewer wants to… | Start here | What happens |
-| --- | --- | --- |
-| Review documents | **New review** or the dashboard drop area | Opens the import flow. Dropping files starts reading them. |
-| Inspect a known example | **Recent reviews → Official correction** | Opens Mira’s case, where the corrected grade changes the verdict. |
-| Find unresolved cases | **In review** or **Needs attention** | Shows cases that need clarification or additional evidence. |
-| Investigate a trend | **Review activity** | Choose 7, 14 or 30 days. Select a day to open its cases. |
-| Check totals | **Cases reviewed**, **Eligible**, **In review** or **Ineligible** | Opens the matching case list. The counts and chart use the selected workspace. |
+| If the reviewer wants to… | Start here                                                        | What happens                                                                   |
+| ------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Review documents          | **New review** or the dashboard drop area                         | Opens the import flow. Dropping files starts reading them.                     |
+| Inspect a known example   | **Recent reviews → Official correction**                          | Opens Mira’s case, where the corrected grade changes the verdict.              |
+| Find unresolved cases     | **In review** or **Needs attention**                              | Shows cases that need clarification or additional evidence.                    |
+| Investigate a trend       | **Review activity**                                               | Choose 7, 14 or 30 days. Select a day to open its cases.                       |
+| Check totals              | **Cases reviewed**, **Eligible**, **In review** or **Ineligible** | Opens the matching case list. The counts and chart use the selected workspace. |
 
 **In review** is the list label for an insufficient-information decision. It does not mean the engine is still processing the case.
 
@@ -34,13 +34,13 @@ The full-screen [progress dialog](../src/context-war/ui/ReviewProgress.tsx) puts
 
 The preview shows the case ID, question and record count before the editable records. In a batch, use the case selector to switch packets. Correct transcription errors, edit IDs, add files or remove a duplicate before evaluation.
 
-| Question state | Reviewer experience |
-| --- | --- |
-| Supplied in the packet | The question is editable and already populated. |
-| One clear student and drive | A gray suggestion appears in the empty field. A local suggestion can appear while the model request is pending. |
-| Verified model suggestion | **AI suggestion** appears directly below the field. Press **Tab** on a keyboard or use **Accept**. Typing replaces the suggestion and protects the edit from a late response. |
-| Multiple candidates | Choose the student or drive from the available names, or type a question. |
-| No usable suggestion | Add the missing policy or student record, or enter the question directly. |
+| Question state              | Reviewer experience                                                                                                                                                           |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Supplied in the packet      | The question is editable and already populated.                                                                                                                               |
+| One clear student and drive | A gray suggestion appears in the empty field. A local suggestion can appear while the model request is pending.                                                               |
+| Verified model suggestion   | **AI suggestion** appears directly below the field. Press **Tab** on a keyboard or use **Accept**. Typing replaces the suggestion and protects the edit from a late response. |
+| Multiple candidates         | Choose the student or drive from the available names, or type a question.                                                                                                     |
+| No usable suggestion        | Add the missing policy or student record, or enter the question directly.                                                                                                     |
 
 The [question field](../src/context-war/import/SuggestedQuestion.tsx) takes focus for a desktop suggestion. Touch users can accept without a physical keyboard. The reviewer can also select **Evaluate case** to use the current suggestion directly. A separate acceptance click is optional.
 
@@ -54,11 +54,11 @@ One case opens its decision. Multiple cases open **Batch results** for that uplo
 
 The [review pane](../src/context-war/ui/ReviewPane.tsx) gives the question, verdict and reason priority. The requirement checks distinguish a pass, failure, missing fact and conflict. Each has its supporting IDs. Open a cited record to read the source, or use **All records** to search the full packet by ID or phrase.
 
-| Decision | What to inspect | Next action |
-| --- | --- | --- |
-| **Eligible** | Confirm that all applicable requirements are covered. | Inspect the proof or use **Change one fact** to test the boundary. |
-| **Ineligible** | Find the decisive requirement and the authoritative value that failed it. | When offered, **Try threshold** opens a proposed change for inspection. Run it as a scenario. |
-| **Insufficient information** | Determine whether a fact is missing or authoritative sources disagree. | Use **Add missing record** or **Add correction** when offered. Upload supporting files to create a separate review. |
+| Decision                     | What to inspect                                                           | Next action                                                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Eligible**                 | Confirm that all applicable requirements are covered.                     | Inspect the proof or use **Change one fact** to test the boundary.                                                  |
+| **Ineligible**               | Find the decisive requirement and the authoritative value that failed it. | When offered, **Try threshold** opens a proposed change for inspection. Run it as a scenario.                       |
+| **Insufficient information** | Determine whether a fact is missing or authoritative sources disagree.    | Use **Add missing record** or **Add correction** when offered. Upload supporting files to create a separate review. |
 
 ### Three ways to inspect the same case
 
@@ -76,14 +76,14 @@ For a concrete walkthrough, open **Official correction**, inspect T2 and change 
 
 ## Recovery paths
 
-| Situation | How to recover |
-| --- | --- |
-| Locked or unreadable document | Use the filename in the error to identify the file. Provide an unlocked copy, a clearer scan or plain text. |
-| Invalid JSON or duplicate ID | Correct the syntax or the identified record. Keep IDs distinct within each packet and case IDs distinct within a batch. |
-| Missing student or policy | Use **Add files** in the preview. After a decision, add the missing evidence from the review. |
-| Review request fails | Retry the same packet. Confirm that the case ID and records still match the selected case. |
-| Filters return no cases | **Clear filters** restores the list within its current scope. |
-| Device storage unavailable | Keep the tab open and export the results before leaving. The app cannot guarantee recovery after reload. |
+| Situation                     | How to recover                                                                                                          |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Locked or unreadable document | Use the filename in the error to identify the file. Provide an unlocked copy, a clearer scan or plain text.             |
+| Invalid JSON or duplicate ID  | Correct the syntax or the identified record. Keep IDs distinct within each packet and case IDs distinct within a batch. |
+| Missing student or policy     | Use **Add files** in the preview. After a decision, add the missing evidence from the review.                           |
+| Review request fails          | Retry the same packet. Confirm that the case ID and records still match the selected case.                              |
+| Filters return no cases       | **Clear filters** restores the list within its current scope.                                                           |
+| Device storage unavailable    | Keep the tab open and export the results before leaving. The app cannot guarantee recovery after reload.                |
 
 ## Visual and accessibility checks
 

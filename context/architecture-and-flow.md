@@ -6,13 +6,13 @@ Radarix has two entry points. A judge posts a complete packet to a Cloudflare Wo
 
 ## Runtime boundaries
 
-| Boundary | Responsibility | Implementation |
-| --- | --- | --- |
-| Browser | File reading, selection of student and drive, editable drafts, batch coordination, charts, review history | [React entry point](../src/context-war/ui/main.tsx), [imports](../src/context-war/import/ImportCases.tsx), [workspace](../src/context-war/ui/workspace.ts) |
-| Cloudflare Worker | HTTP validation, model credentials, judge responses and detailed reviews | [Router](../src/context-war/worker.ts), [deployment config](../wrangler.context-war.json) |
-| Shared TypeScript | Zod contracts, record classification, rule application, proof selection and explanation | [Types](../src/context-war/types.ts), [analysis](../src/context-war/analyze.ts) |
-| Browser Web Worker | Detailed analysis off the main thread, without a model credential | [Large review](../src/context-war/ui/large-review.ts) |
-| Meta Muse Ember 1.1 | Page transcription, question suggestions and selected ambiguous measurements | [Vision](../src/context-war/vision.ts), [questions](../src/context-war/question.ts), [semantic extraction](../src/context-war/semantic.ts) |
+| Boundary            | Responsibility                                                                                            | Implementation                                                                                                                                             |
+| ------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Browser             | File reading, selection of student and drive, editable drafts, batch coordination, charts, review history | [React entry point](../src/context-war/ui/main.tsx), [imports](../src/context-war/import/ImportCases.tsx), [workspace](../src/context-war/ui/workspace.ts) |
+| Cloudflare Worker   | HTTP validation, model credentials, judge responses and detailed reviews                                  | [Router](../src/context-war/worker.ts), [deployment config](../wrangler.context-war.json)                                                                  |
+| Shared TypeScript   | Zod contracts, record classification, rule application, proof selection and explanation                   | [Types](../src/context-war/types.ts), [analysis](../src/context-war/analyze.ts)                                                                            |
+| Browser Web Worker  | Detailed analysis off the main thread, without a model credential                                         | [Large review](../src/context-war/ui/large-review.ts)                                                                                                      |
+| Meta Muse Ember 1.1 | Page transcription, question suggestions and selected ambiguous measurements                              | [Vision](../src/context-war/vision.ts), [questions](../src/context-war/question.ts), [semantic extraction](../src/context-war/semantic.ts)                 |
 
 Vite builds the web application into `dist-context-war`. Wrangler serves those assets and sends `/api/*` to the Worker first. The Worker does not store review packets in a server database. The hosted application needs no separate VPS.
 
@@ -25,10 +25,16 @@ Vite builds the web application into `dist-context-war`. Wrangler serves those a
   "case_id": "CW-001",
   "question": "Does Asha qualify for the Nexa drive?",
   "documents": [
-    { "id": "D1", "text": "Nexa drive policy (final): CGPA of at least 7.0 and zero active backlogs." },
+    {
+      "id": "D1",
+      "text": "Nexa drive policy (final): CGPA of at least 7.0 and zero active backlogs."
+    },
     { "id": "D2", "text": "Nexa drive policy (draft): CGPA of at least 7.5." },
     { "id": "D3", "text": "Official transcript, Asha: CGPA 7.2." },
-    { "id": "D4", "text": "Message from a senior: Nexa now needs a CGPA of 8.0." },
+    {
+      "id": "D4",
+      "text": "Message from a senior: Nexa now needs a CGPA of 8.0."
+    },
     { "id": "D5", "text": "Exam cell record, Asha: no active backlogs." }
   ]
 }
@@ -42,12 +48,12 @@ The default success response contains exactly three fields.
 
 The decision is one of `eligible`, `ineligible` or `insufficient_info`. The evidence array contains one to five distinct input IDs. Adding `?explain=1` requests a review with the summary, requirement checks, source quotes and reasons, engine mode, verification, removal trials and any available guidance.
 
-| HTTP status | Judge endpoint behavior |
-| --- | --- |
-| 400 | JSON decoding or schema validation failed. The first schema issue includes its field path. |
-| 405 | The judge route requires POST. OPTIONS preflight returns 204. |
-| 413 | The declared or actual body exceeds 512 KiB. |
-| 422 | Analysis could not return a supported answer that passes the response checks. |
+| HTTP status | Judge endpoint behavior                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------ |
+| 400         | JSON decoding or schema validation failed. The first schema issue includes its field path. |
+| 405         | The judge route requires POST. OPTIONS preflight returns 204.                              |
+| 413         | The declared or actual body exceeds 512 KiB.                                               |
+| 422         | Analysis could not return a supported answer that passes the response checks.              |
 
 Errors carry an `error` string. The judge handler allows cross-origin requests and sets `Cache-Control: no-store`. Unknown API paths return 404. **GET `/api/examples`** serves the sample packets. **GET `/api/version`** returns the configured release commit or `local`.
 
@@ -65,11 +71,11 @@ A large upload can still make requests for scanned pages or a missing question b
 
 The Worker reads `MODEL_API_KEY` from its environment. Keep this secret out of client bundles and packets. Each call has a separate purpose and timeout.
 
-| Purpose | Data sent | When unavailable |
-| --- | --- | --- |
-| POST `/api/read-image` | One prepared page image. The browser renders a bounded frame. The provider call has a 20 s timeout. | An unreadable image or failed request surfaces an import error. Supply a clearer image or a text record. |
-| POST `/api/suggest-question` | The browser sends up to 60 excerpts of 1,000 characters each. The service selects up to two policy and four student records. Provider timeout is 4 s. | A clear local suggestion remains usable. Otherwise the reviewer can select names or type a question. |
-| Measurement extraction inside analysis | One to eight candidate records with ambiguous measurements. Provider timeout is 5.6 s. This is the only model path for a judge packet. | No key, no candidates or more than eight candidates selects local processing. A failed provider call falls back to rule extraction. |
+| Purpose                                | Data sent                                                                                                                                             | When unavailable                                                                                                                    |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| POST `/api/read-image`                 | One prepared page image. The browser renders a bounded frame. The provider call has a 20 s timeout.                                                   | An unreadable image or failed request surfaces an import error. Supply a clearer image or a text record.                            |
+| POST `/api/suggest-question`           | The browser sends up to 60 excerpts of 1,000 characters each. The service selects up to two policy and four student records. Provider timeout is 4 s. | A clear local suggestion remains usable. Otherwise the reviewer can select names or type a question.                                |
+| Measurement extraction inside analysis | One to eight candidate records with ambiguous measurements. Provider timeout is 5.6 s. This is the only model path for a judge packet.                | No key, no candidates or more than eight candidates selects local processing. A failed provider call falls back to rule extraction. |
 
 A successful semantic call uses the `hybrid` engine mode. The other modes are `local` and `fallback`. These describe the measurement pass. The UI records question and scan assistance separately. A successful transcription alone does not imply a hybrid verdict.
 
@@ -77,7 +83,7 @@ A successful semantic call uses the `hybrid` engine mode. The other modes are `l
 
 1. [Extract](../src/context-war/extract/index.ts) the question scope and classify each record as final, draft, amendment, official, correction or other. Keep the original ID, source excerpt, clauses, facts and replacement links.
 2. [Refine](../src/context-war/semantic.ts) selected measurements. Check model output against supported fields, source IDs, literal text and allowed values. Preserve detected but unresolved policy thresholds as gaps.
-3. [Prove](../src/context-war/proof/index.ts) the decision. Resolve amended clauses and corrected facts. A conclusive failure is sufficient for rejection. Otherwise check for missing or conflicting evidence and search for a joint proof of all passes within five IDs.
+3. [Prove](../src/context-war/proof/index.ts) the decision. Resolve amended clauses and corrected facts. A conclusive failure of a mandatory condition is sufficient for rejection. For a supported either/or condition, one verified pass satisfies it and rejection requires both routes to fail. When a branch changes the cutoff, resolve the branch only if it can affect the outcome. Otherwise check for missing or conflicting evidence and search for a joint proof of all passes within five IDs.
 4. [Verify](../src/context-war/proof/inspect.ts) the proof. Analysis rejects failed verification for a definitive verdict. Every verdict, including an unresolved one, must pass the ID count, uniqueness and membership checks.
 5. For a detailed response, remove each cited record in turn from the full packet and re-extract the remainder. Retain validated additions only where the record kind and replacement links still match. Recompute the verdict without another model call. The audit can reveal an alternative proof. A single-record packet has no removal trials.
 
@@ -85,7 +91,7 @@ A successful semantic call uses the `hybrid` engine mode. The other modes are `l
 
 The workspace writes entries to the `reviews` store in the browser’s `radarix-reviews` IndexedDB database. A generated key identifies a saved review separately from the supplied case ID. Each entry includes a timestamp, packet, result and available assistance metadata. Sample history is generated separately. Scenario edits do not overwrite the original saved review.
 
-**Share** encodes the packet as base64 in the URL fragment. Anyone holding the link can read its contents. Opening the link validates the packet and opens the JSON import flow. Packets above 45,000 UTF-8 bytes require a file export. Use fictional data even when working locally.
+**Share** encodes the packet as base64 in the URL fragment. Anyone holding the link can read its contents. Opening the link validates the packet and opens the JSON import flow. The link builder rejects packets above 45,000 UTF-8 bytes. Keep the source files if you need to reproduce a larger packet. Use fictional data even when working locally.
 
 ## Reproduce a change
 
