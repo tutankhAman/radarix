@@ -57,7 +57,9 @@ After a temporary suspension, the owner requested recurring execution. We restor
 
 Apply the two D1 migrations in order. The Worker requires DB, LIMIT, PROBE_TOKEN, ARCHIVE_SECRET, RADAR_API_KEY and SCHEDULE_TOKEN. The original probe also uses XPECTRUM_API_KEY. Keep all credentials in Worker secrets and out of client bundles.
 
-Open `/archive`, enter the operator token and run morning-five. The five input rows produce one recommendation, one merge, two exclusions and one held item. Select Review, confirm B-202 with synthetic evidence for 2027 and recheck. Two records now qualify. Refresh in the same tab, authenticate and reopen the original. It retains the held decision. This correction applies only to the synthetic B-202 case. The multiple-match fixture demonstrates three ranked results.
+Set `PUBLIC_DEMO` to `"true"` to enable the public web UI. The browser sends `X-Sprout-Access: demo` and a random per-tab session ID for saved results. The ID grants access to that tab’s history, so keep it private. Public runs use a separate storage namespace from operator API calls. A supplied Authorization header always requires valid credentials. The schedule and model callback still require their dedicated credentials or one-use tickets. Set `PUBLIC_DEMO` to `"false"` and redeploy to disable anonymous calls. Rate limits apply to public requests, with no overall Xpectrum spending cap.
+
+Open `/archive` and run morning-five. The five input rows produce one recommendation, one merge, two exclusions and one held item. Select Review, confirm B-202 with synthetic evidence for 2027 and recheck. Two records now qualify. Refresh in the same tab and reopen the original. It retains the held decision. This correction applies only to the synthetic B-202 case. The multiple-match fixture demonstrates three ranked results.
 
 Both live desktop Chromium and mobile WebKit completed two POSTs and three GETs apiece. The separate Playwright suite simulates workflow responses to exercise conflicts and connection failures.
 

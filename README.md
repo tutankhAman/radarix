@@ -1,12 +1,12 @@
 # Sprout · Opportunity Radar
 
-[Import Sprout Radar in Xpectrum](https://cloud.xpectrum.dev/import/JBw7X1CafH1JIjtneeam6Q) · [Open the protected briefing](https://sprout-radar-probe.tutankhaman.workers.dev/) · [Inspect the workflow map](docs/workflow-map.md)
+[Import Sprout Radar in Xpectrum](https://cloud.xpectrum.dev/import/JBw7X1CafH1JIjtneeam6Q) · [Open the live demo](https://sprout-radar-probe.tutankhaman.workers.dev/) · [Inspect the workflow map](docs/workflow-map.md)
 
 Five listings arrive for the class of 2027. Only one is ready to recommend. Sprout shows which one, accounts for every other listing and keeps the original decision when a reviewer supplies missing evidence.
 
 **Evaluation** opens by default. The public Xpectrum import and daily Morning run use the fixed synthetic cases.
 
-**[Live discovery](https://sprout-radar-probe.tutankhaman.workers.dev/discover)** is a separate manual search for operators. Choose India or worldwide remote and select **Discover**. Jobicy and Himalayas supply real postings. Open **Source evidence** to inspect graduation years, requirements and application dates from the board description. Xpectrum ranks confirmed matches and lists what you still need to check for other leads. See [sources, limits and private workflow setup](docs/discovery.md).
+**[Live discovery](https://sprout-radar-probe.tutankhaman.workers.dev/discover)** is a separate manual search. Choose India or worldwide remote and select **Discover**. Jobicy and Himalayas supply real postings. Open **Source evidence** to inspect graduation years, requirements and application dates from the board description. Xpectrum ranks confirmed matches and lists what you still need to check for other leads. See [sources, limits and private workflow setup](docs/discovery.md).
 
 **[AI profile fit](docs/fit.md)** lets you choose a Jobicy role for an on-demand check through Xpectrum and Meta Muse Ember. Expand **AI evidence** to see the wording behind each match. Profile edits and saved checks are free.
 
@@ -16,7 +16,7 @@ Five listings arrive for the class of 2027. Only one is ready to recommend. Spro
 2. Open **Run**, enter `morning-five` in the `caseId` field and run once. Expand the final output's `result`. Check the [saved five-row output](docs/evidence/morning-five.json).
 3. Change only `caseId` to `feed-a-down`. The official feed returns HTTP 503. Check [the partial result](docs/evidence/feed-a-down.json) for the warning and the community listing that survives.
 
-The live schedule runs at **09:00 Asia/Kolkata** every day. It calls the same published decision workflow through an authenticated Worker. Its credential stays private. See the [schedule setup and timer proof](docs/canvas.md). The website requires an operator token. Judges can inspect the outputs below without a token.
+The live schedule runs at **09:00 Asia/Kolkata** every day. It calls the same published decision workflow through an authenticated Worker. Its credential stays private. See the [schedule setup and timer proof](docs/canvas.md). The website opens without sign-in. Each tab keeps its own history. Anyone with the demo URL can start billable runs.
 
 ## Where the five rows went
 
@@ -52,9 +52,9 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-Open [Evaluation](http://127.0.0.1:5173/) or [Live discovery](http://127.0.0.1:5173/discover). Edit [Archive.tsx](src/archive/Archive.tsx) or [the discovery page](src/discovery/ui/index.tsx). Vite refreshes React and Tailwind on save.
+Open `http://localhost:5173/` for Evaluation or `http://localhost:5173/discover` for Live discovery. Edit [Archive.tsx](src/archive/Archive.tsx) or [the discovery page](src/discovery/ui/index.tsx). Vite refreshes React and Tailwind on save.
 
-The dev server forwards `/api/` requests to the protected preview. Starting Vite and editing components require no credentials. Authenticated searches and AI checks use real services and can spend credits.
+The dev server forwards `/api/` requests to the live demo. Starting Vite and editing components require no credentials. Searches and AI checks use real services and can spend credits.
 
 For a local API, run `bun run build && bun run preview` in one terminal and `bun run dev --mode worker` in a second. This uses Wrangler on port 8787 with local bindings. Protected workflows require their own configuration.
 

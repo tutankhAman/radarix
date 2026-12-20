@@ -9,7 +9,7 @@ export default defineConfig(({ command, mode }) => {
     : "https://sprout-radar-probe.tutankhaman.workers.dev";
   if (command === "serve" && !local)
     console.info(
-      "Sprout uses the protected preview API. Authenticated actions are live.",
+      "Sprout uses the live demo API. Running workflows can consume credits.",
     );
   return {
     plugins: [tailwindcss(), ...(command === "serve" ? [react()] : [])],
