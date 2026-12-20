@@ -4,6 +4,8 @@
 
 **Asha’s CGPA drops from 7.2 to 6.9. Why does her backlog record disappear from the proof?** One verified failure is enough to rule her out. Radarix reads a placement packet, resolves conflicting records and shows which facts the decision depends on.
 
+[Deployed commit 807a52e](https://github.com/tutankhAman/sprout/tree/807a52efac7c9b28e217fa9dd714bbc6ea127261) · [Submission notes and verification](SUBMISSION.md)
+
 ## Try it in one minute
 
 1. Open **Draft vs. final policy**. Select D3 to inspect Asha’s transcript. D1, D3 and D5 prove eligibility. The draft and the senior’s message are excluded.

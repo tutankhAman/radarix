@@ -54,3 +54,7 @@ Test the public judge preflight and make the deployed Git SHA verifiable. Added 
 ## 18:40 IST · live checks
 
 Ran the full local release check, then replayed the 60 evaluation requests against the public URL with five requests in flight. All 60 returned the expected decision and a minimal accepted evidence set. The 95th percentile response time from this machine was 509 ms in that run. All 12 live Chromium and WebKit checks passed. Moved the older product guide to OPPORTUNITY-RADAR.md and made the Context War judge walkthrough the first page on the submission branch.
+
+## 18:42 IST · final release verification
+
+Reproduce the documented setup from an anonymous clone. The frozen install and full check passed. Deployed 807a52efac7c9b28e217fa9dd714bbc6ea127261 and compared the live version endpoint with Git. The final run passed 60/60 scoring requests and 12/12 browser tests. Repeated each example three times to check stability and inspected the mobile replay. The release notes and this final log entry are documentation-only updates.
