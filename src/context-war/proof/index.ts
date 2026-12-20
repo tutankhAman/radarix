@@ -103,6 +103,44 @@ function requirements(final: RecordInfo, ordered: RecordInfo[]) {
   ];
 }
 
+// Every non-pending value agrees after conflict checks. Cover the remaining
+// requirements exactly, branching on the one with fewest possible witnesses.
+function shortestCover(
+  rules: ReturnType<typeof requirements>,
+  sources: RecordInfo[],
+) {
+  const fixed = new Set(rules.flatMap((r) => r.policy));
+  const groups = rules
+    .map(({ clause }) =>
+      sources.filter((r) =>
+        r.facts.some((f) => f.key === clause.key && f.value !== null),
+      ),
+    )
+    .sort((a, b) => a.length - b.length);
+  let best: RecordInfo[] | undefined;
+  function search(remaining: RecordInfo[][], chosen: RecordInfo[]) {
+    if (
+      chosen.length + fixed.size > 5 ||
+      (best && chosen.length >= best.length)
+    )
+      return;
+    const first = remaining[0];
+    if (!first) {
+      best = chosen;
+      return;
+    }
+    const seen = new Set<string>();
+    for (const r of first) {
+      const missing = remaining.filter((group) => !group.includes(r));
+      const signature = missing.map((group) => groups.indexOf(group)).join();
+      if (seen.has(signature)) continue;
+      seen.add(signature);
+      search(missing, [...chosen, r]);
+    }
+  }
+  search(groups, []);
+  return best;
+}
 export function prove({ packet, records }: Extracted): Review {
   const ordered = [...records].sort((a, b) =>
     a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
@@ -147,13 +185,27 @@ export function prove({ packet, records }: Extracted): Review {
       ],
     };
   }
-  const checks = requirements(final, ordered).map(({ clause, policy }) =>
-    assess(clause, sources, policy),
-  );
+  const rules = requirements(final, ordered);
+  const evaluate = (pool: RecordInfo[]) =>
+    rules.map(({ clause, policy }) => assess(clause, pool, policy));
+  let checks = evaluate(sources);
   const ranked = [...checks].sort((a, b) => a.ids.length - b.ids.length);
   const blocker =
     ranked.find((c) => c.status === "fail") ??
     ranked.find((c) => c.status !== "pass");
+  if (!blocker) {
+    const chosen = shortestCover(rules, sources);
+    if (!chosen)
+      return {
+        ...base,
+        checks,
+        decision: "insufficient_info",
+        summary:
+          "The requirements are met, but no complete proof fits the five-record limit. Review the full packet.",
+        evidence: [final.id],
+      };
+    checks = evaluate(chosen);
+  }
   const evidence = [
     ...new Set((blocker ? [blocker] : checks).flatMap((c) => c.ids)),
   ];

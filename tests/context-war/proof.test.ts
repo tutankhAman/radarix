@@ -122,3 +122,41 @@ it("uses the smallest valid gap proof", () => {
     evidence: ["D1"],
   });
 });
+it("finds a shorter joint proof and shows the chosen values in the inspection view", () => {
+  const combined = record("Z", {
+    facts: [...clean.facts, ...grade("Z", 8.2).facts],
+  });
+  for (const packet of [
+    [policy, pass, clean, combined],
+    [combined, policy, clean, pass],
+  ]) {
+    const result = review(...packet);
+    expect(result.evidence).toEqual(["D1", "Z"]);
+    expect(result.checks[0]?.detail).toContain("8.2");
+    expect(result.checks[1]?.ids).toEqual(["D1", "Z"]);
+  }
+});
+const keys = ["a", "b", "c", "d", "e", "f"];
+const largePolicy = record("P", {
+  kind: "final",
+  clauses: keys.map((key) => ({ ...cgpa, key })),
+});
+function facts(id: string, labels: string) {
+  return record(id, { facts: [...labels].map((key) => ({ key, value: 7 })) });
+}
+it("can reject a greedy selection covering the most clauses", () => {
+  expect(
+    review(
+      largePolicy,
+      facts("A", "abcd"),
+      facts("B", "abe"),
+      facts("C", "cdf"),
+    ),
+  ).toMatchObject({ decision: "eligible", evidence: ["P", "B", "C"] });
+});
+it("flags a packet with no possible five-record proof for review", () => {
+  expect(review(largePolicy, ...keys.map((k) => facts(k, k)))).toMatchObject({
+    decision: "insufficient_info",
+    evidence: ["P"],
+  });
+});
