@@ -6,7 +6,7 @@ Five listings arrive for the class of 2027. Only one is ready to recommend. Spro
 
 **Evaluation** opens at `/judge`. The public Xpectrum import and daily Morning run use the fixed synthetic cases.
 
-[Set up a personal radar](https://sprout-radar-probe.tutankhaman.workers.dev/) or choose **Use sample profile** for a one-click tour. The [personal shortlist](docs/onboarding.md) combines compatible campus results with 72 clearly labeled practice listings. Preferences stay in this browser.
+[Set up a personal radar](https://sprout-radar-probe.tutankhaman.workers.dev/) or choose **Use sample profile** for a one-click tour. The [personal shortlist](docs/onboarding.md) combines compatible campus results with 72 clearly labeled practice listings. Sign in with a username and password to save preferences across devices. [Student accounts](docs/server-profiles.md) are optional for judges.
 
 For a larger example, choose **Campus roundup · 48 listings** in Next scenario or run `multiple-match` in Xpectrum. The [official-style feed](https://sprout-radar-probe.tutankhaman.workers.dev/api/feeds/multiple-match/A) and [community feed](https://sprout-radar-probe.tutankhaman.workers.dev/api/feeds/multiple-match/B) contain fictional data. See [how to check all seven criteria](docs/demo.md#seven-checks).
 
@@ -56,7 +56,7 @@ Open `http://localhost:5173/` for [onboarding](src/onboarding/index.tsx), `http:
 
 The dev server forwards `/api/` requests to the live demo. Starting Vite and editing components require no credentials. Searches and AI checks use real services and can spend credits.
 
-For a local API, run `bun run build && bun run preview` in one terminal and `bun run dev --mode worker` in a second. This uses Wrangler on port 8787 with local bindings. Protected workflows require their own configuration.
+For a local API, follow the [local account setup](docs/server-profiles.md#local-worker-setup), then run `bun run build && bun run preview` in one terminal and `bun run dev --mode worker` in a second. This uses Wrangler on port 8787 with local bindings. Protected workflows require their own configuration.
 
 ## Reproduce locally
 
@@ -98,6 +98,6 @@ Use the [rehearsal guide](docs/demo.md) for live verification, failure recovery 
 
 ## Scope and prior work
 
-The [competition brief](https://www.klymb.ai/hackathons/xpectrum-workflows#problems) describes two snapshots and a student profile. The official evaluation files were unavailable. These examples use synthetic records, sample URLs and provisional scoring. Evaluation uses no real listings or student data. Discovery uses public job boards and preset profiles. The digest uses a template to preserve facts and ordering. The synthetic Radar runs used zero model tokens. The separate, optional Fit workflow uses Meta model tokens. The local rubric is a development check, not an official score.
+The [competition brief](https://www.klymb.ai/hackathons/xpectrum-workflows#problems) describes two snapshots and a student profile. The official evaluation files were unavailable. These examples use synthetic records, sample URLs and provisional scoring. Evaluation uses no real listings or student data. Discovery uses public job boards and can personalize results with saved preferences. The digest uses a template to preserve facts and ordering. The synthetic Radar runs used zero model tokens. The separate, optional Fit workflow uses Meta model tokens. The local rubric is a development check, not an official score.
 
 [BRB](https://github.com/parazeeknova/brb) informed the adapter and URL normalization design. No BRB code, ranking logic or prebuilt workflow was imported. We built the fixtures, workflow functions, interface and tests for Sprout with Codex and Pstack. The project uses Xpectrum, Cloudflare Workers and D1, Bun, TypeScript, React, Tailwind, Vite, Drizzle, Zod, Biome, Vitest, Miniflare, Playwright, axe and GitHub Actions. See [package versions](package.json) and the [lockfile](bun.lock).

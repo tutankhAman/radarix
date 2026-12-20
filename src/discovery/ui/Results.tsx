@@ -1,4 +1,5 @@
 import { action as button } from "../../archive/styles";
+import type { Profile } from "../../onboarding/profile";
 import {
   type Action,
   type Coverage,
@@ -9,6 +10,7 @@ import {
 } from "../contracts";
 import { expires } from "./client";
 import { closingLabel, Evidence } from "./Evidence";
+import { orderLeads } from "./preferences";
 
 const providers = {
   jobicy: { name: "Jobicy", url: "https://jobicy.com/" },
@@ -203,7 +205,7 @@ function CoveragePanel({ result }: { result: Discovery }) {
   );
 }
 
-function LeadRow({ item }: { item: Lead }) {
+function LeadRow({ item, interests }: { item: Lead; interests: string[] }) {
   if (item.action === "expired")
     return (
       <li className="border-t border-[#d7ded8] py-4">
@@ -216,7 +218,12 @@ function LeadRow({ item }: { item: Lead }) {
           </p>
         )}
         {item.reasons.map((reason) => (
-          <p key={reason}>{reason}</p>
+          <p key={reason}>
+            {reason.replace(
+              "of 3 preferred skills",
+              "of 3 reference skills (TypeScript, SQL, Python)",
+            )}
+          </p>
         ))}
         <Evidence item={item} />
       </li>
@@ -228,9 +235,16 @@ function LeadRow({ item }: { item: Lead }) {
           {item.title}
         </h3>
         {item.action === "confirmed" && item.score !== null && (
-          <strong className="text-[#006556]">Fit {item.score}</strong>
+          <strong className="text-[#006556]">
+            Screening score {item.score}
+          </strong>
         )}
       </div>
+      {interests.length > 0 && (
+        <p className="mt-2 text-sm font-semibold wrap-anywhere text-[#006556]">
+          Matches your preferences · {interests.join(" · ")}
+        </p>
+      )}
       <p className="mt-1">
         {item.company} · {item.location || "Location unknown"}
       </p>
@@ -241,7 +255,12 @@ function LeadRow({ item }: { item: Lead }) {
       </p>
       <div className="mt-3 border-l-2 border-[#c9d6d1] pl-3 text-[15px]">
         {item.reasons.map((reason) => (
-          <p key={reason}>{reason}</p>
+          <p key={reason}>
+            {reason.replace(
+              "of 3 preferred skills",
+              "of 3 reference skills (TypeScript, SQL, Python)",
+            )}
+          </p>
         ))}
         {item.duplicateOf && <p>Duplicate of {item.duplicateOf}</p>}
       </div>
@@ -285,6 +304,7 @@ export function summary(result: Discovery) {
       : `${count} confirmed matches`;
 }
 export function Results({
+  preferences,
   fitPanel,
   result,
   compare,
@@ -293,6 +313,7 @@ export function Results({
   comparison,
 }: {
   result: Discovery;
+  preferences: Profile | undefined;
   fitPanel: React.ReactNode;
   compare: () => void;
   busy: boolean;
@@ -329,7 +350,7 @@ export function Results({
             result.leads.length > 0 &&
             !result.leads.some((row) => row.cohorts?.length) && (
               <span className="mb-2 block">
-                No specific graduation years to compare. Both classes have the
+                No specific graduation years to compare. All classes have the
                 same results.
               </span>
             )}
@@ -398,8 +419,8 @@ export function Results({
           if (!rows.length) return null;
           const list = (
             <ol>
-              {rows.map((item) => (
-                <LeadRow key={item.id} item={item} />
+              {orderLeads(rows, preferences).map(({ lead: item, reasons }) => (
+                <LeadRow key={item.id} item={item} interests={reasons} />
               ))}
             </ol>
           );
@@ -417,8 +438,7 @@ export function Results({
                     Likely matches · {rows.length}
                   </h3>
                   <p className="text-sm">
-                    These leads are unranked. Verify the application window
-                    before applying.
+                    Verify the application window before applying.
                   </p>
                 </div>
                 {list}
@@ -433,7 +453,7 @@ export function Results({
                   </h3>
                   <p className="text-sm">
                     Use the questions under each role to confirm eligibility
-                    before applying. These roles are unranked.
+                    before applying.
                   </p>
                 </div>
                 {list}

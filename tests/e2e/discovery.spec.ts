@@ -764,3 +764,71 @@ test("separates previously seen board links from roles to explore", async ({
   await expect(page.getByText(/Next refresh/)).toBeVisible();
   await accessible(page);
 });
+
+test("onboarding orders review leads and prefills Fit without exporting student details", async ({
+  page,
+}) => {
+  await page.route("**/api/profile", (r) =>
+    r.fulfill({
+      json: {
+        id: "student",
+        username: "student",
+        saved: {
+          revision: crypto.randomUUID(),
+          profile: {
+            year: "2031",
+            name: "Robin",
+            field: "Design",
+            scope: "worldwide",
+            roles: ["Design"],
+            city: "Pune",
+            skills: ["Figma", "C++"],
+            kinds: [],
+            modes: [],
+          },
+        },
+      },
+    }),
+  );
+  await page.route(path, (r) => {
+    const body = r.request().postDataJSON();
+    expect(body).toEqual({
+      requestId: expect.any(String),
+      scope: "worldwide",
+      profileId: "class-2031",
+    });
+    const result = response(body.requestId, [
+      { ...lead("1"), details: evidence },
+      {
+        ...lead("2"),
+        details: evidence,
+        title: "UI designer intern",
+        skills: ["figma"],
+      },
+    ]);
+    result.scope = "worldwide";
+    result.profileId = "class-2031";
+    result.policyVersion = "discovery-v2";
+    return r.fulfill({ json: { result } });
+  });
+  await page.route("**/api/discovery/fit/*", (r) =>
+    r.fulfill({
+      json: { ready: true, options: { "jobicy:1": null, "jobicy:2": null } },
+    }),
+  );
+  await visit(page);
+  await discover(page);
+  await expect(
+    page.getByText("Matches your preferences · Design · Figma"),
+  ).toBeVisible();
+  await expect(page.locator("ol li h3").first()).toHaveText(
+    "UI designer intern",
+  );
+  await page.getByText(/AI profile fit/).click();
+  await page.getByText(/Your profile ·/).click();
+  await expect(page.getByLabel("Field of study")).toHaveValue("Design");
+  await expect(page.getByLabel("Skills, separated by commas")).toHaveValue(
+    "Figma, C++",
+  );
+  await accessible(page);
+});

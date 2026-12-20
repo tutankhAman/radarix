@@ -59,11 +59,13 @@ function focusStep(title: HTMLHeadingElement | null) {
 const steps = ["About you", "Preferences", "Review"];
 export function Setup({
   initial,
+  sample,
   editing,
   cancel,
   finish,
 }: {
   initial: Profile;
+  sample: boolean;
   editing: boolean;
   cancel: () => void;
   finish: (profile: Profile) => void;
@@ -152,7 +154,7 @@ export function Setup({
           <p className="mt-2 text-[#50625c]">
             {
               [
-                "Only your graduation year is required. Anyone using this browser profile can see your saved settings.",
+                "Only your graduation year is required. Sign out before leaving a shared device.",
                 "Pick as many as you like. Leave a category blank to stay open to all options.",
                 "Check your details before we curate your synthetic shortlist.",
               ][step]
@@ -233,6 +235,23 @@ export function Setup({
               selected={draft.modes}
               change={(modes) => set({ ...draft, modes })}
             />
+            <label className={label}>
+              Live discovery region
+              <select
+                className={field}
+                value={draft.scope ?? "india"}
+                onChange={(e) =>
+                  set({
+                    ...draft,
+                    scope:
+                      e.target.value === "worldwide" ? "worldwide" : "india",
+                  })
+                }
+              >
+                <option value="india">India</option>
+                <option value="worldwide">Worldwide remote</option>
+              </select>
+            </label>
             <div>
               <Choices
                 title="Skills"
@@ -288,6 +307,9 @@ export function Setup({
                   draft.roles.join(", ") || "All roles",
                   draft.modes.join(", ") || "Any work mode",
                   draft.skills.join(", ") || "All skills",
+                  draft.scope === "worldwide"
+                    ? "Live discovery · Worldwide remote"
+                    : "Live discovery · India",
                 ],
               ].map((lines, i) => (
                 <div
@@ -317,9 +339,12 @@ export function Setup({
               ))}
             </div>
             <p className="text-sm text-[#50625c]">
+              {sample
+                ? "This sample stays in this tab."
+                : "Sprout saves your profile on the server for 30 days after each save. Sign in on another device to use it there. Reset profile deletes these preferences."}{" "}
               {editing
                 ? "Changes reorder your saved opportunities without a new workflow run."
-                : "Xpectrum checks a fictional campus feed as of 18 Dec 2026. Your browser personalizes the results and includes 72 practice opportunities. Your profile stays here."}
+                : "Xpectrum checks a fictional campus feed as of 18 Dec 2026. Your browser personalizes the results and includes 72 practice opportunities."}
             </p>
           </>
         )}

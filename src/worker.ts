@@ -1,12 +1,14 @@
 import { discovery } from "./discovery/api";
 import type { FitEnv } from "./discovery/fit/api";
+import { type AuthEnv, login } from "./routes/api/auth";
 import { feedResponse } from "./routes/api/feeds";
-import { type RadarEnv, radar } from "./routes/api/radar";
+import { studentProfile } from "./routes/api/profile";
+import { radar } from "./routes/api/radar";
 import { runs } from "./routes/api/runs";
 export default {
   fetch(
     req: Request,
-    env: RadarEnv &
+    env: AuthEnv &
       FitEnv & {
         DISCOVERY_API_KEY?: string;
         DISCOVERY_DISABLED?: string;
@@ -15,6 +17,8 @@ export default {
     ctx?: { waitUntil(promise: Promise<unknown>): void },
   ) {
     const path = new URL(req.url).pathname;
+    if (path.startsWith("/api/auth/")) return login(req, env, path);
+    if (path === "/api/profile") return studentProfile(req, env);
     if (path.startsWith("/api/discovery/")) {
       const response = discovery(req, env, path);
       // Finish shared cache writes and any already-paid run even after a disconnect.

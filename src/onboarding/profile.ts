@@ -49,9 +49,10 @@ export const skills = [
   "Writing",
   "Research",
 ];
-const schema = z.strictObject({
+export const schema = z.strictObject({
   name: z.string().trim().max(40),
   year: z.enum(years),
+  scope: z.enum(["india", "worldwide"]).optional(),
   field: z.enum(["", ...fields]),
   city: z.string().trim().max(60),
   roles: z.array(z.enum(roles)).max(roles.length),
@@ -82,11 +83,11 @@ export const sample: Profile = {
 const saved = z.strictObject({
   profile: schema,
   ids: z.array(z.string().regex(/^[AB]-\d{3}$/)).max(48),
-  status: z.enum(["complete", "partial", "unavailable"]),
+  status: z.enum(["complete", "partial", "unavailable", "uncached"]),
   sample: z.boolean(),
 });
 export type Saved = z.infer<typeof saved>;
-export const storageKey = "sprout.personal.v1";
+
 export function parseSaved(raw: string | null): Saved | null {
   try {
     return raw ? (saved.safeParse(JSON.parse(raw)).data ?? null) : null;
@@ -95,27 +96,19 @@ export function parseSaved(raw: string | null): Saved | null {
   }
 }
 const sampleKey = "sprout.sample.v1";
-function read(isSample: boolean) {
+export function readSaved() {
   try {
-    const data = parseSaved(
-      isSample
-        ? sessionStorage.getItem(sampleKey)
-        : localStorage.getItem(storageKey),
-    );
-    return data?.sample === isSample ? data : null;
+    const sample = parseSaved(sessionStorage.getItem(sampleKey));
+    return sample?.sample ? sample : null;
   } catch {
     return null;
   }
 }
-export function readSaved() {
-  return read(true) ?? read(false);
-}
-export function save(value: Saved | null, isSample: boolean) {
+export function save(value: Saved | null) {
   try {
-    const storage = isSample ? sessionStorage : localStorage;
-    const key = isSample ? sampleKey : storageKey;
-    if (value) storage.setItem(key, JSON.stringify(saved.parse(value)));
-    else storage.removeItem(key);
+    if (value?.sample)
+      sessionStorage.setItem(sampleKey, JSON.stringify(saved.parse(value)));
+    else sessionStorage.removeItem(sampleKey);
     return true;
   } catch {
     return false;
@@ -141,5 +134,24 @@ export function clearRequest(isSample: boolean) {
     sessionStorage.removeItem(retryKey(isSample));
   } catch {
     /* No persistent session available. */
+  }
+}
+
+const legacyKey = "sprout.personal.v1";
+export function localProfile() {
+  try {
+    const value = parseSaved(localStorage.getItem(legacyKey));
+    return value && !value.sample ? value : null;
+  } catch {
+    return null;
+  }
+}
+export function removeLocalProfile(value: Saved) {
+  try {
+    if (JSON.stringify(localProfile()) === JSON.stringify(value))
+      localStorage.removeItem(legacyKey);
+    return true;
+  } catch {
+    return false;
   }
 }

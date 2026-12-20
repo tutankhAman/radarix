@@ -34,7 +34,7 @@ function ProfileEditor({
           max={99}
           placeholder={placeholder}
           value={student[key]}
-          maxLength={160}
+          maxLength={key === "skills" ? 912 : 160}
           onChange={(e) => change(key, e.target.value)}
         />
       </label>
@@ -47,8 +47,8 @@ function ProfileEditor({
         filled
       </summary>
       <p className="mb-3 text-sm">
-        Optional. Stays in this tab until you reset or reload. Edits update your
-        shortlist for free.
+        Edits here last until you reset or reload. Your saved profile stays
+        unchanged. Comparing skills and fields is free.
       </p>
       <div className="grid gap-3 text-sm font-medium sm:grid-cols-2 [&_label]:min-w-0">
         {text("degree", "Degree", "Bachelor’s")}

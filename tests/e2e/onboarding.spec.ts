@@ -2,6 +2,26 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { evaluateCase } from "../../scripts/decision-run";
 
+test.beforeEach(async ({ page }) => {
+  let current: unknown = null;
+  await page.route("**/api/profile", (route) => {
+    const r = route.request();
+    if (r.method() === "PUT")
+      current = {
+        profile: r.postDataJSON().profile,
+        revision: crypto.randomUUID(),
+      };
+    if (r.method() === "DELETE") current = null;
+    return route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify(
+        r.method() === "GET"
+          ? { id: "student", username: "student", saved: current }
+          : current,
+      ),
+    });
+  });
+});
 async function accessible(page: Page) {
   await expect(page.locator("h1")).toBeVisible();
   expect(
@@ -23,7 +43,7 @@ test("one click sample launches only the fixed case and reopens locally", async 
 }) => {
   const { result } = await evaluateCase("multiple-match");
   let calls = 0;
-  await page.route("**/api/**", (route) => {
+  await page.route("**/api/runs**", (route) => {
     calls++;
     const req = route.request(),
       body = req.postDataJSON();
@@ -67,7 +87,7 @@ test("a personal setup survives a failed run, rare preferences, edits and reload
   page,
 }) => {
   let calls = 0;
-  await page.route("**/api/**", (route) => {
+  await page.route("**/api/runs**", (route) => {
     calls++;
     expect(route.request().postDataJSON()).toEqual({
       caseId: "multiple-match",
@@ -108,7 +128,7 @@ test("a personal setup survives a failed run, rare preferences, edits and reload
   expect(calls).toBe(1);
 });
 
-test("no stored profile or duplicate request ID on blocked local storage", async ({
+test("server profile survives blocked local storage without repeating a campus request ID on reload", async ({
   page,
 }) => {
   const sent: string[] = [];
@@ -119,7 +139,7 @@ test("no stored profile or duplicate request ID on blocked local storage", async
       },
     });
   });
-  await page.route("**/api/**", (route) => {
+  await page.route("**/api/runs**", (route) => {
     const req = route.request().postDataJSON();
     sent.push(req.requestId);
     return route.fulfill({
@@ -143,13 +163,14 @@ test("no stored profile or duplicate request ID on blocked local storage", async
   expect(sent).toHaveLength(2);
   expect(sent[0]).toBe(sent[1]);
   await page.reload();
-  await expect(button(page, "Use sample profile")).toBeVisible();
+  await expect(button(page, "Edit profile")).toBeVisible();
+  expect(sent).toHaveLength(2);
 });
 test("keyboard entry and back navigation preserve the draft and launch once", async ({
   page,
 }) => {
   let calls = 0;
-  await page.route("**/api/**", (route) => {
+  await page.route("**/api/runs**", (route) => {
     calls++;
     return route.fulfill({ status: 429 });
   });
@@ -176,7 +197,7 @@ test("interrupted run retries reuse the same ID after a reload and the sample ca
   page,
 }) => {
   const sent: string[] = [];
-  await page.route("**/api/**", (route) => {
+  await page.route("**/api/runs**", (route) => {
     sent.push(route.request().postDataJSON().requestId);
     return route.fulfill({ contentType: "application/x-ndjson", body: "" });
   });
@@ -207,4 +228,65 @@ test("interrupted run retries reuse the same ID after a reload and the sample ca
   await button(page, "Forget profile").click();
   await page.reload();
   await expect(button(page, "Set up my radar")).toBeVisible();
+});
+
+test("import needs consent and edits remove the previous campus cache", async ({
+  page,
+}) => {
+  let saves = 0;
+  page.on("request", (r) => {
+    if (r.method() === "PUT") saves++;
+  });
+  await page.goto("/");
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "sprout.personal.v1",
+      JSON.stringify({
+        profile: {
+          year: "2028",
+          name: "Robin",
+          city: "Pune",
+          field: "Design",
+          skills: ["Figma"],
+          modes: [],
+          roles: [],
+          kinds: [],
+        },
+        ids: ["A-108"],
+        status: "complete",
+        sample: false,
+      }),
+    ),
+  );
+  await page.reload();
+  await button(page, "Set up my radar").click();
+  await expect(page.getByLabel("First name")).toHaveValue("");
+  await button(page, "Review local profile").click();
+  await expect(page.getByLabel("First name")).toHaveValue("Robin");
+  expect(saves).toBe(0);
+  await button(page, "Continue").click();
+  await button(page, "Continue").click();
+  await button(page, "Save changes").click();
+  await expect(page.getByText(/1 campus ·/)).toBeVisible();
+  expect(saves).toBe(1);
+  const caches = () =>
+    page.evaluate(() =>
+      Object.keys(localStorage).filter((k) => k.startsWith("sprout.campus.")),
+    );
+  const first = await caches();
+  expect(first).toHaveLength(1);
+  expect(
+    await page.evaluate(() => localStorage.getItem("sprout.personal.v1")),
+  ).toBeNull();
+  await button(page, "Edit profile").click();
+  await button(page, "Continue").click();
+  await button(page, "Continue").click();
+  await button(page, "Save changes").click();
+  await expect(button(page, "Reset profile")).toBeVisible();
+  expect(await caches()).toHaveLength(1);
+  expect(await caches()).not.toEqual(first);
+  await button(page, "Reset profile").click();
+  await button(page, "Forget profile").click();
+  await expect(button(page, "Set up my radar")).toBeVisible();
+  expect(await caches()).toEqual([]);
 });

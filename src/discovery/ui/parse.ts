@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type Discovery, sources } from "../contracts";
+import { cohorts, type Discovery, sources } from "../contracts";
 import { fields } from "../evidence";
 import { safeLink } from "../providers/links";
 
@@ -94,7 +94,7 @@ const envelope = z.object({
       .optional(),
     requestId: z.uuid(),
     runId: z.uuid(),
-    profileId: z.enum(["class-2027", "class-2028"]),
+    profileId: z.enum(cohorts),
     scope: z.enum(["india", "worldwide"]),
     observedAt: instant,
     validUntil: instant,

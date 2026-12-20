@@ -11,7 +11,13 @@ import {
   primary,
   action as secondary,
 } from "../../archive/styles";
-import type { Discovery, Profile, Scope } from "../contracts";
+import { type Account, WithProfile } from "../../onboarding/account";
+import {
+  cohorts,
+  type Discovery,
+  type Profile,
+  type Scope,
+} from "../contracts";
 import { emptyProfile } from "../fit/match";
 import {
   type Action,
@@ -91,11 +97,24 @@ function difference(original: Discovery, updated: Discovery) {
 }
 const expired = "Search expired. Select Discover to check current listings.";
 export function DiscoveryPage() {
+  return (
+    <WithProfile>{(account) => <SearchPage account={account} />}</WithProfile>
+  );
+}
+function SearchPage({ account }: { account: Account }) {
+  const prefs = account.data?.profile;
+  const [defaults] = useState(() => ({
+    ...emptyProfile,
+    field: prefs?.field === "Other" ? "" : (prefs?.field ?? ""),
+    skills: prefs?.skills.join(", ") ?? "",
+  }));
   const [history, setHistory] = useState(readHistory);
   const [view, setView] = useState<View | null>(null);
-  const [student, update] = useState(emptyProfile);
-  const [profile, setProfile] = useState<Profile>("class-2027");
-  const [scope, setScope] = useState<Scope>("india");
+  const [student, update] = useState<typeof emptyProfile>(defaults);
+  const [profile, setProfile] = useState<Profile>(
+    prefs ? `class-${prefs.year}` : "class-2027",
+  );
+  const [scope, setScope] = useState<Scope>(prefs?.scope ?? "india");
   const [pending, setPending] = useState<Action | null>(null);
   const [retry, setRetry] = useState<Action | null>(null);
   const [error, setError] = useState("");
@@ -105,15 +124,15 @@ export function DiscoveryPage() {
   const reset = useCallback(() => {
     active.current?.abort();
     active.current = null;
-    update(emptyProfile);
+    update(defaults);
     setPending(null);
     setRetry(null);
     setView(null);
     setError("");
-  }, []);
+  }, [defaults]);
   useEffect(() => {
     function clear() {
-      update(emptyProfile);
+      update(defaults);
       active.current?.abort();
       active.current = null;
     }
@@ -127,7 +146,7 @@ export function DiscoveryPage() {
       window.removeEventListener("pagehide", clear);
       window.removeEventListener("pageshow", onShow);
     };
-  }, [reset]);
+  }, [reset, defaults]);
   useEffect(() => {
     if (!result) return;
     const end = expires(result);
@@ -271,6 +290,33 @@ export function DiscoveryPage() {
           </p>
         )}
         <Attribution />
+        <div className="mt-4 flex max-w-full flex-wrap items-center gap-2 text-sm text-[#305346]">
+          <a
+            className="font-semibold text-[#006556] underline underline-offset-4"
+            href="/"
+          >
+            ← My radar
+          </a>
+          {prefs && (
+            <span className="wrap-anywhere">
+              {account.data?.sample
+                ? "Sample profile"
+                : account.revision
+                  ? "Saved profile"
+                  : "Browser profile"}{" "}
+              · Class of {prefs.year}
+              {prefs.field && ` · ${prefs.field}`}
+              {prefs.skills.length > 0 &&
+                ` · ${prefs.skills.length} ${prefs.skills.length === 1 ? "skill" : "skills"}`}
+            </span>
+          )}
+        </div>
+        {prefs && (
+          <p className="mt-1 max-w-[68ch] text-sm text-[#50625c]">
+            Your preferences order roles within each screening group. Changing
+            the search won’t edit your profile.
+          </p>
+        )}
       </div>
       <fieldset
         disabled={!!pending}
@@ -287,14 +333,13 @@ export function DiscoveryPage() {
             <select
               className={select}
               value={profile}
-              onChange={(e) =>
-                setProfile(
-                  e.target.value === "class-2028" ? "class-2028" : "class-2027",
-                )
-              }
+              onChange={(e) => setProfile(e.target.value as Profile)}
             >
-              <option value="class-2027">Class of 2027</option>
-              <option value="class-2028">Class of 2028</option>
+              {cohorts.map((id) => (
+                <option key={id} value={id}>
+                  Class of {id.slice(-4)}
+                </option>
+              ))}
             </select>
           </label>
           <label>
@@ -386,6 +431,7 @@ export function DiscoveryPage() {
       )}
       {result && Date.now() < expires(result) && (
         <Results
+          preferences={prefs}
           key={result.requestId}
           fitPanel={
             <Fit
