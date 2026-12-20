@@ -4,6 +4,8 @@ import policy from "../samples/policy.pdf?url";
 import transcript from "../samples/transcript.docx?url";
 import type { Packet } from "../types";
 import { ReviewProgress } from "../ui/ReviewProgress";
+import { type Draft, newId, prepare, suggest } from "./draft";
+import { infer } from "./infer";
 import { nextId, parseJSON, readFiles, validateCases } from "./parse";
 import { stages, step, type Workflow } from "./workflow";
 import "./import.css";
@@ -14,8 +16,9 @@ type Props = {
   initialJSON?: string;
   initialFiles?: File[];
 };
-const blank = (): Packet => ({
-  case_id: "CW-NEW",
+const blank = (): Draft => ({
+  suggested: true,
+  case_id: newId(),
   question: "",
   documents: [{ id: "D1", text: "" }],
 });
@@ -35,12 +38,13 @@ export function ImportCases({
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
+  const extra = useRef<HTMLInputElement>(null);
   const chooser = useRef<HTMLInputElement>(null);
   const [raw, setRaw] = useState(initialJSON ?? "");
   const [method, setMethod] = useState<Method>(
     initialJSON === undefined ? "Upload files" : "Paste JSON",
   );
-  const [cases, setCases] = useState<Packet[]>([]);
+  const [cases, setCases] = useState<Draft[]>([]);
   const [index, setIndex] = useState(0);
   const [manual, setManual] = useState(blank);
   const job = useRef<AbortController>(undefined);
@@ -57,6 +61,7 @@ export function ImportCases({
   const manualMode = method === "Manual";
   const current = manualMode ? manual : cases[index];
   const docs = current?.documents ?? [];
+  const names = current?.suggested ? infer(docs) : undefined;
   const reviewing = !!current;
   // biome-ignore lint/correctness/useExhaustiveDependencies: Initial files are consumed once when the parent opens this dialog.
   useLayoutEffect(() => {
@@ -68,7 +73,7 @@ export function ImportCases({
       element?.close();
     };
   }, []);
-  function preview(values: Packet[]) {
+  function preview(values: Draft[]) {
     setCases(values);
     setIndex(
       Math.max(
@@ -79,9 +84,11 @@ export function ImportCases({
     warn("");
     body.current?.scrollTo(0, 0);
   }
-  function update(patch: Partial<Packet>) {
-    if (manualMode) setManual({ ...manual, ...patch });
-    else setCases(cases.map((p, i) => (i === index ? { ...p, ...patch } : p)));
+  function update(patch: Partial<Draft>) {
+    if (!current) return;
+    const next = suggest({ ...current, ...patch });
+    if (manualMode) setManual(next);
+    else setCases(cases.map((p, i) => (i === index ? next : p)));
     warn("");
   }
   function record(i: number, patch: Partial<Packet["documents"][number]>) {
@@ -111,7 +118,7 @@ export function ImportCases({
       }
     }
   }
-  function files(list: FileList | File[]) {
+  function files(list: FileList | File[], append = false) {
     if (!list.length) return;
     const chosen = Array.from(list);
     void attempt(async () => {
@@ -131,7 +138,15 @@ export function ImportCases({
         show(1, chosen.length, records);
         if (!records) throw Error("No records found.");
       });
-      preview(values);
+      if (append) {
+        if (chosen.some((f) => /\.json$/i.test(f.name)))
+          throw Error("To import a JSON case, start a new review.");
+        const existing = docs.filter((d) => d.text.trim() || docs.length > 1);
+        const next = [...existing, ...values.flatMap((p) => p.documents)];
+        if (next.length > 100)
+          throw Error("A case can have up to 100 records.");
+        update({ documents: next });
+      } else preview(values.map(prepare));
     });
   }
   function submit() {
@@ -383,8 +398,42 @@ export function ImportCases({
                       </button>
                     </>
                   ) : (
-                    <h3>Preview and edit</h3>
+                    <h3>Check your case</h3>
                   )}
+                </div>
+              )}
+              {names && (
+                <div className="ri-suggestions">
+                  {(["students", "drives"] as const).map((key) => {
+                    const field = key === "students" ? "student" : "drive";
+                    if (names[key].length < 2) return null;
+                    return (
+                      <div key={key} className="ri-picks">
+                        <span>Choose a {field}</span>
+                        {names[key].map((name) => (
+                          <button
+                            key={name}
+                            type="button"
+                            aria-pressed={current[field] === name}
+                            onClick={() => update({ [field]: name })}
+                          >
+                            {name}
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })}
+                  <p>
+                    {current.question
+                      ? "Suggested from your records. Edit the question or evaluate now."
+                      : names.students.length > 1 || names.drives.length > 1
+                        ? "Choose the matching names or type your own question."
+                        : names.students[0]
+                          ? `Found ${names.students[0]}. Add the drive policy or type your question.`
+                          : names.drives[0]
+                            ? `Found ${names.drives[0]}. Add the student record or type your question.`
+                            : "Include a student record and a drive policy, or enter your own question."}
+                  </p>
                 </div>
               )}
               <div className="ri-fields">
@@ -400,11 +449,34 @@ export function ImportCases({
                   <input
                     value={current.question}
                     placeholder="Does Asha qualify for the Nexa drive?"
-                    onChange={(e) => update({ question: e.target.value })}
+                    onChange={(e) =>
+                      update({ question: e.target.value, suggested: false })
+                    }
                   />
                 </label>
               </div>
-              <h3>Records · {docs.length}</h3>
+              <div className="ri-line">
+                <h3>Records · {docs.length}</h3>
+                <input
+                  hidden
+                  type="file"
+                  multiple
+                  ref={extra}
+                  aria-label="Additional files"
+                  accept=".pdf,.docx,.txt,.md"
+                  onChange={(e) => {
+                    if (e.target.files) files(e.target.files, true);
+                    e.target.value = "";
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={docs.length >= 100}
+                  onClick={() => extra.current?.click()}
+                >
+                  + Add files
+                </button>
+              </div>
               {docs.map((d, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: Keep controlled fields mounted while users type record IDs.
                 <div className="ri-doc" key={i}>

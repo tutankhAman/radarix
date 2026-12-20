@@ -239,3 +239,31 @@ dialog.ri::backdrop {
   padding: 6px var(--pad) 12px;
   font-size: 13px;
 }
+.ri .ri-suggestions {
+  background: #f1f8f4;
+  padding: 10px 14px;
+  border-radius: 12px;
+  margin-top: 10px;
+}
+.ri .ri-suggestions p {
+  color: #27584d;
+}
+.ri .ri-picks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+.ri .ri-picks button {
+  background: white;
+  border: 1px solid #cbded8;
+  border-radius: 24px;
+  font-size: 14px;
+  min-height: 36px;
+}
+.ri .ri-picks [aria-pressed="true"] {
+  background: #006556;
+  color: white;
+}

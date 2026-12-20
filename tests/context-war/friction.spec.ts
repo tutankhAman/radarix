@@ -1,0 +1,66 @@
+import { expect, test } from "@playwright/test";
+
+const file = (name: string, text: string) => ({
+  name,
+  mimeType: "text/plain",
+  buffer: Buffer.from(text),
+});
+const drive = file("Rule.txt", "Nexa drive policy (final): minimum CGPA 7.0.");
+const record = file("Grade.txt", "Official transcript, Asha: CGPA 7.2.");
+const question = "Does Asha qualify for the Nexa drive?";
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "New review", exact: true }).click();
+});
+test("upload to verdict without typing, then return to personal workspace", async ({
+  page,
+}) => {
+  await page.getByLabel("Review files").setInputFiles([drive, record]);
+  await expect(page.getByLabel("Question", { exact: true })).toHaveValue(
+    question,
+  );
+  await expect(page.getByLabel("Case ID", { exact: true })).not.toHaveValue(
+    "CW-NEW",
+  );
+  await page.getByRole("button", { name: "Evaluate case" }).click();
+  await expect(page.getByTestId("verdict")).toHaveText("Eligible");
+  await page.getByRole("button", { name: "My workspace", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Placement reviews" }),
+  ).toBeVisible();
+  await expect(page.getByText("Asha · Nexa")).toBeVisible();
+});
+test("add the other half of a packet and preserve a deliberate question", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 780 });
+  await page.getByLabel("Review files").setInputFiles(drive);
+  const field = page.getByLabel("Question", { exact: true });
+  await expect(field).toHaveValue("");
+  await page.getByLabel("Additional files").setInputFiles(record);
+  await expect(field).toHaveValue(question);
+  await field.fill("Is Asha eligible for Nexa?");
+  await page
+    .getByLabel("Record text 2")
+    .fill("Official transcript, Asha: CGPA 6.2.");
+  await expect(field).toHaveValue("Is Asha eligible for Nexa?");
+  await page.getByRole("button", { name: "Evaluate case" }).click();
+  await expect(page.getByTestId("verdict")).toHaveText("Ineligible");
+});
+test("ambiguous students need a choice and never silently select a person", async ({
+  page,
+}) => {
+  await page
+    .getByLabel("Review files")
+    .setInputFiles([
+      drive,
+      record,
+      file("R.txt", "Official transcript, Mira: CGPA 6.2."),
+    ]);
+  const field = page.getByLabel("Question", { exact: true });
+  await expect(field).toHaveValue("");
+  await page.getByRole("button", { name: "Mira", exact: true }).click();
+  await expect(field).toHaveValue("Does Mira qualify for the Nexa drive?");
+  await page.getByRole("button", { name: "Evaluate case" }).click();
+  await expect(page.getByTestId("verdict")).toHaveText("Ineligible");
+});

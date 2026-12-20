@@ -112,3 +112,9 @@ The deployed Meta path correctly interpreted a weighted grade average. On a seco
 ## Public release 9014222
 
 Deployed the isolated Worker. The version endpoint matched the source commit. The live API returned 60/60 perfect proofs and 24/24 on the previously disclosed retest. Confirmed the weighted-average example used Meta, while the unresolved-course example used direct rules. A clean anonymous checkout installed the frozen lockfile, built and passed 259 tests. All 30 browser journeys passed on the public site. Downloaded the sample PDF and DOCX from the public uploader, selected both, entered Asha’s question and verified the eligible verdict. Updated the release links and disclosure. No external submission form was sent.
+
+## Upload-to-decision audit
+
+The user asked to infer the student, company and eligibility question and audit the whole journey. The starting browser check expected “Does Asha qualify for the Nexa drive?” and received an empty string. Uploading another record previously required starting again. A single uploaded review returned to sample data, and batches mixed with older reviews. Mobile results buried important actions.
+
+Added local inference and explicit name choices when there is ambiguity. Preserve hand-edited questions, generate unique case IDs, allow additional files in preview and return the user to their personal workspace. Verified these three journeys across Chromium and WebKit. Parallel work isolated batch results and tailored the next action to each verdict.
