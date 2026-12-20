@@ -1,0 +1,63 @@
+import { AxeBuilder } from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import { evaluateCase } from "../../scripts/decision-run";
+
+test("campus dashboard supports exploring evidence and replaying an unchanged run", async ({
+  page,
+}) => {
+  const { result } = await evaluateCase("multiple-match");
+  await page.route("**/api/profile", (r) => r.fulfill({ json: null }));
+  let calls = 0;
+  await page.route("**/api/runs**", (r) => {
+    calls++;
+    return r.fulfill({
+      json: {
+        result: {
+          ...result,
+          requestId: r.request().postDataJSON().requestId,
+          runId: crypto.randomUUID(),
+          archiveStatus: "saved",
+        },
+      },
+    });
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const button = (name: string | RegExp) => page.getByRole("button", { name });
+  await button("Use sample profile").click();
+  await page.getByLabel("Activity period").selectOption("30");
+  const days = button(/^Open .* digest,/);
+  await expect(days).toHaveCount(30);
+  await days.first().focus();
+  await page.keyboard.press("Enter");
+  const panel = page.getByRole("dialog");
+  await expect(panel).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await button("View all 104").click();
+  await page.getByLabel("Search opportunities").fill("Monsoon Grid");
+  await page
+    .locator("#opportunities")
+    .getByRole("button", { name: /Full Stack Engineering Intern/ })
+    .click();
+  await expect(panel).toContainText("Your preferences");
+  await expect(panel).toContainText("Campus screening");
+  expect(
+    (await new AxeBuilder({ page }).analyze()).violations.map((v) => [
+      v.id,
+      v.nodes[0]?.html,
+    ]),
+  ).toEqual([]);
+  await button("Close panel").click();
+  await button("Review inbox").click();
+  await expect(panel.locator("summary")).toHaveCount(result.reviewQueue.length);
+  await button("Close panel").click();
+  await button("Run radar").click();
+  await expect(
+    page.getByText("No changes since your last complete campus run."),
+  ).toBeVisible();
+  await page.reload();
+  await button("Run history").click();
+  await expect(panel.getByText("Open run archive")).toBeVisible();
+  expect(calls).toBe(2);
+});
