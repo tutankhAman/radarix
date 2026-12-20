@@ -28,3 +28,43 @@ test("preserve Ember's stated experience range without treating its maximum as a
     "0-2",
   );
 });
+
+import type { Lead } from "../../src/discovery/contracts";
+import { assess, emptyProfile } from "../../src/discovery/fit/match";
+
+test("unknown experience is distinct from zero and changing stage changes overlap", () => {
+  const report = verify(
+    {
+      facts: [
+        {
+          kind: "experience",
+          level: "required",
+          quote: "0-2 years",
+          value: "0-2",
+        },
+        {
+          kind: "penultimate",
+          level: "required",
+          value: "second to last",
+          quote: "second to last year",
+        },
+      ],
+    },
+    "0-2 years, second to last year",
+    false,
+  );
+  const match = (years: string, stage: string) =>
+    assess(
+      { region: "unknown" } as Lead,
+      report,
+      { ...emptyProfile, years, stage },
+      "class-2027",
+    );
+  expect(match("", "").matches).toBe(0);
+  expect(match("0", "penultimate")).toMatchObject({
+    matches: 2,
+    blocker: false,
+    incomplete: true,
+  });
+  expect(match("3", "graduate").blocker).toBe(true);
+});
