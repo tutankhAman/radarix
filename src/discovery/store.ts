@@ -1,4 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types";
+import { boardLifetime, indexedBoards } from "./board-index";
 import {
   type Batch,
   completeCoverage,
@@ -18,7 +19,8 @@ const refreshMargin = 40000;
 export const hour = 3600000;
 export function freshness(batch: Batch) {
   return Math.min(
-    Date.parse(batch.checkedAt) + hour,
+    Date.parse(batch.checkedAt) +
+      (batch.missingBoards === undefined ? hour : boardLifetime),
     ...batch.listings.flatMap((l) =>
       l.expiresAt ? [Date.parse(l.expiresAt)] : [],
     ),
@@ -68,6 +70,10 @@ export async function load(
   scope: Scope,
   signal: AbortSignal,
 ): Promise<Batch> {
+  if (source !== "jobicy" && source !== "himalayas") {
+    const indexed = await indexedBoards(db, source, scope);
+    if (indexed) return indexed;
+  }
   const lease = crypto.randomUUID(),
     now = Date.now();
   // Retain a usable prior batch during an early upgrade. A negative revision

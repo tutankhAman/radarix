@@ -1,6 +1,12 @@
 import { years } from "../onboarding/profile";
 import type { DescriptionEvidence } from "./evidence";
-export const sources = ["jobicy", "himalayas"] as const;
+export const sources = [
+  "jobicy",
+  "himalayas",
+  "greenhouse",
+  "ashby",
+  "lever",
+] as const;
 export type Source = (typeof sources)[number];
 export type Scope = "india" | "worldwide";
 export type Profile = `class-${(typeof years)[number]}`;
@@ -28,6 +34,7 @@ export type Coverage = {
   checkedAt: string;
   status: "ok" | "empty" | "failed" | "throttled" | "stale" | "rejected";
   truncated: boolean;
+  missingBoards?: number | undefined;
   pagesRead?: number | undefined;
   omitted?: number;
   refreshFailure?: "failed" | "throttled" | undefined;
@@ -78,6 +85,7 @@ export function completeCoverage(c: Coverage) {
   return (
     !c.internshipFailure &&
     !c.pageFailure &&
+    !c.missingBoards &&
     !c.refreshFailure &&
     (c.status === "ok" || c.status === "empty")
   );

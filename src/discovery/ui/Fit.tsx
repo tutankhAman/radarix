@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  type Ref,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import { z } from "zod";
 import { session } from "../../archive/api";
 import { action, field, primary } from "../../archive/styles";
@@ -93,12 +99,15 @@ function ProfileEditor({
   );
 }
 
+export type FitHandle = { reveal: (id: string) => void };
 export function Fit({
+  ref,
   result,
   student,
   update,
   busy,
 }: {
+  ref: Ref<FitHandle>;
   result: Discovery;
   student: Student;
   update: (value: Student) => void;
@@ -110,6 +119,26 @@ export function Fit({
   const [waiting, wait] = useState(false);
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), []);
+  const panel = useRef<HTMLDetailsElement>(null);
+  useImperativeHandle(
+    ref,
+    () => ({
+      reveal(id) {
+        const el = panel.current;
+        if (!el) return;
+        choose(id);
+        el.open = true;
+        el.querySelector("summary")?.focus({ preventScroll: true });
+        el.scrollIntoView({
+          block: "start",
+          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? "instant"
+            : "smooth",
+        });
+      },
+    }),
+    [],
+  );
   const leads = result.leads.filter(
     (l) =>
       l.source === "jobicy" &&
@@ -117,7 +146,9 @@ export function Fit({
   );
   if (result.policyVersion !== "discovery-v2" || !leads.length) return null;
   const available = leads.filter((l) => data?.options[l.id] === null);
-  const selected = available.find((l) => l.id === choice) ?? available[0];
+  const selected = choice
+    ? available.find((l) => l.id === choice)
+    : available[0];
   const ranked = leads
     .flatMap((lead) => {
       const reading = data?.options[lead.id];
@@ -177,18 +208,19 @@ export function Fit({
   }
   return (
     <details
-      className="mt-4 min-w-0 rounded-xl border border-[#bdd8cd] bg-[#eef7f2] px-4 wrap-anywhere"
+      ref={panel}
+      className="mt-2 min-w-0 scroll-mt-4 rounded-2xl bg-[#f1efff] px-4 wrap-anywhere open:pb-3"
       onToggle={(e) => {
         if (e.currentTarget.open && !data && !error) void load();
       }}
     >
-      <summary className="cursor-pointer py-4 font-semibold text-[#005548]">
+      <summary className="cursor-pointer py-4 font-semibold text-[#443583]">
         AI profile fit · {leads.length} Jobicy{" "}
         {leads.length === 1 ? "role" : "roles"}
       </summary>
       <p className="text-sm">
         Choose one description for Xpectrum and Meta Muse Ember to read. Each
-        new check uses credits. Himalayas stays on standard screening.
+        new check uses credits. Other sources use standard screening.
       </p>
       <ProfileEditor student={student} update={update} />
       {selected && data?.ready && (
@@ -223,7 +255,19 @@ export function Fit({
           New AI checks are paused. Saved checks remain available.
         </p>
       )}
-      {data?.ready && !selected && (
+      {data && choice && !selected && (
+        <p className="text-sm">
+          {data.options[choice]
+            ? "This role has a saved check below."
+            : "No description is available for this role."}{" "}
+          {available.length > 0 && (
+            <button type="button" className={action} onClick={() => choose("")}>
+              Choose another role
+            </button>
+          )}
+        </p>
+      )}
+      {data?.ready && !choice && !selected && (
         <p className="text-sm">
           No more descriptions available for this search.
         </p>
@@ -240,7 +284,7 @@ export function Fit({
         ({ lead, checks, partial, matches, findings, blocker, incomplete }) => (
           <article
             key={lead.id}
-            className="mt-3 rounded-lg border border-[#c9d6d1] bg-white p-4"
+            className={`mt-3 rounded-2xl border bg-white p-4 ${lead.id === choice ? "border-[#6749a1]" : "border-[#c9d6d1]"}`}
           >
             <h3 className="font-semibold">{lead.title}</h3>
             <p className="text-sm">

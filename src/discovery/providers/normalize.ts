@@ -12,7 +12,7 @@ const entities = new Map([
   ["&#8217;", "’"],
   ["&nbsp;", " "],
 ]);
-const text = z
+export const text = z
   .string()
   .max(512)
   .transform((value) =>
@@ -33,7 +33,7 @@ const text = z
   );
 const tags = z.array(text).max(100);
 
-function skills(title: string, labels: string[] = []) {
+export function skills(title: string, labels: string[] = []) {
   const words = new Set(
     [title, ...labels]
       .join(" ")
@@ -42,12 +42,12 @@ function skills(title: string, labels: string[] = []) {
   );
   return ["typescript", "sql", "python"].filter((skill) => words.has(skill));
 }
-const timestamp = z
+export const timestamp = z
   .string()
   .transform(instant)
   .pipe(z.number())
   .transform((ms) => new Date(ms).toISOString());
-function described(raw: unknown, tags: string[]) {
+export function described(raw: unknown, tags: string[]) {
   const { skills: mentioned, ...facts } = extract(raw);
   const stated = mentioned.filter((skill) =>
     facts.details.findings.some(
