@@ -1,0 +1,127 @@
+import { afterEach, expect, test, vi } from "vitest";
+import { extract } from "../../src/context-war/extract";
+import { prove } from "../../src/context-war/proof";
+import { refine } from "../../src/context-war/semantic";
+
+const rule = "Nexa drive policy (final): CGPA at least 7.0.";
+const record =
+  "Official transcript, Asha: overall weighted grade average is 7.4 on the ten-point scale.";
+const grade = "Official transcript, Asha: CGPA 7.4.";
+const item = {
+  id: "D2",
+  key: "cgpa",
+  op: "fact",
+  value: 7.4,
+  quote: "overall weighted grade average is 7.4",
+};
+const testKey = "test-only";
+function read(...texts: string[]) {
+  return extract({
+    case_id: "case",
+    question: "Does Asha qualify for the Nexa drive?",
+    documents: texts.map((text, i) => ({ id: `D${i + 1}`, text })),
+  });
+}
+function mock(items: unknown[]) {
+  const spy = vi.fn(async () =>
+    Response.json({
+      choices: [
+        {
+          finish_reason: "stop",
+          message: { content: JSON.stringify({ items }) },
+        },
+      ],
+    }),
+  );
+  vi.stubGlobal("fetch", spy);
+  return spy;
+}
+afterEach(() => vi.unstubAllGlobals());
+
+test("a verified supplemental fact can complete the local proof", async () => {
+  const input = read(rule, record, "Message from a senior: Asha's CGPA 6.4.");
+  expect(prove(input).decision).toBe("insufficient_info");
+  const request = mock([item]);
+  const result = await refine(input, testKey);
+  expect(result.engine).toBe("hybrid");
+  expect(prove(result.input)).toMatchObject({
+    decision: "eligible",
+    evidence: ["D1", "D2"],
+  });
+  expect(input.records[1]?.facts).toEqual([]);
+  expect(request).toHaveBeenCalledOnce();
+  expect(JSON.stringify(request.mock.calls)).not.toContain("senior");
+});
+
+test("adds a positive pass condition to an otherwise unsupported policy", async () => {
+  const policy =
+    "Nexa drive policy (final): students with a cumulative academic index below 7.0 on a ten-point scale are not eligible.";
+  const input = read(policy, grade);
+  mock([{ id: "D1", key: "cgpa", op: ">=", value: 7, quote: policy }]);
+  const result = await refine(input, testKey);
+  expect(result.engine).toBe("hybrid");
+  expect(prove(result.input).decision).toBe("eligible");
+});
+
+test.each([
+  ["clean", rule, grade],
+  ["blank", rule],
+  ["draft", "Nexa draft policy: CGPA >= 7", record],
+  ["other student", rule, record.replace("Asha", "Rita")],
+  [
+    "missing",
+    rule,
+    "Official transcript for Asha: cumulative grade average is pending, last semester 8.0.",
+  ],
+  [
+    "hearsay",
+    rule,
+    "Message from class rep: Asha's overall grade average is 9.1.",
+  ],
+  [
+    "unrelated",
+    rule,
+    "Registrar for Asha: 2 books outstanding at the library.",
+  ],
+  [
+    "irrelevant requirement",
+    "Nexa policy (final): zero active backlogs.",
+    record,
+  ],
+  [
+    "decision already covered",
+    rule,
+    grade,
+    "Official record, Asha: 3 academic terms completed.",
+  ],
+])("keeps %s cases local", async (_, ...texts) => {
+  const request = mock([]);
+  const input = read(...texts);
+  expect(await refine(input, testKey)).toEqual({ input, engine: "local" });
+  expect(request).not.toHaveBeenCalled();
+});
+
+test.each([
+  ["foreign id", { id: "x" }],
+  ["excluded record", { id: "D3" }],
+  ["incorrect quote", { quote: "CGPA 7.4" }],
+  ["value outside quote", { value: 6.8 }],
+  ["unrelated number", { value: 10 }],
+  ["wrong attribute", { key: "attendance" }],
+  ["policy operation on student", { op: ">=" }],
+  ["decision injection", { decision: "eligible" }],
+  ["partial quote", { quote: "7.4" }],
+])("rejects a model response containing %s", async (_, patch) => {
+  const input = read(
+    rule,
+    record,
+    "Message from a senior: overall weighted grade average is 7.4",
+  );
+  mock([{ ...item, ...patch }]);
+  expect(await refine(input, testKey)).toEqual({ engine: "fallback", input });
+});
+test("recovers from a network failure without mutating local evidence", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+  const input = read(rule, record);
+  expect(await refine(input, testKey)).toEqual({ engine: "fallback", input });
+});
