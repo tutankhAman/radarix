@@ -1,0 +1,108 @@
+import { type Packet, packetSchema } from "../types";
+
+const totalLimit = 3 * 1024 * 1024;
+function size(text: string) {
+  return new TextEncoder().encode(text).length;
+}
+function checkTotal(bytes: number) {
+  if (bytes > totalLimit)
+    throw Error("This upload exceeds 3 MB. Split it into smaller batches.");
+}
+function count(n: number) {
+  if (n === 0) throw Error("Include at least one case.");
+  if (n > 30) throw Error("Use up to 30 cases at a time.");
+}
+export function validateCases(values: unknown[]): Packet[] {
+  count(values.length);
+  const ids = new Set<string>();
+  let bytes = 0;
+  return values.map((value, i) => {
+    const parsed = packetSchema.safeParse(value);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      throw Error(
+        `Case ${i + 1} · ${issue?.path.join(".") || "packet"}: ${issue?.message ?? "Check the format"}`,
+      );
+    }
+    const packet = parsed.data;
+    if (ids.has(packet.case_id))
+      throw Error(
+        `Duplicate case ID “${packet.case_id}” in case ${i + 1}. Give each case a unique ID.`,
+      );
+    ids.add(packet.case_id);
+    const length = size(JSON.stringify(packet));
+    if (length > 512 * 1024)
+      throw Error(`Case ${i + 1} exceeds 512 KB. Shorten the records.`);
+    bytes += length;
+    checkTotal(bytes);
+    return packet;
+  });
+}
+export function parseJSON(raw: string) {
+  checkTotal(size(raw));
+  let value: unknown;
+  try {
+    value = JSON.parse(raw.trim());
+  } catch {
+    throw Error(
+      "Check the JSON syntax. Use double quotes and remove trailing commas.",
+    );
+  }
+  return validateCases(Array.isArray(value) ? value : [value]);
+}
+type Documents = Packet["documents"];
+export function nextId(docs: Documents) {
+  const ids = new Set(docs.map((d) => d.id));
+  let n = 1;
+  while (ids.has(`D${n}`)) n++;
+  return `D${n}`;
+}
+function textRecords(name: string, raw: string) {
+  const lines = raw.replace(/\r\n?/g, "\n").trim().split("\n");
+  // Brackets mark arbitrary IDs. Restrict bare labels to numbered keys so prose like "CGPA: 7" stays intact.
+  const marker =
+    /^(?:#{1,6}\s+)?(?:\[([^\]\n]+)\]\s*:?|([A-Za-z][\w-]*\d)\s*:)\s*(.*)$/;
+  if (!marker.test(lines[0] ?? ""))
+    return [{ id: name.replace(/\.(txt|md)$/i, ""), text: lines.join("\n") }];
+  const docs: Documents = [];
+  for (const line of lines) {
+    const match = marker.exec(line);
+    if (match)
+      docs.push({
+        id: (match[1] ?? match[2] ?? "").trim(),
+        text: match[3] ?? "",
+      });
+    else {
+      const last = docs.at(-1);
+      if (last) last.text += `\n${line}`;
+    }
+  }
+  return docs.map((d) => ({ ...d, text: d.text.trim() }));
+}
+export async function readFiles(files: Pick<File, "name" | "size" | "text">[]) {
+  checkTotal(files.reduce((sum, file) => sum + file.size, 0));
+  const packets: Packet[] = [];
+  const documents: Documents = [];
+  for (const file of files) {
+    try {
+      if (!/\.(json|md|txt)$/i.test(file.name))
+        throw Error("Use JSON, TXT or Markdown (.md).");
+      const raw = await file.text();
+      if (!raw.trim()) throw Error("The file is empty. Add a record first.");
+      if (raw.includes("\0")) throw Error("Save the file as UTF-8 text.");
+      if (/\.json$/i.test(file.name)) packets.push(...parseJSON(raw));
+      else documents.push(...textRecords(file.name, raw));
+      if (documents.length > 100)
+        throw Error("Use up to 100 text records in one case.");
+      count(packets.length + Number(documents.length > 0));
+    } catch (e) {
+      throw Error(
+        `${file.name} · ${e instanceof Error ? e.message : "Could not read the file."}`,
+      );
+    }
+  }
+  if (documents.length)
+    packets.push({ case_id: "CW-NEW", question: "", documents });
+  count(packets.length);
+  return packets;
+}
