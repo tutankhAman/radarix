@@ -1,6 +1,7 @@
 import { examples } from "./examples";
 import { extract } from "./extract";
 import { prove } from "./proof";
+import { explain } from "./proof/inspect";
 import { packetSchema } from "./types";
 
 const headers = {
@@ -50,7 +51,8 @@ export default {
         400,
       );
     }
-    const result = prove(extract(parsed.data));
+    const inputRecords = extract(parsed.data);
+    const result = prove(inputRecords);
     const { case_id, decision, evidence } = result;
     const known = new Set(parsed.data.documents.map((d) => d.id));
     if (
@@ -89,6 +91,6 @@ export default {
               evidence: policyPresent ? alternate.evidence : [],
             };
           });
-    return json({ ...result, audit });
+    return json({ ...explain(inputRecords, result), audit });
   },
 };

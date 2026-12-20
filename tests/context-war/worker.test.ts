@@ -102,7 +102,14 @@ test("show exact decisive wording and readable requirements", async () => {
   const res = await post(sample, "?explain=1");
   expect(await res.json()).toMatchObject({
     records: expect.arrayContaining([
-      { id: "D3", quote: "CGPA 7.2", reason: expect.any(String) },
+      {
+        id: "D3",
+        quote: "CGPA 7.2",
+        reason: expect.any(String),
+        kind: "official",
+        replacedBy: [],
+        supersedes: [],
+      },
     ]),
     checks: [
       { detail: expect.stringContaining("at least 7") },

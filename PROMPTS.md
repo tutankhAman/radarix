@@ -74,3 +74,11 @@ An external challenge to our original score was warranted. Four new packets fail
 ## 18:51 IST · model selection
 
 The team authorized Meta for ambiguous fictional packets. Our first live probe used “Read a fictional campus policy. Extract JSON {key,op,value,quote} only.” For “Students below 7.0 CGPA are not eligible” the model returned the exclusion condition (< 7), which would invert eligibility if treated as an admission requirement. We need an explicit positive admission test, source support and independent checks. Keep the proven rule path for familiar cases.
+
+## 18:54 IST · proof inspection and independent fixtures
+
+The dashboard reference was clarified with a screenshot. Reuse the later Radarix gradient dashboard from the local dashboard worktree, including its icon rail and chart, with case data replacing the old listings. A new review must support JSON batches, plain text files and direct entry.
+
+Initial tests for supersession links and field-specific guidance returned undefined. The explanation now ties draft and corrected records to their replacements, checks citations against the requirements and simulates a numeric boundary change before suggesting it. Added a separate contract for the compact judge response.
+
+Asked another agent to generate 1,000 reproducible structured cases across nine categories without using parser outputs as expected answers. The original release correctly decided 900. A company-name scope issue accounted for failures. The revised parser passed 1,000 including reversed input order and all 500 pairs. This is a generated regression set, not an independent estimate of real-world accuracy.
