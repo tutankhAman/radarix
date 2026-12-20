@@ -6,6 +6,7 @@ export type Dated = {
   deadlineMs: number | null;
 };
 export type Evidence = {
+  key: string;
   sourceId: string | null;
   field: string;
   observed: string | null;

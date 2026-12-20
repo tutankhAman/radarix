@@ -139,7 +139,7 @@
     "input": "statusA bodyA statusB bodyB",
     "output": ["status", "batches", "feedErrors", "sources"],
     "fallback": "isolate malformed envelopes and failed requests",
-    "sha256": "295740497986862bafd9f240ce8e8adf3993a5b8af4a8acbdc5c7f16c28e12c0"
+    "sha256": "c01d8eaa740a8ea805beb29bc3f45b266775c8e7687503ce36ea3df9ec5a740f"
   },
   "availability": {
     "title": "Any source",
@@ -208,7 +208,7 @@
     "input": "dated profileId",
     "output": ["decisions"],
     "fallback": "hold unconfirmed eligibility",
-    "sha256": "d259818ee115c404b38ceb3f64738050c0af8ab5a7a37e999f29abafbd252cba"
+    "sha256": "ff7b6b2a317fd808a4e18ec9591ecc9c286eda855bba2ee8013090424a127003"
   },
   "review": {
     "title": "Review",
@@ -264,7 +264,7 @@
     "input": "caseId status feedErrors inputCount decisions shortlist merged rows",
     "output": ["result"],
     "fallback": "stop on reconciliation failure",
-    "sha256": "7c9264f59b5651b980f61749d72a304a75b7742c7ffd636677bdf2e2a0e17ca4"
+    "sha256": "790fee5c5ac81b4cf5bb119d97a72387ab7bbc8db528d8e007bb8c2519396ec8"
   },
   "end": {
     "title": "Radar result",
@@ -279,7 +279,7 @@
     "input": "caseId status feedErrors",
     "output": ["result"],
     "fallback": "skip digest and scoring when both feeds fail",
-    "sha256": "b8e845bde035f9b1896b5e7a0b9f7cb5375fff0a99aca1bf641e3094ca6d6b99"
+    "sha256": "95e67de479faff9c6b51f997680ea5c1b026bdcbbb91943a843d4e32c18f7f43"
   },
   "outageEnd": {
     "title": "Outage result",
@@ -294,7 +294,7 @@
     "input": "caseId status feedErrors inputCount decisions shortlist merged rows",
     "output": ["result"],
     "fallback": "stop on reconciliation failure",
-    "sha256": "7c9264f59b5651b980f61749d72a304a75b7742c7ffd636677bdf2e2a0e17ca4",
+    "sha256": "790fee5c5ac81b4cf5bb119d97a72387ab7bbc8db528d8e007bb8c2519396ec8",
     "bundle": "output"
   },
   "emptyEnd": {

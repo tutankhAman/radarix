@@ -59,3 +59,47 @@ test("review · ambiguous identity, deadline and incomplete record", () => {
     evaluate([{ ...A.jobs[0], url: "javascript:alert(1)" }]),
   ).toMatchObject({ state: "held", reasonCode: "INCOMPLETE" });
 });
+test("review · title and type conflicts show both claims and their source keys", () => {
+  const item = evaluate([
+    A.jobs[0],
+    { ...A.jobs[0], id: "other", title: "Different role", kind: "fellowship" },
+  ]);
+  expect(item?.state).toBe("held");
+  expect(item?.evidence).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        key: "A:other",
+        field: "title",
+        observed: "Different role",
+      }),
+      expect.objectContaining({
+        key: "A:other",
+        field: "type",
+        observed: "fellowship",
+      }),
+      expect.objectContaining({
+        key: "A:A-101",
+        field: "type",
+        observed: "internship",
+      }),
+      expect.objectContaining({
+        key: "A:A-101",
+        field: "title",
+        observed: A.jobs[0]?.title.trim(),
+      }),
+    ]),
+  );
+});
+test("review · disputed identities show the role and source link", () => {
+  const item = evaluate([
+    A.jobs[0],
+    { ...A.jobs[0], id: "second", role: "DIFFERENT" },
+  ]);
+  expect(item?.state).toBe("held");
+  expect(item?.evidence).toContainEqual(
+    expect.objectContaining({ field: "roleId", observed: "NS-17" }),
+  );
+  expect(item?.evidence).toContainEqual(
+    expect.objectContaining({ field: "sourceUrl", observed: A.jobs[0]?.url }),
+  );
+});

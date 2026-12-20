@@ -144,6 +144,7 @@ export function main(input: Inputs) {
           reason: `Matched by ${link.reason}. Selected ${canonicalId} by ${group.selection}.`,
           evidence: [
             {
+              key: row.key,
               sourceId: row.sourceId,
               field: link.reason,
               observed:

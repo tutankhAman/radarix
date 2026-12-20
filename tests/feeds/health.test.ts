@@ -79,3 +79,19 @@ test("reject excessive nesting before evidence serialization while retaining the
   expect(result.feedErrors).toMatchObject([{ feed: "A", kind: "payload" }]);
   expect(result.batches).toEqual([{ feed: "B", rows: [{ key: "safe" }] }]);
 });
+test("a deeply nested row cannot hide a valid sibling in the same snapshot", () => {
+  const data = main({
+    ...empty,
+    bodyA:
+      '{"jobs":[{"id":"ok"},{"id":"bad","extra":' +
+      "[".repeat(4000) +
+      "0" +
+      "]".repeat(4000) +
+      "}]}",
+  });
+  expect(data.batches[0]).toEqual({
+    feed: "A",
+    rows: [{ id: "ok" }, { id: "bad", invalidEvidence: true }],
+  });
+  expect(() => JSON.stringify(data)).not.toThrow();
+});
