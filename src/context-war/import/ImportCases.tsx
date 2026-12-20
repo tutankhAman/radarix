@@ -6,7 +6,13 @@ import type { Packet } from "../types";
 import { ReviewProgress } from "../ui/ReviewProgress";
 import { type Draft, newId, prepare, suggest } from "./draft";
 import { infer } from "./infer";
-import { nextId, parseJSON, readFiles, validateCases } from "./parse";
+import {
+  CaseIssue,
+  nextId,
+  parseJSON,
+  readFiles,
+  validateCases,
+} from "./parse";
 import { stages, step, type Workflow } from "./workflow";
 import "./import.css";
 
@@ -106,6 +112,16 @@ export function ImportCases({
       await action();
     } catch (e) {
       if (controller.signal.aborted) return;
+      if (e instanceof CaseIssue && reviewing) {
+        setIndex(e.index);
+        requestAnimationFrame(() => {
+          const field = body.current?.querySelector<HTMLElement>(
+            `[data-field="${e.field}"]`,
+          );
+          field?.focus({ preventScroll: true });
+          field?.scrollIntoView({ block: "center" });
+        });
+      }
       warn(
         e instanceof Error
           ? e.message
@@ -152,6 +168,10 @@ export function ImportCases({
   function submit() {
     void attempt(async () => {
       const values = manualMode ? [manual] : reviewing ? cases : parseJSON(raw);
+      if (!reviewing && values.some((p) => !p.question)) {
+        preview(values.map(prepare));
+        return;
+      }
       const signal = job.current?.signal;
       if (!signal) return;
       const total = values.length;
@@ -378,7 +398,10 @@ export function ImportCases({
                       <select
                         aria-label="Preview case"
                         value={index}
-                        onChange={(e) => setIndex(Number(e.target.value))}
+                        onChange={(e) => {
+                          setIndex(Number(e.target.value));
+                          warn("");
+                        }}
                       >
                         {cases.map((p, i) => (
                           // biome-ignore lint/suspicious/noArrayIndexKey: Labels are editable and may temporarily have identical IDs.
@@ -440,6 +463,7 @@ export function ImportCases({
                 <label>
                   Case ID
                   <input
+                    data-field="case_id"
                     value={current.case_id}
                     onChange={(e) => update({ case_id: e.target.value })}
                   />
@@ -447,6 +471,7 @@ export function ImportCases({
                 <label>
                   Question
                   <input
+                    data-field="question"
                     value={current.question}
                     placeholder="Does Asha qualify for the Nexa drive?"
                     onChange={(e) =>
@@ -482,12 +507,14 @@ export function ImportCases({
                 <div className="ri-doc" key={i}>
                   <input
                     aria-label={`Record ID ${i + 1}`}
+                    data-field={`documents.${i}.id`}
                     value={d.id}
                     placeholder="ID"
                     onChange={(e) => record(i, { id: e.target.value })}
                   />
                   <textarea
                     aria-label={`Record text ${i + 1}`}
+                    data-field={`documents.${i}.text`}
                     value={d.text}
                     rows={2}
                     placeholder="Paste a policy or student record"
@@ -548,7 +575,9 @@ export function ImportCases({
           <button
             type="button"
             disabled={busy}
-            onClick={() => attempt(async () => preview(parseJSON(raw)))}
+            onClick={() =>
+              attempt(async () => preview(parseJSON(raw).map(prepare)))
+            }
           >
             Preview
           </button>

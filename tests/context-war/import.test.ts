@@ -115,3 +115,15 @@ it("points to the missing field in the editable preview", () => {
     validateCases([{ ...sample, documents: [{ id: "D1", text: "" }] }]),
   ).toThrow(/record 1.*text/i);
 });
+
+it("previews incomplete case metadata without changing supplied IDs or relaxing submission checks", () => {
+  const documents = [{ id: "P", text: "Nexa final policy: minimum CGPA 7.0." }];
+  const [first, second] = parseJSON(
+    JSON.stringify([{ documents }, { case_id: "EXISTING", documents }]),
+  );
+  expect(first?.case_id).toMatch(/^CW-/);
+  expect(first?.question).toBe("");
+  expect(second?.case_id).toBe("EXISTING");
+  expect(() => validateCases([first])).toThrow(/question/);
+  expect(parseJSON(JSON.stringify(documents))[0]?.documents).toEqual(documents);
+});

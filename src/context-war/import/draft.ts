@@ -32,7 +32,6 @@ export function prepare(packet: Packet): Draft {
   if (packet.question.trim()) return packet;
   return suggest({
     ...packet,
-    case_id: packet.case_id === "CW-NEW" ? newId() : packet.case_id,
     suggested: true,
   });
 }

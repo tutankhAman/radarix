@@ -1,5 +1,6 @@
 import { type Packet, packetSchema } from "../types";
 
+import { newId } from "./draft";
 import { checkTotal, textLimit } from "./text-buffer";
 
 function size(text: string) {
@@ -8,6 +9,15 @@ function size(text: string) {
 function count(n: number) {
   if (n === 0) throw Error("Include at least one case.");
   if (n > 30) throw Error("Use up to 30 cases at a time.");
+}
+export class CaseIssue extends Error {
+  constructor(
+    message: string,
+    readonly index: number,
+    readonly field: string,
+  ) {
+    super(message);
+  }
 }
 export function validateCases(values: unknown[]): Packet[] {
   count(values.length);
@@ -31,14 +41,18 @@ export function validateCases(values: unknown[]): Packet[] {
             message = `${label} needs ${prop === "text" ? "text" : prop === "id" ? "an ID" : "an ID and text"}.`;
         } else message = "Include 1 to 100 records in a documents array.";
       }
-      throw Error(
+      throw new CaseIssue(
         `Case ${i + 1} · ${issue?.path.join(".") || "packet"}: ${message}`,
+        i,
+        issue?.path.join(".") ?? "",
       );
     }
     const packet = parsed.data;
     if (ids.has(packet.case_id))
-      throw Error(
+      throw new CaseIssue(
         `Duplicate case ID “${packet.case_id}” in case ${i + 1}. Give each case a unique ID.`,
+        i,
+        "case_id",
       );
     ids.add(packet.case_id);
     const length = size(JSON.stringify(packet));
@@ -59,7 +73,42 @@ export function parseJSON(raw: string) {
       "Check the JSON syntax. Use double quotes and remove trailing commas.",
     );
   }
-  return validateCases(Array.isArray(value) ? value : [value]);
+  const rows = Array.isArray(value) ? value : [value];
+  const packets =
+    rows.length &&
+    rows.every(
+      (row) =>
+        row &&
+        typeof row === "object" &&
+        "text" in row &&
+        !("documents" in row),
+    )
+      ? [{ documents: rows }]
+      : rows;
+  count(packets.length);
+  // Missing metadata is editable in preview. Submission always revalidates the completed packet.
+  const missing = new Set<number>();
+  const normalized = packets.map((row, index) => {
+    if (!row || typeof row !== "object" || !Array.isArray(row.documents))
+      return row;
+    const draft = { ...row };
+    if (
+      draft.case_id == null ||
+      (typeof draft.case_id === "string" && !draft.case_id.trim())
+    )
+      draft.case_id = newId();
+    if (
+      draft.question == null ||
+      (typeof draft.question === "string" && !draft.question.trim())
+    ) {
+      missing.add(index);
+      draft.question = "?";
+    }
+    return draft;
+  });
+  return validateCases(normalized).map((packet, i) =>
+    missing.has(i) ? { ...packet, question: "" } : packet,
+  );
 }
 type Documents = Packet["documents"];
 export function nextId(docs: Documents) {
@@ -145,7 +194,7 @@ export async function readFiles(
     }
   }
   if (documents.length)
-    packets.push({ case_id: "CW-NEW", question: "", documents });
+    packets.push({ case_id: newId(), question: "", documents });
   count(packets.length);
   return packets;
 }
