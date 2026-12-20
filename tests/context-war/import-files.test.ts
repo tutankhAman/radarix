@@ -5,7 +5,11 @@ import { readFiles } from "../../src/context-war/import/parse";
 
 function fixture(name: string) {
   return new File(
-    [readFileSync(new URL(`./documents/${name}`, import.meta.url))],
+    [
+      readFileSync(
+        new URL(`../../src/context-war/samples/${name}`, import.meta.url),
+      ),
+    ],
     name,
   );
 }

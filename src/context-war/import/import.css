@@ -131,6 +131,7 @@ dialog.ri::backdrop {
   gap: 8px;
 }
 .ri .ri-guide .ri-line {
+  flex-wrap: wrap;
   justify-content: flex-start;
   margin-top: 6px;
 }

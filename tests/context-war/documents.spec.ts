@@ -2,7 +2,9 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 
 const fixture = (name: string) =>
-  fileURLToPath(new URL(`./documents/${name}`, import.meta.url));
+  fileURLToPath(
+    new URL(`../../src/context-war/samples/${name}`, import.meta.url),
+  );
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "New review", exact: true }).click();

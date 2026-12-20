@@ -100,3 +100,7 @@ Extended accessibility checks to the chart dashboard, uploader and evidence map.
 At release 3ffb8a5 the frozen 24-case set produced 18 correct decisions, 17 perfect proofs, 0 malformed responses and 82.93 mean points. The first run exposed generic official headings hiding unrelated names and an extra unknown clause for “must graduate in”. Added failing tests, tightened scope and removed the duplicated graduation constraint. The local retest scored 24/24. This set is now a regression suite.
 
 The user requested PDF ingestion and the original live Radarix progress screen. Parallel work covers a local PDF and Word reader, actual document fixtures and the Scan view adapted from Radarix. Keep file extraction local, show editable records before evaluation, and track real validation, review, proof and storage stages.
+
+## Document workflow
+
+Confirmed extraction and preview of a real policy PDF plus Word transcript in Chromium and WebKit. Added cancellation and retry coverage. The first Chromium run encountered a Vite dependency reload. Pre-bundled the new parser dependencies for development and reran successfully with 258 tests and 30 browser journeys. Added the same documents to the uploader as downloadable examples. The local parsers extract selectable text only. They do not perform OCR.

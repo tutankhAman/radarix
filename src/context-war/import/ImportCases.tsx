@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { examples } from "../examples";
+import policy from "../samples/policy.pdf?url";
+import transcript from "../samples/transcript.docx?url";
 import type { Packet } from "../types";
 import { ReviewProgress } from "../ui/ReviewProgress";
 import { nextId, parseJSON, readFiles, validateCases } from "./parse";
@@ -301,7 +303,16 @@ export function ImportCases({
                   first.
                 </p>
                 <div className="ri-line">
-                  <span>Sample files</span>
+                  <span>Sample pair</span>
+                  <a download="policy.pdf" href={policy}>
+                    Policy PDF ↓
+                  </a>
+                  <a download="transcript.docx" href={transcript}>
+                    Transcript DOCX ↓
+                  </a>
+                </div>
+                <div className="ri-line">
+                  <span>Full example</span>
                   <a download="asha.json" href={download(sampleJSON)}>
                     JSON ↓
                   </a>
