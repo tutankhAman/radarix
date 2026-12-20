@@ -169,6 +169,13 @@ export async function call(task: Task, report?: (state: Progress) => void) {
     (task.kind === "review" && run.parentRunId !== task.parentRunId)
   )
     throw new Problem("The response belongs to a different request.");
+  if (
+    task.kind === "start" &&
+    run.caseId === "multiple-match" &&
+    typeof location !== "undefined" &&
+    location.pathname === "/"
+  )
+    recordCampus(run);
   return parsed.data;
 }
 
@@ -204,4 +211,36 @@ export function remember(run: Run, previous: Entry[]) {
   );
   sessionStorage.setItem("sprout.demo.runs", JSON.stringify(saved));
   return saved;
+}
+
+const campusHistory = z
+  .array(z.object({ run: snapshot, opened: z.number() }))
+  .max(5);
+const dashboardKey = "radarix.dashboard.v1";
+export function recentCampus() {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(dashboardKey) ?? "null");
+    if (!raw || raw.session !== sessionStorage.getItem("sprout.demo.session"))
+      return [];
+    return campusHistory.parse(raw.history);
+  } catch {
+    return [];
+  }
+}
+function recordCampus(run: Run) {
+  try {
+    const history = recentCampus();
+    if (history.some((entry) => entry.run.runId === run.runId)) return;
+    const opened = Date.now();
+    sessionStorage.setItem(
+      dashboardKey,
+      JSON.stringify({
+        session: session(),
+        history: [{ run, opened }, ...history.slice(0, 4)],
+      }),
+    );
+    if (run.archiveStatus === "saved") remember(run, list());
+  } catch {
+    /* A blocked or full tab store must not invalidate an executed run. */
+  }
 }
